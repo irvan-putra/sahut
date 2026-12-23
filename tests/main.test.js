@@ -1035,6 +1035,13 @@ test("the clear confirm names what goes and asks for two words", async () => {
     doc.getElementById("clear-what").textContent,
     /1 bonfire, 2 replies and the name Anon/,
   );
+  // the download is how the data leaves, so the body says what clearing
+  // removes and what the download is for, and nothing about uploading
+  assert.match(
+    doc.getElementById("clear-what").textContent,
+    /Download a copy first if you want to be able to put them back\.$/,
+  );
+  assert.doesNotMatch(doc.getElementById("clear-what").textContent, /upload/i);
   const phrase = app.state.clearGate;
   assert.match(phrase, /^[a-z]+ [a-z]+$/);
   assert.notEqual(phrase.split(" ")[0], phrase.split(" ")[1]);

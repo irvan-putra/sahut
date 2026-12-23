@@ -696,7 +696,7 @@ export function createApp(deps) {
     byId("clear-what").textContent =
       `This removes ${counted(state.threads.length, "bonfire", "bonfires")}, ` +
       `${counted(replies, "reply", "replies")} and the name ${name} from this browser. ` +
-      "Nothing is uploaded, so this browser holds the only copy.";
+      "Download a copy first if you want to be able to put them back.";
     byId("clear-label").textContent = `Type ${state.clearGate} to confirm`;
     byId("clear-name").value = "";
     byId("clear-go").disabled = true;
