@@ -533,7 +533,6 @@ export function createApp(deps) {
     if (state.view === "thread" && thread === null) {
       state.view = "threads";
     }
-    const inThread = state.view === "thread" || state.view === "example";
     if (state.view !== "thread" && state.view !== "example") {
       byId("replies-sheet").hidden = true;
     }
