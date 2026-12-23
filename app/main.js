@@ -127,6 +127,10 @@ export function createApp(deps) {
       }));
 
   const byId = (id) => doc.getElementById(id);
+  // where the notice sits when no sheet is open: it docks into a sheet's panel
+  // while one is up, and comes back here when the sheet closes
+  const noticeHome = byId("notice").parentNode;
+  const noticeAnchor = byId("notice").nextSibling;
   const support = detectSupport(win);
   const examples = deps.examples ?? EXAMPLE_LIST;
   const state = {
@@ -187,6 +191,7 @@ export function createApp(deps) {
    * @param {string} action
    */
   function setNotice(text, action = "") {
+    dockNotice();
     state.notice = text;
     state.noticeAction = action;
     stopNoticeFade();
@@ -229,6 +234,7 @@ export function createApp(deps) {
   function showNameAsk() {
     byId("name-ask").hidden = false;
     stopBehindSheet();
+    dockNotice();
     byId("name-ask-input").value = "";
     byId("name-ask-input").focus();
   }
@@ -236,6 +242,7 @@ export function createApp(deps) {
   function hideNameAsk() {
     state.pendingImport = null;
     byId("name-ask").hidden = true;
+    dockNotice();
   }
 
   /**
@@ -636,6 +643,7 @@ export function createApp(deps) {
       renderStage(currentTurns());
     }
     stopBehindSheet();
+    dockNotice();
   }
 
   /**
@@ -681,10 +689,6 @@ export function createApp(deps) {
       state.threads.find((item) => item.id === threadId) ?? currentThread();
     if (thread === null) {
       return;
-    }
-    // the result lands on home: a sheet left open would put its scrim over it
-    if (state.view === "threads") {
-      await goBack();
     }
     const turns = await store.turnsFor(thread.id);
     if (turns.length === 0) {
@@ -753,11 +757,13 @@ export function createApp(deps) {
     byId("clear-go").disabled = true;
     byId("clear-sheet").hidden = false;
     stopBehindSheet();
+    dockNotice();
     byId("clear-name").focus();
   }
 
   function closeClear() {
     byId("clear-sheet").hidden = true;
+    dockNotice();
     byId("clear-open").focus();
   }
 
@@ -1238,6 +1244,32 @@ export function createApp(deps) {
    * every frame. Any sheet opening over the fire stops the clip.
    * @returns {void}
    */
+  /**
+   * A notice is the result of what was just done, so it must never sit behind a
+   * scrim or over a sheet's X: while a sheet is open it docks under that sheet's
+   * head, and with no sheet open it goes back to its own slot on the page.
+   * @returns {void}
+   */
+  function dockNotice() {
+    const open = [...doc.querySelectorAll(".sheet")].filter(
+      (sheet) => !sheet.hidden,
+    );
+    const notice = byId("notice");
+    const top = open.length === 0 ? null : open[open.length - 1];
+    if (top === null) {
+      if (notice.parentNode !== noticeHome) {
+        noticeHome.insertBefore(notice, noticeAnchor);
+      }
+      return;
+    }
+    // every sheet panel starts with its head, so the notice sits under it
+    const panel = top.querySelector(".sheet-panel");
+    const wanted = panel.querySelector(".row").nextSibling;
+    if (notice.parentNode !== panel || notice.nextSibling !== wanted) {
+      panel.insertBefore(notice, wanted);
+    }
+  }
+
   function stopBehindSheet() {
     if (state.playing && sheetOpen()) {
       stopPlaying();
@@ -1561,10 +1593,12 @@ export function createApp(deps) {
     byId("replies").addEventListener("click", () => {
       byId("replies-sheet").hidden = false;
       stopBehindSheet();
+      dockNotice();
       byId("replies-close").focus();
     });
     byId("replies-close").addEventListener("click", () => {
       byId("replies-sheet").hidden = true;
+      dockNotice();
       byId("replies").focus();
     });
     byId("strip").addEventListener("click", onStripClick);

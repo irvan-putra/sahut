@@ -1052,6 +1052,27 @@ function typeInto(doc, window, id, text) {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+test("a notice docks under the head of the sheet that is open", async () => {
+  const { app, doc } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  const box = doc.getElementById("notice");
+  assert.equal(box.parentNode, doc.body);
+  await app.goToList();
+  // exporting from a row reports its result with the sheet still open, so the
+  // notice moves under the sheet's head instead of sitting behind the scrim
+  doc.querySelector('#thread-list [data-action="export"]').click();
+  await settle();
+  assert.equal(doc.getElementById("threads-view").hidden, false);
+  assert.equal(box.parentNode.classList.contains("sheet-panel"), true);
+  assert.equal(box.parentNode.parentNode.id, "threads-view");
+  assert.equal(box.previousElementSibling.tagName, "DIV");
+  assert.match(doc.getElementById("notice-text").textContent, /Saved /);
+  // closing the sheet puts it back in its own slot on the page
+  click(doc, "list-close");
+  await settle();
+  assert.equal(box.parentNode, doc.body);
+});
+
 test("a notice goes by itself after a moment", async () => {
   const held = noticeClock();
   const { app, doc } = setup({ store: fakeStore(), noticeClock: held });
