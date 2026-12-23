@@ -8,6 +8,9 @@
 import { ME, THEM, orderTurns } from "./thread.js";
 
 export const FORMAT = "sahut-thread";
+// one file holding every bonfire, which is what a reader keeps before clearing
+// the browser
+export const COPY_FORMAT = "sahut-copy";
 export const VERSION = 3;
 
 /**
@@ -241,6 +244,59 @@ export function parseArchive(text) {
     },
     turns: orderTurns(turns),
   };
+}
+
+/**
+ * One file with every bonfire in it: the copy a reader downloads before
+ * clearing this browser.
+ * @param {{thread: any, turns: any[]}[]} entries
+ * @param {number} now
+ * @returns {Promise<any>}
+ */
+export async function toCopy(entries, now = Date.now()) {
+  const threads = [];
+  for (const entry of entries) {
+    threads.push(await toArchive(entry.thread, entry.turns, now));
+  }
+  return {
+    format: COPY_FORMAT,
+    version: 1,
+    exportedAt: new Date(now).toISOString(),
+    threads,
+  };
+}
+
+/**
+ * Read a copy file, or null when the text is not one.
+ * @param {string} text
+ * @returns {{ok: true, archives: any[]} | {ok: false, message: string} | null}
+ */
+export function copyOf(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (
+    data === null ||
+    typeof data !== "object" ||
+    data.format !== COPY_FORMAT
+  ) {
+    return null;
+  }
+  if (!Array.isArray(data.threads) || data.threads.length === 0) {
+    return bad("This copy file has no bonfires in it.");
+  }
+  const archives = [];
+  for (const item of data.threads) {
+    const read = parseArchive(JSON.stringify(item));
+    if (!read.ok) {
+      return read;
+    }
+    archives.push(read);
+  }
+  return { ok: true, archives };
 }
 
 /**

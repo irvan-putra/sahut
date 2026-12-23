@@ -2,13 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  COPY_FORMAT,
   FORMAT,
   VERSION,
   archiveFilename,
   base64ToBytes,
   bytesToBase64,
+  copyOf,
   parseArchive,
   toArchive,
+  toCopy,
 } from "../app/archive.js";
 
 const T0 = Date.UTC(2026, 11, 23, 2, 0, 0);
@@ -258,4 +261,47 @@ test("a file that names people badly still reads as a thread", () => {
   const empty = archiveOf();
   empty.thread.people = [];
   assert.deepEqual(parseArchive(JSON.stringify(empty)).thread.people, []);
+});
+
+test("a copy holds every bonfire and reads back as one file", async () => {
+  const thread = { id: "th-1", title: "One", createdAt: T0, updatedAt: T0 };
+  const copy = await toCopy(
+    [
+      { thread, turns: [turnOf()] },
+      { thread: { ...thread, id: "th-2", title: "Two" }, turns: [] },
+    ],
+    T0,
+  );
+  assert.equal(copy.format, COPY_FORMAT);
+  const read = copyOf(JSON.stringify(copy));
+  assert.equal(read.ok, true);
+  assert.deepEqual(
+    read.archives.map((archive) => archive.thread.title),
+    ["One", "Two"],
+  );
+});
+
+test("a copy with no bonfires says so", () => {
+  const read = copyOf(
+    JSON.stringify({ format: COPY_FORMAT, version: 1, threads: [] }),
+  );
+  assert.equal(read.ok, false);
+  assert.match(read.message, /no bonfires/);
+});
+
+test("a copy that carries a broken bonfire names the fault", () => {
+  const read = copyOf(
+    JSON.stringify({
+      format: COPY_FORMAT,
+      version: 1,
+      threads: [{ format: "nope" }],
+    }),
+  );
+  assert.equal(read.ok, false);
+  assert.match(read.message, /not a sahut bonfire/);
+});
+
+test("a bonfire file is not mistaken for a copy", () => {
+  assert.equal(copyOf(JSON.stringify(archiveOf())), null);
+  assert.equal(copyOf("not json at all"), null);
 });

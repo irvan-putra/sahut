@@ -93,6 +93,49 @@
               placeholder="Anon"
             />
           </div>
+          <button id="clear-open" type="button" class="quiet">
+            Clear data
+          </button>
+        </div>
+      </section>
+
+      <section
+        id="clear-sheet"
+        class="sheet"
+        hidden
+        aria-labelledby="clear-heading"
+      >
+        <div class="sheet-panel">
+          <div class="row">
+            <h2 id="clear-heading">Clear data</h2>
+            <button
+              id="clear-close"
+              type="button"
+              aria-label="Close the clear confirm"
+              data-hint="Close"
+            >
+              ✕
+            </button>
+          </div>
+          <p id="clear-what" class="mut"></p>
+          <div class="row-actions">
+            <button id="clear-copy" type="button">Download a copy first</button>
+          </div>
+          <div class="names">
+            <label for="clear-name" id="clear-label">Type the words</label>
+            <input
+              id="clear-name"
+              type="text"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+          </div>
+          <div class="row-actions">
+            <button id="clear-go" type="button" disabled>
+              Clear everything
+            </button>
+          </div>
         </div>
       </section>
 

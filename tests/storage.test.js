@@ -45,6 +45,25 @@ test("removing a thread takes its turns with it", async () => {
   store.close();
 });
 
+test("clearing empties every store and leaves the database open", async () => {
+  const store = await storeWith();
+  await store.putThread({ id: "th-1", title: "One", updatedAt: 1 });
+  await store.putTurns([
+    { id: "tn-1", threadId: "th-1" },
+    { id: "tn-2", threadId: "th-1" },
+  ]);
+  await store.clearAll();
+  assert.deepEqual(await store.allThreads(), []);
+  assert.deepEqual(await store.turnsFor("th-1"), []);
+  // the store still works afterwards, which is what a cleared page needs
+  await store.putThread({ id: "th-2", title: "Two", updatedAt: 2 });
+  assert.deepEqual(
+    (await store.allThreads()).map((thread) => thread.id),
+    ["th-2"],
+  );
+  store.close();
+});
+
 function fakeFactory(transaction) {
   return {
     open() {

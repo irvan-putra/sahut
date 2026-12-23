@@ -84,6 +84,10 @@ function fakeStore() {
         }
       }
     },
+    async clearAll() {
+      threads.clear();
+      turns.clear();
+    },
     close() {
       return undefined;
     },
@@ -183,7 +187,7 @@ function setup(options = {}) {
     examples: options.examples,
     fetch: options.fetch,
     now: () => clock.at,
-    random: () => 0.5,
+    random: options.random ?? (() => 0.5),
     timers,
   });
   return {
@@ -956,6 +960,246 @@ test("with threads of your own and no example list, nothing says Examples:", asy
   const { app, doc } = setup({ store: await seededStore(), examples: [] });
   await app.start();
   assert.equal(doc.getElementById("examples-line").hidden, true);
+});
+
+function typeInto(doc, window, id, text) {
+  const input = doc.getElementById(id);
+  input.value = text;
+  input.dispatchEvent(new window.Event("input"));
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+test("the clear confirm names what goes and asks for two words", async () => {
+  const { app, doc } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  await app.goToList();
+  click(doc, "clear-open");
+  assert.equal(doc.getElementById("clear-sheet").hidden, false);
+  assert.match(
+    doc.getElementById("clear-what").textContent,
+    /1 bonfire, 2 replies and the name Anon/,
+  );
+  const phrase = app.state.clearGate;
+  assert.match(phrase, /^[a-z]+ [a-z]+$/);
+  assert.notEqual(phrase.split(" ")[0], phrase.split(" ")[1]);
+  assert.equal(
+    doc.getElementById("clear-label").textContent,
+    `Type ${phrase} to confirm`,
+  );
+  assert.equal(doc.getElementById("clear-go").disabled, true);
+});
+
+test("the clear confirm refuses other words", async () => {
+  const { app, doc, window } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  await app.goToList();
+  click(doc, "clear-open");
+  typeInto(doc, window, "clear-name", "moon star");
+  assert.equal(doc.getElementById("clear-go").disabled, true);
+  typeInto(doc, window, "clear-name", `${app.state.clearGate} extra`);
+  assert.equal(doc.getElementById("clear-go").disabled, true);
+});
+
+test("the clear confirm takes the words in any case and spacing", async () => {
+  const { app, doc, window } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  await app.goToList();
+  click(doc, "clear-open");
+  const phrase = app.state.clearGate;
+  typeInto(doc, window, "clear-name", `  ${phrase.toUpperCase()}  `);
+  assert.equal(doc.getElementById("clear-go").disabled, false);
+});
+
+test("clearing empties the store and returns to the first run", async () => {
+  const { app, doc, window, store } = setup({
+    store: await seededStore(twoTurns()),
+  });
+  await app.start();
+  await app.goToList();
+  click(doc, "clear-open");
+  typeInto(doc, window, "clear-name", app.state.clearGate);
+  click(doc, "clear-go");
+  await settle();
+  assert.equal(store.threads.size, 0);
+  assert.equal(store.turns.size, 0);
+  assert.equal(app.state.threads.length, 0);
+  assert.equal(app.state.myName, "");
+  assert.equal(window.location.hash, "");
+  assert.equal(doc.getElementById("clear-sheet").hidden, true);
+  assert.equal(
+    doc.getElementById("thread-title").textContent,
+    "Baja, Kait and Oceh: the room decides",
+  );
+  assert.equal(
+    doc.getElementById("thread-meta").textContent,
+    "Example · 4 people · generated",
+  );
+});
+
+test("a bonfire the page has not counted yet counts as no replies", async () => {
+  const { app, doc } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  app.state.counts = new Map();
+  app.openClear();
+  assert.match(
+    doc.getElementById("clear-what").textContent,
+    /1 bonfire, 0 replies/,
+  );
+});
+
+test("the confirm never asks for the same word twice", async () => {
+  const values = [0.1, 0.9];
+  const { app, doc } = setup({ random: () => values.shift() ?? 0.5 });
+  await app.start();
+  await app.goToList();
+  click(doc, "clear-open");
+  assert.equal(app.state.clearGate, "ash smoke");
+});
+
+test("the confirm says the name they chose", async () => {
+  const names = {
+    value: "Irja",
+    get() {
+      return this.value;
+    },
+    set(value) {
+      this.value = value;
+    },
+  };
+  const { app, doc } = setup({ store: await seededStore(twoTurns()), names });
+  await app.start();
+  await app.goToList();
+  click(doc, "clear-open");
+  assert.match(
+    doc.getElementById("clear-what").textContent,
+    /and the name Irja from this browser/,
+  );
+});
+
+test("a copy of two bonfires comes back as two", async () => {
+  const one = {
+    format: "sahut-thread",
+    version: 1,
+    thread: { id: "th-a", title: "A", myName: "Ana" },
+    turns: [],
+  };
+  const two = {
+    format: "sahut-thread",
+    version: 1,
+    thread: { id: "th-b", title: "B", myName: "Ana" },
+    turns: [],
+  };
+  const { app, doc, store } = setup();
+  await app.start();
+  await app.importText(
+    JSON.stringify({ format: "sahut-copy", version: 1, threads: [one, two] }),
+    "sahut-copy.json",
+  );
+  assert.equal(store.threads.size, 2);
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /2 bonfires back in sahut/,
+  );
+});
+
+test("the clear confirm closes without clearing anything", async () => {
+  const { app, doc, store } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  await app.goToList();
+  click(doc, "clear-open");
+  click(doc, "clear-close");
+  assert.equal(doc.getElementById("clear-sheet").hidden, true);
+  assert.equal(store.threads.size, 1);
+});
+
+test("a browser with nothing in it says there is nothing to copy", async () => {
+  const { app, doc, downloads } = setup();
+  await app.start();
+  await app.goToList();
+  click(doc, "clear-open");
+  click(doc, "clear-copy");
+  await settle();
+  assert.equal(downloads.length, 0);
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /nothing here to copy yet/,
+  );
+});
+
+test("the clear button does nothing until the words match", async () => {
+  const { app, doc, window, store } = setup({
+    store: await seededStore(twoTurns()),
+  });
+  await app.start();
+  await app.goToList();
+  click(doc, "clear-open");
+  typeInto(doc, window, "clear-name", "wrong words");
+  assert.equal(doc.getElementById("clear-go").disabled, true);
+  await app.clearEverything();
+  assert.equal(store.threads.size, 1);
+  assert.equal(doc.getElementById("clear-sheet").hidden, false);
+});
+
+test("a copy file with a broken bonfire in it is refused by name", async () => {
+  const { app, doc } = setup();
+  await app.start();
+  await app.importText(
+    JSON.stringify({
+      format: "sahut-copy",
+      version: 1,
+      threads: [{ format: "nope" }],
+    }),
+    "sahut-copy.json",
+  );
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /sahut-copy.json: This file is not a sahut bonfire/,
+  );
+});
+
+test("the copy downloads every bonfire from the confirm", async () => {
+  const { app, doc, downloads } = setup({
+    store: await seededStore(twoTurns()),
+  });
+  await app.start();
+  await app.goToList();
+  click(doc, "clear-open");
+  click(doc, "clear-copy");
+  await settle();
+  assert.equal(downloads.length, 1);
+  assert.match(downloads[0].name, /^sahut-copy-\d{8}\.json$/);
+  const copy = JSON.parse(downloads[0].text);
+  assert.equal(copy.format, "sahut-copy");
+  assert.equal(copy.threads.length, 1);
+  assert.equal(copy.threads[0].thread.title, "One");
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /bring every bonfire back/,
+  );
+});
+
+test("a copy file puts every bonfire back after clearing", async () => {
+  const { app, doc, window, store, downloads } = setup({
+    store: await seededStore(twoTurns()),
+  });
+  await app.start();
+  await app.goToList();
+  click(doc, "clear-open");
+  click(doc, "clear-copy");
+  await settle();
+  const text = downloads[0].text;
+  typeInto(doc, window, "clear-name", app.state.clearGate);
+  click(doc, "clear-go");
+  await settle();
+  assert.equal(store.threads.size, 0);
+  await app.importText(text, "sahut-copy.json");
+  assert.equal(store.threads.size, 1);
+  assert.equal(store.turns.size, 2);
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /1 bonfire back in sahut/,
+  );
 });
 
 test("a browser with no bonfires still offers every example", async () => {

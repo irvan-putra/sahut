@@ -6,10 +6,31 @@
 // a fake database, a fake camera and a fake download.
 
 import * as model from "./thread.js";
-import { archiveFilename, parseArchive, toArchive } from "./archive.js";
+import {
+  archiveFilename,
+  copyOf,
+  parseArchive,
+  toArchive,
+  toCopy,
+} from "./archive.js";
 import { EXAMPLES as EXAMPLE_LIST, exampleById } from "./examples.js";
 
 const NAME_KEY = "sahut-name";
+
+// The words the clear confirm asks for, two at a time: fire and night, short,
+// one spelling each, so they can be typed on a phone without a second look.
+const CLEAR_WORDS = [
+  "ember",
+  "ash",
+  "spark",
+  "flame",
+  "glow",
+  "dusk",
+  "moon",
+  "star",
+  "log",
+  "smoke",
+];
 import {
   detectSupport,
   missingNotice,
@@ -111,6 +132,7 @@ export function createApp(deps) {
     ratios: new Map(),
     tiles: new Map(),
     recordBack: "thread",
+    clearGate: "",
     autoplayed: false,
   };
 
@@ -292,6 +314,7 @@ export function createApp(deps) {
   }
 
   function route() {
+    byId("clear-sheet").hidden = true;
     const hash = win.location.hash;
     const example = /^#\/e\/(.+)$/.exec(hash);
     const thread = /^#\/t\/(.+)$/.exec(hash);
@@ -621,12 +644,139 @@ export function createApp(deps) {
   }
 
   /**
+   * Two words from the list, never the same one twice.
+   * @returns {string}
+   */
+  function clearPhrase() {
+    const first = Math.floor(random() * CLEAR_WORDS.length);
+    const other = Math.floor(random() * (CLEAR_WORDS.length - 1));
+    const second = other >= first ? other + 1 : other;
+    return `${CLEAR_WORDS[first]} ${CLEAR_WORDS[second]}`;
+  }
+
+  /**
+   * @param {number} n
+   * @param {string} one
+   * @param {string} many
+   * @returns {string}
+   */
+  function counted(n, one, many) {
+    return `${n} ${n === 1 ? one : many}`;
+  }
+
+  /**
+   * Whether the typed words are the ones the confirm asked for. Case and the
+   * spaces around them do not matter; the letters do.
+   * @returns {boolean}
+   */
+  function clearMatch() {
+    return (
+      byId("clear-name").value.trim().toLowerCase() ===
+      state.clearGate.toLowerCase()
+    );
+  }
+
+  /**
+   * Say exactly what goes, ask for two words, and leave the copy within reach.
+   * @returns {void}
+   */
+  function openClear() {
+    const replies = state.threads.reduce(
+      (total, thread) => total + (state.counts.get(thread.id) ?? []).length,
+      0,
+    );
+    const name = state.myName === "" ? "Anon" : state.myName;
+    state.clearGate = clearPhrase();
+    byId("clear-what").textContent =
+      `This removes ${counted(state.threads.length, "bonfire", "bonfires")}, ` +
+      `${counted(replies, "reply", "replies")} and the name ${name} from this browser. ` +
+      "Nothing is uploaded, so this browser holds the only copy.";
+    byId("clear-label").textContent = `Type ${state.clearGate} to confirm`;
+    byId("clear-name").value = "";
+    byId("clear-go").disabled = true;
+    byId("clear-sheet").hidden = false;
+    byId("clear-name").focus();
+  }
+
+  function closeClear() {
+    byId("clear-sheet").hidden = true;
+    byId("clear-open").focus();
+  }
+
+  /**
+   * Every bonfire in one file, so clearing is not the only way to keep them.
+   * @returns {Promise<void>}
+   */
+  async function copyEverything() {
+    if (state.threads.length === 0) {
+      setNotice("There is nothing here to copy yet.");
+      return;
+    }
+    const entries = [];
+    for (const thread of state.threads) {
+      entries.push({ thread, turns: await store.turnsFor(thread.id) });
+    }
+    const copy = await toCopy(entries, now());
+    const name = `sahut-copy-${new Date(now()).toISOString().slice(0, 10).replace(/-/g, "")}.json`;
+    download(name, JSON.stringify(copy));
+    setNotice(`Saved ${name}. Import it in sahut to bring every bonfire back.`);
+  }
+
+  /**
+   * Empty this browser and go back to the page as it was the first time.
+   * @returns {Promise<void>}
+   */
+  async function clearEverything() {
+    if (!clearMatch()) {
+      return;
+    }
+    await store.clearAll();
+    names.set("");
+    state.threads = [];
+    state.counts = new Map();
+    state.turns = [];
+    state.openId = null;
+    state.example = null;
+    state.pendingImport = null;
+    state.myName = "";
+    state.deviceName = "";
+    state.lastFire = "";
+    state.focused = "";
+    state.focusTurn = "";
+    state.people = [];
+    state.autoplayed = false;
+    byId("my-name").value = "";
+    byId("clear-sheet").hidden = true;
+    if (win.location.hash !== "") {
+      win.location.hash = "";
+    }
+    route();
+    setNotice("Everything this browser held is gone.");
+    await refresh();
+    autoplay();
+  }
+
+  /**
    * @param {string} text
    * @param {string} filename
    * @param {string} theirName the name given for the other side, when the file
    *   does not carry one
    */
   async function importText(text, filename, theirName) {
+    const copy = copyOf(text);
+    if (copy !== null) {
+      if (!copy.ok) {
+        setNotice(`${filename}: ${copy.message}`);
+        return;
+      }
+      for (const archive of copy.archives) {
+        await importOne(archive, filename, theirName, false);
+      }
+      setNotice(
+        `${filename}: ${copy.archives.length} ${copy.archives.length === 1 ? "bonfire" : "bonfires"} back in sahut.`,
+      );
+      return;
+    }
     const incoming = parseArchive(text);
     if (!incoming.ok) {
       setNotice(`${filename}: ${incoming.message}`);
@@ -640,6 +790,18 @@ export function createApp(deps) {
       showNameAsk();
       return;
     }
+    await importOne(incoming, filename, theirName, true);
+  }
+
+  /**
+   * Put one archive into the store, merging it with what is already there.
+   * @param {any} incoming a parsed archive
+   * @param {string} filename
+   * @param {string|undefined} theirName
+   * @param {boolean} navigate whether to open the bonfire afterwards
+   * @returns {Promise<void>}
+   */
+  async function importOne(incoming, filename, theirName, navigate) {
     const existing =
       state.threads.find((thread) => thread.id === incoming.thread.id) ?? null;
     // a file that names nobody asks for the other side's name; once it has one,
@@ -679,10 +841,12 @@ export function createApp(deps) {
     await store.putThread(thread);
     await store.putTurns(added);
     await refresh();
-    await goToThread(thread.id);
-    setNotice(
-      `${filename}: ${added.length} ${added.length === 1 ? "reply" : "replies"} imported into "${thread.title}".`,
-    );
+    if (navigate) {
+      await goToThread(thread.id);
+      setNotice(
+        `${filename}: ${added.length} ${added.length === 1 ? "reply" : "replies"} imported into "${thread.title}".`,
+      );
+    }
   }
 
   /**
@@ -1317,6 +1481,13 @@ export function createApp(deps) {
       rememberRatio(byId("stage"), state.focused),
     );
     win.addEventListener("resize", layoutNow);
+    byId("clear-open").addEventListener("click", openClear);
+    byId("clear-close").addEventListener("click", closeClear);
+    byId("clear-copy").addEventListener("click", copyEverything);
+    byId("clear-name").addEventListener("input", () => {
+      byId("clear-go").disabled = !clearMatch();
+    });
+    byId("clear-go").addEventListener("click", clearEverything);
     byId("my-name").addEventListener("change", () =>
       saveName(byId("my-name").value),
     );
@@ -1373,6 +1544,9 @@ export function createApp(deps) {
     saveName,
     answerName,
     exportThread,
+    openClear,
+    clearEverything,
+    copyEverything,
     goToExample,
     goToList,
     goBack,

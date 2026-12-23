@@ -192,6 +192,19 @@ video {
   padding-top: 4px;
 }
 
+/* the way out of the app is a line of text at the bottom of the sheet, away
+   from the two buttons at the top of it */
+.quiet {
+  align-self: flex-start;
+  min-height: 0;
+  padding: 6px 0 0;
+  border: 0;
+  background: none;
+  color: var(--mut);
+  font-size: 0.8rem;
+  text-decoration: underline;
+}
+
 .top {
   display: flex;
   align-items: center;

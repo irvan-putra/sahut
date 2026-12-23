@@ -100,6 +100,17 @@ export async function openStore(factory, name = DB_NAME) {
     },
 
     /**
+     * Empty the database: what "Clear data" leaves behind.
+     * @returns {Promise<void>}
+     */
+    async clearAll() {
+      const transaction = db.transaction(["threads", "turns"], "readwrite");
+      transaction.objectStore("threads").clear();
+      transaction.objectStore("turns").clear();
+      await finished(transaction);
+    },
+
+    /**
      * Remove a thread and every turn in it. The page archives threads instead
      * of deleting them; this is only for a thread the reader asks to drop.
      * @param {string} threadId
