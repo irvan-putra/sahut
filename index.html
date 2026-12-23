@@ -95,7 +95,12 @@
         <p id="thread-meta" class="mut"></p>
         <div id="stage-wrap" class="stage">
           <div id="focus" class="focus">
-            <video id="stage" playsinline preload="auto"></video>
+            <video
+              id="stage"
+              playsinline
+              preload="auto"
+              disableremoteplayback
+            ></video>
           </div>
           <div id="strip" class="strip"></div>
         </div>
@@ -170,7 +175,7 @@
       <section id="record-view" hidden aria-labelledby="record-heading">
         <h2 id="record-heading">Record a reply</h2>
         <div class="preview-wrap">
-          <video id="preview" playsinline muted></video>
+          <video id="preview" playsinline muted disableremoteplayback></video>
         </div>
         <p id="record-clock" class="mut">0:00</p>
         <div class="controls">
