@@ -1445,8 +1445,9 @@ test("a recording whose bonfire went away in the meantime is not saved", async (
   await app.start();
   click(doc, "record");
   await new Promise((resolve) => setImmediate(resolve));
-  // the visitor leaves the example while the camera is still running
-  window.location.hash = "#/list";
+  // the visitor leaves the example while the camera is still running, and the
+  // address no longer names any fire at all
+  window.location.hash = "#/e/nope";
   window.dispatchEvent(new window.Event("hashchange"));
   await new Promise((resolve) => setImmediate(resolve));
   click(doc, "stop");

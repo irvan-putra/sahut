@@ -49,37 +49,44 @@
     </p>
 
     <main>
-      <section id="threads-view" hidden aria-labelledby="threads-heading">
-        <div class="row">
-          <h2 id="threads-heading">Your bonfires</h2>
-          <span class="row-actions">
-            <button id="list-back" type="button">Back</button>
-            <button id="new-thread" type="button">New bonfire</button>
-            <button id="import-button" type="button">Import a file</button>
-          </span>
-        </div>
-        <input
-          id="import-file"
-          type="file"
-          accept=".json,application/json"
-          hidden
-        />
-        <ul id="thread-list" class="threads"></ul>
-        <p id="threads-empty" class="mut" hidden>
-          No bonfires of your own yet. Press + to start one.
-        </p>
-        <p id="examples-line" class="mut" hidden>
-          Examples: <span id="examples-links"></span>
-        </p>
-        <div class="names">
-          <label for="my-name">Your name</label>
+      <section
+        id="threads-view"
+        class="sheet"
+        hidden
+        aria-labelledby="threads-heading"
+      >
+        <div class="sheet-panel">
+          <div class="row">
+            <h2 id="threads-heading">Your bonfires</h2>
+            <span class="row-actions">
+              <button id="list-back" type="button">Back</button>
+              <button id="new-thread" type="button">New bonfire</button>
+              <button id="import-button" type="button">Import a file</button>
+            </span>
+          </div>
           <input
-            id="my-name"
-            type="text"
-            maxlength="40"
-            autocomplete="off"
-            placeholder="Anon"
+            id="import-file"
+            type="file"
+            accept=".json,application/json"
+            hidden
           />
+          <ul id="thread-list" class="threads"></ul>
+          <p id="threads-empty" class="mut" hidden>
+            No bonfires of your own yet. Press + to start one.
+          </p>
+          <p id="examples-line" class="mut" hidden>
+            Examples: <span id="examples-links"></span>
+          </p>
+          <div class="names">
+            <label for="my-name">Your name</label>
+            <input
+              id="my-name"
+              type="text"
+              maxlength="40"
+              autocomplete="off"
+              placeholder="Anon"
+            />
+          </div>
         </div>
       </section>
 
@@ -150,21 +157,23 @@
         hidden
         aria-labelledby="replies-heading"
       >
-        <div class="row">
-          <h2 id="replies-heading">Replies</h2>
-          <button
-            id="replies-close"
-            type="button"
-            aria-label="Close the replies"
-            data-hint="Close"
-          >
-            ✕
-          </button>
+        <div class="sheet-panel">
+          <div class="row">
+            <h2 id="replies-heading">Replies</h2>
+            <button
+              id="replies-close"
+              type="button"
+              aria-label="Close the replies"
+              data-hint="Close"
+            >
+              ✕
+            </button>
+          </div>
+          <ol id="turns" class="turns"></ol>
+          <p id="turns-empty" class="mut" hidden>
+            No replies yet. Record the first one.
+          </p>
         </div>
-        <ol id="turns" class="turns"></ol>
-        <p id="turns-empty" class="mut" hidden>
-          No replies yet. Record the first one.
-        </p>
       </section>
 
       <section id="record-view" hidden aria-labelledby="record-heading">

@@ -313,8 +313,7 @@ export function createApp(deps) {
       state.example = exampleById(decodeURIComponent(example[1]));
       state.view = state.example === null ? "threads" : "example";
     } else if (hash === LIST_HASH) {
-      state.openId = null;
-      state.example = null;
+      // the list is a sheet over the fire: the fire stays open behind it
       state.view = "threads";
     } else {
       // The home page opens on an example bonfire: what a bonfire is comes
@@ -530,7 +529,8 @@ export function createApp(deps) {
       byId("replies-sheet").hidden = true;
     }
     byId("threads-view").hidden = state.view !== "threads";
-    byId("thread-view").hidden = !inThread;
+    // a fire stays rendered while a sheet is open over it
+    byId("thread-view").hidden = thread === null && example === null;
 
     byId("record-view").hidden = state.view !== "record";
     byId("notice").hidden = state.notice === "";
@@ -545,7 +545,7 @@ export function createApp(deps) {
     if (example !== null) {
       renderExample(example);
     }
-    if (inThread) {
+    if (thread !== null || example !== null) {
       renderStage(currentTurns());
     }
   }
