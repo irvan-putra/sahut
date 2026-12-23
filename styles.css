@@ -101,15 +101,24 @@ h2 {
   gap: 8px;
 }
 
-.row-actions,
-.controls {
+.row-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
+/* Fixed slots, so nothing moves under your thumb: the middle button says Play
+   thread or Stop in the same place at the same width, and Export thread keeps
+   the second row to itself in every state. */
 .controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
   margin: 0.6rem 0;
+}
+
+.controls #export {
+  grid-column: 1;
 }
 
 button {
@@ -158,6 +167,12 @@ button:hover {
   font-size: 0.85rem;
   min-height: 34px;
   padding: 4px 8px;
+}
+
+/* One line's height whether or not it is playing: the buttons below stay put. */
+#playing {
+  min-height: 1.45em;
+  margin: 0.3rem 0 0;
 }
 
 video {

@@ -363,7 +363,7 @@ export function createApp(deps) {
       }
       const link = node("a", {
         href: `#/e/${example.id}`,
-        textContent: example.theirName,
+        textContent: example.linkText,
       });
       link.dataset.action = "example";
       link.dataset.id = example.id;
@@ -404,7 +404,9 @@ export function createApp(deps) {
       row.append(
         node("span", {
           className: "side",
-          textContent: model.sideLabel(namesOf(), turn.author),
+          // A thread with more than two people names the speaker on the reply;
+          // a thread of two is just the two sides.
+          textContent: turn.speaker ?? model.sideLabel(namesOf(), turn.author),
         }),
         node("span", {
           className: "len",
@@ -425,16 +427,19 @@ export function createApp(deps) {
     byId("thread-title").textContent = thread.title;
     byId("thread-meta").textContent = threadMeta(thread, state.turns);
     byId("play").textContent = state.playing ? "Stop" : "Play thread";
-    byId("playing").hidden = !state.playing;
     renderTurns();
   }
 
   function renderExample(example) {
     byId("thread-title").textContent = example.title;
+    const people = new Set(
+      example.turns.map(
+        (turn) => turn.speaker ?? model.sideLabel(namesOf(), turn.author),
+      ),
+    ).size;
     byId("thread-meta").textContent =
-      `Example thread · ${example.turns.length} replies · generated, not a recording of anyone`;
+      `Example thread · ${example.turns.length} replies from ${people} people · generated, not a recording of anyone`;
     byId("play").textContent = state.playing ? "Stop" : "Play thread";
-    byId("playing").hidden = !state.playing;
     renderTurns();
   }
 
@@ -612,7 +617,6 @@ export function createApp(deps) {
     }
     state.playing = true;
     state.playingKey = routeKey();
-    byId("playing").hidden = false;
     byId("play").textContent = "Stop";
     const played = await playInOrder(turns, {
       play: playTurn,
@@ -623,7 +627,9 @@ export function createApp(deps) {
       stopped: () => !state.playing,
     });
     state.playing = false;
-    byId("playing").hidden = true;
+    // The line keeps its space when it has nothing to say, so the controls
+    // below it do not jump when playback stops.
+    byId("playing").textContent = "";
     byId("play").textContent = "Play thread";
     if (played === turns.length) {
       setNotice("");

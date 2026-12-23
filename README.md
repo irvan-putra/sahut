@@ -18,10 +18,12 @@ and everything else still works: you can read, play back, export and import.
 
 ## What works today
 
-- three generated example threads on the home (Baja, Kait and Oceh, original
+- five generated example threads on the home (Baja, Kait and Oceh, original
   characters made up for the examples and affiliated with nobody), playable
   before you record anything: the replies are drawn and spoken by local
-  text-to-speech voices, not recorded from a person
+  text-to-speech voices, not recorded from a person. Two of them have more than
+  two people in the thread, one of those a thread that arrived without you, so
+  the examples show a group passing a thread round instead of a pair talking
 - names on both sides: your own, typed once and kept on this device, and the
   other person's, which comes in with the file you import; with no name at all
   the sides are labelled Anon

@@ -589,7 +589,7 @@ test("playing a thread plays every reply in order", async () => {
   const played = await playWholeThread(doc, window);
   assert.equal(played.length, 2);
   assert.equal(doc.getElementById("play").textContent, "Play thread");
-  assert.equal(doc.getElementById("playing").hidden, true);
+  assert.equal(doc.getElementById("playing").textContent, "");
 });
 
 test("stopping playback part way through stops it", async () => {
@@ -611,7 +611,7 @@ test("stopping playback part way through stops it", async () => {
   assert.equal(doc.getElementById("play").textContent, "Play thread");
   stage.dispatchEvent(new window.Event("ended"));
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(doc.getElementById("playing").hidden, true);
+  assert.equal(doc.getElementById("playing").textContent, "");
 });
 
 test("playing a thread with no replies says to record one", async () => {
@@ -774,7 +774,7 @@ test("the home shows the examples, marked as generated", async () => {
   assert.equal(doc.getElementById("examples-wrap").hidden, false);
   assert.equal(doc.getElementById("examples-line").hidden, true);
   const rows = doc.getElementById("examples-list").children;
-  assert.equal(rows.length, 3);
+  assert.equal(rows.length, EXAMPLES.length);
   assert.match(rows[0].textContent, /Baja: moving a call/);
   assert.match(rows[0].textContent, /Generated example\./);
 });
@@ -875,7 +875,11 @@ test("with a thread of your own, each compact example link opens its example", a
   const links = [...doc.querySelectorAll("#examples-links a")];
   assert.deepEqual(
     links.map((link) => link.getAttribute("href")),
-    ["#/e/baja", "#/e/kait", "#/e/oceh"],
+    ["#/e/baja", "#/e/kait", "#/e/oceh", "#/e/room", "#/e/listen"],
+  );
+  assert.deepEqual(
+    links.map((link) => link.textContent),
+    ["Baja", "Kait", "Oceh", "the room", "listening in"],
   );
   for (const link of links) {
     link.click();

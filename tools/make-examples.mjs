@@ -38,37 +38,117 @@ const CLIPS = [
     file: "baja-1.webm",
     voice: "baja",
     side: "them",
+    who: "Baja",
     caption: "Call moves to four. Room is checked.",
   },
   {
     file: "baja-2.webm",
     voice: "you",
     side: "me",
+    who: "your side",
     caption: "Four works. Thanks.",
   },
   {
     file: "kait-1.webm",
     voice: "kait",
     side: "them",
+    who: "Kait",
     caption: "Quick one: can you look at the patch tonight?",
   },
   {
     file: "kait-2.webm",
     voice: "you",
     side: "me",
+    who: "your side",
     caption: "Yes. Send it over.",
   },
   {
     file: "oceh-1.webm",
     voice: "oceh",
     side: "them",
+    who: "Oceh",
     caption: "The fix landed. I checked twice. Then a third time.",
   },
   {
     file: "oceh-2.webm",
     voice: "you",
     side: "me",
+    who: "your side",
     caption: "Good. Notes on Thursday.",
+  },
+  // A thread with four people in it: the room passes it round, and your own
+  // reply is one of the four voices rather than a reply to a single person.
+  {
+    file: "baja-3.webm",
+    voice: "baja",
+    side: "them",
+    who: "Baja",
+    caption: "Four of us on this one. I will go first.",
+  },
+  {
+    file: "kait-3.webm",
+    voice: "kait",
+    side: "them",
+    who: "Kait",
+    caption: "Noted. Mine lands after Oceh.",
+  },
+  {
+    file: "oceh-3.webm",
+    voice: "oceh",
+    side: "them",
+    who: "Oceh",
+    caption: "Mine is in. Took a second pass to say it plainly.",
+  },
+  {
+    file: "you-1.webm",
+    voice: "you",
+    side: "me",
+    who: "your side",
+    caption: "Got both. Sending the file round.",
+  },
+  {
+    file: "baja-4.webm",
+    voice: "baja",
+    side: "them",
+    who: "Baja",
+    caption: "Read it. Nothing to change.",
+  },
+  {
+    file: "oceh-4.webm",
+    voice: "oceh",
+    side: "them",
+    who: "Oceh",
+    caption: "Same here. Good to go.",
+  },
+  // A thread that arrived without you: four replies from three people, and
+  // nothing to do but listen through.
+  {
+    file: "oceh-5.webm",
+    voice: "oceh",
+    side: "them",
+    who: "Oceh",
+    caption: "This one came in while you were out. Start at the top.",
+  },
+  {
+    file: "kait-4.webm",
+    voice: "kait",
+    side: "them",
+    who: "Kait",
+    caption: "Short version: the call moved to four and nothing broke.",
+  },
+  {
+    file: "baja-5.webm",
+    voice: "baja",
+    side: "them",
+    who: "Baja",
+    caption: "Long version is in the thread. Nothing for you to do.",
+  },
+  {
+    file: "oceh-6.webm",
+    voice: "oceh",
+    side: "them",
+    who: "Oceh",
+    caption: "Listen through once, then add yours.",
   },
 ];
 
@@ -127,11 +207,7 @@ for (const clip of CLIPS) {
 
         ctx.fillStyle = "#7d7d74";
         ctx.font = "600 11px system-ui, sans-serif";
-        ctx.fillText(
-          `example · ${spec.side === "me" ? "your side" : "their side"} · generated`,
-          24,
-          36,
-        );
+        ctx.fillText(`example · ${spec.who} · generated`, 24, 36);
 
         const nod = Math.sin(t * 2.2) * 2;
         ctx.fillStyle = accent;
@@ -190,7 +266,12 @@ for (const clip of CLIPS) {
       for (const byte of buffer) binary += String.fromCharCode(byte);
       return btoa(binary);
     },
-    { side: clip.side, caption: clip.caption, seconds: seconds + 0.2 },
+    {
+      side: clip.side,
+      who: clip.who,
+      caption: clip.caption,
+      seconds: seconds + 0.2,
+    },
   );
 
   writeFileSync(picture, Buffer.from(base64, "base64"));

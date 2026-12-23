@@ -10,13 +10,23 @@ are not affiliated with anyone, and no existing property, logo, costume or
 artwork is used.** The visuals stay abstract: a caption card, a speaker shape
 and a strip of bars. The names appear as text labels only.
 
-## The three examples
+## The five examples
 
-| Example             | Character | The exchange                                                                       |
-| ------------------- | --------- | ---------------------------------------------------------------------------------- |
-| Baja: moving a call | Baja      | "Call moves to four. Room is checked." / "Four works. Thanks."                     |
-| Kait: a small ask   | Kait      | "Quick one: can you look at the patch tonight?" / "Yes. Send it over."             |
-| Oceh: a fix landed  | Oceh      | "The fix landed. I checked twice. Then a third time." / "Good. Notes on Thursday." |
+Three are one-to-one, and two have more than two people in the thread, because a
+thread with only two sides says nothing about what this is for.
+
+| Example                             | Who                       | Replies |
+| ----------------------------------- | ------------------------- | ------- |
+| Baja: moving a call                 | Baja, and you             | 2       |
+| Kait: a small ask                   | Kait, and you             | 2       |
+| Oceh: a fix landed                  | Oceh, and you             | 2       |
+| Baja, Kait and Oceh: the room       | Baja, Kait, Oceh, and you | 6       |
+| Oceh, Kait and Baja: only listening | Oceh, Kait, Baja          | 4       |
+
+The room is the one to watch for the point of the thing: four people pass one
+thread round, each voice separate, and your own reply sits in the middle of it.
+The listening one arrived without you, so there is nothing to do but hear it
+through in order.
 
 Baja is the armoured engineer: dry, precise, unimpressed. Kait catches things:
 eager, quick, a bit nervous. Oceh will not stop talking: quips, tangents,
@@ -41,9 +51,9 @@ CC BY voice is this table and the model card it links to.
 ## Size
 
 - 320x240 VP9 video at 70 kbit/s, 12 frames a second, Opus audio at 24 kbit/s.
-- The six clips together: **100,140 bytes** (about 100 KB), down from 150 KB for
-  the four silent ones before them, because the frame rate and the video bitrate
-  came down as the speech went in.
+- The sixteen clips together: **304,012 bytes** (about 300 KB). The six of the
+  first three examples are 100,140 bytes of that; the ten new ones, which carry
+  the two group threads, are the rest.
 
 ## Remaking them
 
