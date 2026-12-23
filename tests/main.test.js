@@ -1641,3 +1641,18 @@ test("a reply whose fire has gone is named neutrally instead of throwing", async
   await app.focusTurn({ id: "tn-gone", author: "them", durationMs: 1000 });
   assert.equal(app.state.focused, "gone");
 });
+
+test("a stage with no room left to draw in leaves the sizes alone", async () => {
+  const { app, doc } = setup();
+  await app.start();
+  stageBox(doc, 383, 621);
+  app.render();
+  assert.equal(doc.getElementById("strip").style.height, "92px");
+  // a window too short to hold the frame and the footer: nothing is resized
+  Object.defineProperty(doc.defaultView, "innerHeight", {
+    value: 5,
+    configurable: true,
+  });
+  app.render();
+  assert.equal(doc.getElementById("strip").style.height, "92px");
+});
