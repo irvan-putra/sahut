@@ -1,0 +1,603 @@
+// The page. It wires the model, the thread file, the device storage and the
+// camera together, and renders the three views: the thread list, one thread,
+// and the camera while a reply is being recorded.
+//
+// Everything it depends on is passed in, so the whole page runs in a test with
+// a fake database, a fake camera and a fake download.
+
+import * as model from "./thread.js";
+import { archiveFilename, parseArchive, toArchive } from "./archive.js";
+import {
+  detectSupport,
+  missingNotice,
+  permissionMessage,
+} from "./capabilities.js";
+import { Recorder } from "./recorder.js";
+import { playInOrder } from "./player.js";
+
+const CONSTRAINTS = {
+  video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+  audio: true,
+};
+
+/**
+ * @param {any} win
+ * @param {string} name
+ * @param {any} blob
+ * @returns {void}
+ */
+function saveFile(win, name, blob) {
+  const url = win.URL.createObjectURL(blob);
+  const link = win.document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  win.URL.revokeObjectURL(url);
+}
+
+/**
+ * @param {{doc: any, win: any, store: any, recorder?: Function,
+ *   download?: Function, readText?: Function, now?: () => number,
+ *   random?: () => number, timers?: any}} deps
+ * @returns {any}
+ */
+export function createApp(deps) {
+  const { doc, win, store } = deps;
+  const now = deps.now ?? Date.now;
+  const random = deps.random ?? Math.random;
+  const download =
+    deps.download ?? ((name, text) => saveFile(win, name, new Blob([text])));
+  const readText = deps.readText ?? ((file) => file.text());
+  const timers = deps.timers ?? {
+    setTimeout: win.setTimeout.bind(win),
+    setInterval: win.setInterval.bind(win),
+    clearInterval: win.clearInterval.bind(win),
+  };
+  const recorderFor =
+    deps.recorder ??
+    ((options) =>
+      new Recorder({
+        ...options,
+        getUserMedia: win.navigator.mediaDevices.getUserMedia.bind(
+          win.navigator.mediaDevices,
+        ),
+        RecorderClass: win.MediaRecorder,
+        now,
+      }));
+
+  const byId = (id) => doc.getElementById(id);
+  const support = detectSupport(win);
+  const state = {
+    threads: [],
+    turns: [],
+    counts: new Map(),
+    openId: null,
+    view: "threads",
+    notice: "",
+    recording: null,
+    clock: null,
+    playing: false,
+  };
+
+  /**
+   * @param {string} tag
+   * @param {any} props
+   * @param {any[]} children
+   * @returns {any}
+   */
+  function node(tag, props, children = []) {
+    const element = doc.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (key === "dataset") {
+        for (const [name, data] of Object.entries(value)) {
+          element.dataset[name] = data;
+        }
+      } else {
+        element[key] = value;
+      }
+    }
+    for (const child of children) {
+      element.append(child);
+    }
+    return element;
+  }
+
+  /**
+   * @param {string} text
+   */
+  function setNotice(text) {
+    state.notice = text;
+    byId("notice").hidden = text === "";
+    byId("notice-text").textContent = text;
+  }
+
+  function currentThread() {
+    return state.threads.find((thread) => thread.id === state.openId) ?? null;
+  }
+
+  /**
+   * @param {number} ms
+   * @returns {string}
+   */
+  function stamp(ms) {
+    return new Intl.DateTimeFormat("en-GB", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date(ms));
+  }
+
+  /**
+   * @param {any} thread
+   * @param {any[]} turns
+   * @returns {string}
+   */
+  function threadMeta(thread, turns) {
+    const summary = model.summarize(turns);
+    if (summary.turns === 0) {
+      return "No replies yet.";
+    }
+    const whose =
+      model.nextAuthor(turns) === model.ME ? "your turn" : "their turn";
+    return `${summary.turns} ${summary.turns === 1 ? "reply" : "replies"} · ${summary.mine} yours · ${summary.theirs} theirs · ${model.clock(summary.totalMs)} long · ${whose}`;
+  }
+
+  async function reload() {
+    state.threads = await store.allThreads();
+    state.turns =
+      state.openId === null ? [] : await store.turnsFor(state.openId);
+  }
+
+  function route() {
+    const match = /^#\/t\/(.+)$/.exec(win.location.hash);
+    state.openId = match === null ? null : decodeURIComponent(match[1]);
+    if (state.openId === null) {
+      state.view = "threads";
+    } else if (state.view !== "record") {
+      state.view = "thread";
+    }
+  }
+
+  function goToThread(threadId) {
+    win.location.hash = threadId === null ? "#/" : `#/t/${threadId}`;
+    route();
+    return refresh();
+  }
+
+  /**
+   * @param {any} thread
+   * @param {any[]} turns
+   * @param {boolean} archived
+   * @returns {any}
+   */
+  function threadRow(thread, turns, archived) {
+    const open = node("button", {
+      type: "button",
+      className: "open",
+      textContent: thread.title,
+    });
+    open.dataset.action = "open";
+    open.dataset.id = thread.id;
+    const meta = node("p", {
+      className: "meta",
+      textContent: threadMeta(thread, turns),
+    });
+    const actions = node("div", { className: "row-actions" }, [
+      node("button", {
+        type: "button",
+        textContent: "Export",
+        dataset: { action: "export", id: thread.id },
+      }),
+      archived
+        ? node("button", {
+            type: "button",
+            textContent: "Restore",
+            dataset: { action: "restore", id: thread.id },
+          })
+        : node("button", {
+            type: "button",
+            textContent: "Archive",
+            dataset: { action: "archive", id: thread.id },
+          }),
+    ]);
+    return node("li", { className: "thread" }, [open, meta, actions]);
+  }
+
+  function renderThreads() {
+    const live = state.threads.filter((thread) => !thread.archived);
+    const archived = state.threads.filter((thread) => thread.archived);
+    const list = byId("thread-list");
+    list.replaceChildren();
+    for (const thread of live) {
+      list.append(threadRow(thread, state.counts.get(thread.id), false));
+    }
+    byId("threads-empty").hidden = live.length > 0;
+    byId("archived-wrap").hidden = archived.length === 0;
+    const archivedList = byId("archived-list");
+    archivedList.replaceChildren();
+    for (const thread of archived) {
+      archivedList.append(threadRow(thread, state.counts.get(thread.id), true));
+    }
+  }
+
+  function renderTurns() {
+    const turns = model.orderTurns(state.turns);
+    const list = byId("turns");
+    list.replaceChildren();
+    for (const turn of turns) {
+      const row = node("button", {
+        type: "button",
+        className: `turn ${turn.author === model.ME ? "mine" : "theirs"}`,
+      });
+      row.dataset.turn = turn.id;
+      row.append(
+        node("span", {
+          className: "side",
+          textContent: turn.author === model.ME ? "you" : "them",
+        }),
+        node("span", {
+          className: "len",
+          textContent: model.clock(turn.durationMs),
+        }),
+        node("span", { className: "when", textContent: stamp(turn.createdAt) }),
+      );
+      list.append(node("li", {}, [row]));
+    }
+    byId("turns-empty").hidden = turns.length > 0;
+  }
+
+  function renderThread(thread) {
+    byId("thread-title").textContent = thread.title;
+    byId("thread-meta").textContent = threadMeta(thread, state.turns);
+    byId("play").textContent = state.playing ? "Stop" : "Play thread";
+    byId("playing").hidden = !state.playing;
+    renderTurns();
+  }
+
+  function render() {
+    const thread = state.view === "thread" ? currentThread() : null;
+    if (state.view === "thread" && thread === null) {
+      state.view = "threads";
+    }
+    byId("threads-view").hidden = state.view !== "threads";
+    byId("thread-view").hidden = state.view !== "thread";
+    byId("record-view").hidden = state.view !== "record";
+    byId("notice").hidden = state.notice === "";
+    byId("notice-text").textContent = state.notice;
+    if (state.view === "threads") {
+      renderThreads();
+    }
+    if (thread !== null) {
+      renderThread(thread);
+    }
+  }
+
+  /**
+   * Count the turns of every thread, so the list can say what is in each one.
+   * @returns {Promise<void>}
+   */
+  async function countTurns() {
+    const counts = new Map();
+    for (const thread of state.threads) {
+      counts.set(thread.id, await store.turnsFor(thread.id));
+    }
+    state.counts = counts;
+  }
+
+  async function refresh() {
+    await reload();
+    await countTurns();
+    render();
+  }
+
+  async function newThread() {
+    const thread = model.createThread(now(), random);
+    await store.putThread(thread);
+    await goToThread(thread.id);
+  }
+
+  async function archiveCurrent() {
+    const thread = currentThread();
+    if (thread === null) {
+      return;
+    }
+    await store.putThread(model.archiveThread(thread, now()));
+    await goToThread(null);
+  }
+
+  /**
+   * @param {string} threadId
+   * @param {boolean} restore
+   */
+  async function setArchived(threadId, restore) {
+    const thread = state.threads.find((item) => item.id === threadId);
+    if (thread === undefined) {
+      return;
+    }
+    const changed = restore
+      ? model.restoreThread(thread, now())
+      : model.archiveThread(thread, now());
+    await store.putThread(changed);
+    await refresh();
+  }
+
+  /**
+   * @param {string} threadId
+   */
+  async function exportThread(threadId) {
+    const thread =
+      state.threads.find((item) => item.id === threadId) ?? currentThread();
+    if (thread === null) {
+      return;
+    }
+    const turns = await store.turnsFor(thread.id);
+    if (turns.length === 0) {
+      setNotice(
+        "This thread has no replies in it yet, so there is nothing to export.",
+      );
+      return;
+    }
+    const archive = await toArchive(thread, turns, now());
+    download(archiveFilename(thread, now()), JSON.stringify(archive));
+    setNotice(
+      `Saved ${archiveFilename(thread, now())} (${turns.length} ${turns.length === 1 ? "reply" : "replies"}). Send that file to the other person; they import it in sahut.`,
+    );
+  }
+
+  /**
+   * @param {string} text
+   * @param {string} filename
+   */
+  async function importText(text, filename) {
+    const incoming = parseArchive(text);
+    if (!incoming.ok) {
+      setNotice(`${filename}: ${incoming.message}`);
+      return;
+    }
+    const existing = state.threads.find(
+      (thread) => thread.id === incoming.thread.id,
+    );
+    const thread = {
+      ...incoming.thread,
+      title: existing === undefined ? incoming.thread.title : existing.title,
+      createdAt:
+        existing === undefined ? incoming.thread.createdAt : existing.createdAt,
+      updatedAt: now(),
+      archived: false,
+    };
+    const localTurns = await store.turnsFor(thread.id);
+    const flipped = model.flipAuthors(incoming.turns);
+    const stored = flipped.map((turn) => ({
+      id: turn.id,
+      threadId: thread.id,
+      author: turn.author,
+      mimeType: turn.mimeType,
+      durationMs: turn.durationMs,
+      sizeBytes: turn.sizeBytes,
+      createdAt: turn.createdAt,
+      blob: new Blob([turn.bytes], { type: turn.mimeType }),
+    }));
+    const added = stored.filter(
+      (turn) => !localTurns.some((local) => local.id === turn.id),
+    );
+    await store.putThread(thread);
+    await store.putTurns(added);
+    await refresh();
+    await goToThread(thread.id);
+    setNotice(
+      `${filename}: ${added.length} ${added.length === 1 ? "reply" : "replies"} imported into "${thread.title}".`,
+    );
+  }
+
+  /**
+   * @param {any} turn
+   * @returns {Promise<void>}
+   */
+  function playTurn(turn) {
+    const stage = byId("stage");
+    if (stage.dataset.url !== undefined) {
+      win.URL.revokeObjectURL(stage.dataset.url);
+    }
+    stage.dataset.url = win.URL.createObjectURL(turn.blob);
+    stage.src = stage.dataset.url;
+    return new Promise((resolve) => {
+      const done = () => {
+        stage.removeEventListener("ended", done);
+        stage.removeEventListener("error", done);
+        resolve();
+      };
+      stage.addEventListener("ended", done);
+      stage.addEventListener("error", done);
+      const started = stage.play();
+      if (started !== undefined && typeof started.catch === "function") {
+        started.catch(done);
+      }
+    });
+  }
+
+  async function togglePlay() {
+    if (state.playing) {
+      state.playing = false;
+      byId("stage").pause();
+      render();
+      return;
+    }
+    const turns = model.orderTurns(state.turns);
+    if (turns.length === 0) {
+      setNotice("This thread has no replies in it yet. Record one first.");
+      return;
+    }
+    state.playing = true;
+    byId("playing").hidden = false;
+    byId("play").textContent = "Stop";
+    const played = await playInOrder(turns, {
+      play: playTurn,
+      wait: (ms) => new Promise((resolve) => timers.setTimeout(resolve, ms)),
+      onTurn: (index) => {
+        byId("playing").textContent = `Playing ${index + 1} of ${turns.length}`;
+      },
+      stopped: () => !state.playing,
+    });
+    state.playing = false;
+    byId("playing").hidden = true;
+    byId("play").textContent = "Play thread";
+    if (played === turns.length) {
+      setNotice("");
+    }
+  }
+
+  async function startRecording() {
+    const thread = currentThread();
+    if (thread === null) {
+      return;
+    }
+    const recorder = recorderFor({});
+    try {
+      const stream = await recorder.start(CONSTRAINTS);
+      state.recording = recorder;
+      state.startedAt = now();
+      state.view = "record";
+      byId("preview").srcObject = stream;
+      byId("record-clock").textContent = "0:00";
+      state.clock = timers.setInterval(() => {
+        byId("record-clock").textContent = model.clock(now() - state.startedAt);
+      }, 1000);
+      render();
+    } catch (error) {
+      setNotice(permissionMessage(error));
+    }
+  }
+
+  async function stopRecording() {
+    const recorder = state.recording;
+    if (recorder === null) {
+      return;
+    }
+    timers.clearInterval(state.clock);
+    state.recording = null;
+    state.view = "thread";
+    const result = await recorder.stop();
+    byId("preview").srcObject = null;
+    const turn = model.createTurn({
+      threadId: state.openId,
+      author: model.ME,
+      mimeType: result.mimeType,
+      durationMs: result.durationMs,
+      sizeBytes: result.sizeBytes,
+      now: now(),
+      random,
+    });
+    await store.putTurns([{ ...turn, blob: result.blob }]);
+    const thread = currentThread();
+    if (thread !== null) {
+      await store.putThread({ ...thread, updatedAt: now() });
+    }
+    await refresh();
+    setNotice("");
+  }
+
+  function cancelRecording() {
+    if (state.recording !== null) {
+      timers.clearInterval(state.clock);
+      state.recording.cancel();
+      state.recording = null;
+    }
+    byId("preview").srcObject = null;
+    state.view = "thread";
+    render();
+  }
+
+  function onThreadListClick(event) {
+    const target = event.target.closest("[data-action]");
+    if (target === null) {
+      return;
+    }
+    const { action, id } = target.dataset;
+    if (action === "open") {
+      goToThread(id);
+    }
+    if (action === "export") {
+      exportThread(id);
+    }
+    if (action === "archive") {
+      setArchived(id, false);
+    }
+    if (action === "restore") {
+      setArchived(id, true);
+    }
+  }
+
+  function onTurnsClick(event) {
+    const target = event.target.closest("[data-turn]");
+    if (target === null) {
+      return;
+    }
+    const turn = state.turns.find((item) => item.id === target.dataset.turn);
+    if (turn !== undefined) {
+      playTurn(turn);
+    }
+  }
+
+  async function onImportChange(event) {
+    const file = event.target.files[0];
+    if (file === undefined) {
+      return;
+    }
+    const text = await readText(file);
+    await importText(text, file.name);
+    event.target.value = "";
+  }
+
+  function bind() {
+    byId("new-thread").addEventListener("click", newThread);
+    byId("import-button").addEventListener("click", () =>
+      byId("import-file").click(),
+    );
+    byId("import-file").addEventListener("change", onImportChange);
+    byId("thread-list").addEventListener("click", onThreadListClick);
+    byId("archived-list").addEventListener("click", onThreadListClick);
+    byId("back").addEventListener("click", () => goToThread(null));
+    byId("record").addEventListener("click", startRecording);
+    byId("stop").addEventListener("click", stopRecording);
+    byId("cancel").addEventListener("click", cancelRecording);
+    byId("play").addEventListener("click", togglePlay);
+    byId("export").addEventListener("click", () => exportThread(state.openId));
+    byId("archive").addEventListener("click", archiveCurrent);
+    byId("turns").addEventListener("click", onTurnsClick);
+    win.addEventListener("hashchange", () => {
+      route();
+      refresh();
+    });
+  }
+
+  async function start() {
+    const missing = missingNotice(support);
+    if (missing.length > 0) {
+      setNotice(missing.join(" "));
+    }
+    bind();
+    route();
+    await refresh();
+  }
+
+  return {
+    state,
+    start,
+    render,
+    route,
+    refresh,
+    goToThread,
+    newThread,
+    importText,
+    exportThread,
+    startRecording,
+    stopRecording,
+    cancelRecording,
+    togglePlay,
+    playTurn,
+    setArchived,
+    archiveCurrent,
+  };
+}

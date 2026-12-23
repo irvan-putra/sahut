@@ -1,0 +1,204 @@
+// The thread file: one thread and its videos as a single JSON file two people
+// pass back and forth. Nothing here talks to a server; the file is the only way
+// a thread travels.
+//
+// Reading never throws: a file that cannot be read comes back as a message, so
+// the page can put the reason on screen instead of a stack trace.
+
+import { ME, THEM, orderTurns } from "./thread.js";
+
+export const FORMAT = "sahut-thread";
+export const VERSION = 1;
+
+/**
+ * @param {Uint8Array} bytes
+ * @returns {string}
+ */
+export function bytesToBase64(bytes) {
+  let binary = "";
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  return btoa(binary);
+}
+
+/**
+ * @param {string} text
+ * @returns {Uint8Array}
+ */
+export function base64ToBytes(text) {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
+
+/**
+ * @param {string} message
+ * @returns {{ok: false, message: string}}
+ */
+function bad(message) {
+  return { ok: false, message };
+}
+
+/**
+ * One thread and every turn in it, with the video inline.
+ * @param {any} thread
+ * @param {any[]} turns
+ * @param {number} now
+ * @returns {Promise<any>}
+ */
+export async function toArchive(thread, turns, now = Date.now()) {
+  const out = [];
+  for (const turn of orderTurns(turns)) {
+    const bytes = new Uint8Array(await turn.blob.arrayBuffer());
+    out.push({
+      id: turn.id,
+      author: turn.author,
+      mimeType: turn.mimeType,
+      durationMs: turn.durationMs,
+      createdAt: turn.createdAt,
+      data: bytesToBase64(bytes),
+    });
+  }
+  return {
+    format: FORMAT,
+    version: VERSION,
+    exportedAt: new Date(now).toISOString(),
+    thread: {
+      id: thread.id,
+      title: thread.title,
+      createdAt: thread.createdAt,
+      updatedAt: thread.updatedAt,
+    },
+    turns: out,
+  };
+}
+
+/**
+ * @param {unknown} value
+ * @param {number} fallback
+ * @returns {number}
+ */
+function numberOr(value, fallback) {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+/**
+ * @param {any} raw
+ * @param {number} index
+ * @returns {{ok: true, turn: any} | {ok: false, message: string}}
+ */
+function readTurn(raw, index) {
+  const where = `turn ${index + 1}`;
+  if (raw === null || typeof raw !== "object") {
+    return bad(`${where} is not a turn.`);
+  }
+  if (raw.author !== ME && raw.author !== THEM) {
+    return bad(`${where} does not say whose reply it is.`);
+  }
+  if (typeof raw.mimeType !== "string" || raw.mimeType === "") {
+    return bad(`${where} does not say what kind of video it is.`);
+  }
+  if (typeof raw.data !== "string" || raw.data === "") {
+    return bad(`${where} has no video in it.`);
+  }
+  let bytes;
+  try {
+    bytes = base64ToBytes(raw.data);
+  } catch {
+    return bad(`${where} carries video that is not base64.`);
+  }
+  if (bytes.length === 0) {
+    return bad(`${where} carries an empty video.`);
+  }
+  return {
+    ok: true,
+    turn: {
+      id:
+        typeof raw.id === "string" && raw.id !== ""
+          ? raw.id
+          : `imported-${index}`,
+      author: raw.author,
+      mimeType: raw.mimeType,
+      durationMs: numberOr(raw.durationMs, 0),
+      createdAt: numberOr(raw.createdAt, 0),
+      sizeBytes: bytes.length,
+      bytes,
+    },
+  };
+}
+
+/**
+ * Read a thread file. Every rejection names what is wrong with the file.
+ * @param {string} text
+ * @returns {{ok: true, thread: any, turns: any[]} | {ok: false, message: string}}
+ */
+export function parseArchive(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return bad("This file is not JSON, so it is not a sahut thread.");
+  }
+  if (data === null || typeof data !== "object" || data.format !== FORMAT) {
+    return bad("This file is not a sahut thread.");
+  }
+  if (typeof data.version !== "number" || data.version < 1) {
+    return bad("This thread file has no version.");
+  }
+  if (data.version > VERSION) {
+    return bad(
+      `This thread was written by a newer sahut (file version ${data.version}; this page reads up to ${VERSION}). Update the page and try again.`,
+    );
+  }
+  const thread = data.thread;
+  if (
+    thread === null ||
+    typeof thread !== "object" ||
+    typeof thread.id !== "string" ||
+    typeof thread.title !== "string"
+  ) {
+    return bad("This thread file has no thread in it.");
+  }
+  if (!Array.isArray(data.turns)) {
+    return bad("This thread file has no list of turns.");
+  }
+  const turns = [];
+  for (let index = 0; index < data.turns.length; index += 1) {
+    const read = readTurn(data.turns[index], index);
+    if (!read.ok) {
+      return read;
+    }
+    turns.push(read.turn);
+  }
+  return {
+    ok: true,
+    thread: {
+      id: thread.id,
+      title: thread.title,
+      createdAt: numberOr(thread.createdAt, 0),
+      updatedAt: numberOr(thread.updatedAt, 0),
+      archived: false,
+    },
+    turns: orderTurns(turns),
+  };
+}
+
+/**
+ * The file name to save a thread as: its title, and the day it was exported.
+ * @param {any} thread
+ * @param {number} now
+ * @returns {string}
+ */
+export function archiveFilename(thread, now = Date.now()) {
+  const slug = thread.title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  const date = new Date(now).toISOString().slice(0, 10).replace(/-/g, "");
+  return `sahut-${slug === "" ? "thread" : slug}-${date}.json`;
+}

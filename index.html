@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="sahut: a video reply thread for people who are not online at the same time. Record a short reply, pass the thread file around, nothing uploaded."
+    />
+    <title>sahut: video replies, in order</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>sahut</h1>
+      <p class="lede">
+        A video reply thread for people who are not online at the same time.
+        Record a short reply; the thread plays back as call and response.
+      </p>
+    </header>
+
+    <p id="notice" class="notice" role="status" hidden>
+      <span id="notice-text"></span>
+    </p>
+
+    <main>
+      <section id="threads-view" aria-labelledby="threads-heading">
+        <div class="row">
+          <h2 id="threads-heading">Threads</h2>
+          <span class="row-actions">
+            <button id="new-thread" type="button">New thread</button>
+            <button id="import-button" type="button">Import a file</button>
+          </span>
+        </div>
+        <input
+          id="import-file"
+          type="file"
+          accept=".json,application/json"
+          hidden
+        />
+        <ul id="thread-list" class="threads"></ul>
+        <p id="threads-empty" class="mut" hidden>
+          No threads yet. Press "New thread" to start one.
+        </p>
+        <details id="archived-wrap" hidden>
+          <summary>Archived</summary>
+          <ul id="archived-list" class="threads"></ul>
+        </details>
+      </section>
+
+      <section id="thread-view" hidden aria-labelledby="thread-title">
+        <button id="back" type="button">All threads</button>
+        <h2 id="thread-title">Thread</h2>
+        <p id="thread-meta" class="mut"></p>
+        <video id="stage" playsinline controls></video>
+        <p id="playing" class="mut" hidden></p>
+        <div class="controls">
+          <button id="record" type="button">Record a reply</button>
+          <button id="play" type="button">Play thread</button>
+          <button id="export" type="button">Export thread</button>
+          <button id="archive" type="button">Archive thread</button>
+        </div>
+        <ol id="turns" class="turns"></ol>
+        <p id="turns-empty" class="mut" hidden>
+          No replies yet. Record the first one.
+        </p>
+      </section>
+
+      <section id="record-view" hidden aria-labelledby="record-heading">
+        <h2 id="record-heading">Record a reply</h2>
+        <video id="preview" playsinline muted></video>
+        <p id="record-clock" class="mut">0:00</p>
+        <div class="controls">
+          <button id="stop" type="button">Stop and keep</button>
+          <button id="cancel" type="button">Cancel</button>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Threads stay on this device. Nothing is uploaded, and the page makes no
+        network requests after it loads.
+      </p>
+      <p>
+        sahut is
+        <a href="https://github.com/irvan-putra/sahut">open source</a> under the
+        AGPL-3.0. Licence: AGPL-3.0.
+      </p>
+      <p class="mut">
+        Built with AI assistance (Instinct). Not everything has been reviewed by
+        Irvan.
+      </p>
+    </footer>
+
+    <script type="module">
+      import { boot } from "./app/boot.js";
+      boot(document, window);
+    </script>
+  </body>
+</html>

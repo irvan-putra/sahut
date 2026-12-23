@@ -1,0 +1,182 @@
+:root {
+  --bg: #fafaf7;
+  --fg: #1d1d1b;
+  --mut: #66665f;
+  --card: #fff;
+  --line: #dcdcd3;
+  --acc: #0b6b4f;
+  --warn: #8a5a00;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161614;
+    --fg: #ecece6;
+    --mut: #a0a09a;
+    --card: #201f1d;
+    --line: #38372f;
+    --acc: #5fd0a5;
+    --warn: #e8b64c;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0 auto;
+  padding: 14px;
+  max-width: 720px;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+}
+
+h1 {
+  font-size: 1.4rem;
+  margin: 0.2rem 0;
+}
+
+h2 {
+  font-size: 1.05rem;
+  margin: 0.4rem 0;
+}
+
+.lede {
+  margin: 0 0 0.8rem;
+}
+
+.mut {
+  color: var(--mut);
+  font-size: 0.9rem;
+}
+
+.notice {
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 0 0 0.8rem;
+  font-size: 0.92rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.row-actions,
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.controls {
+  margin: 0.6rem 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-height: 40px;
+}
+
+button:hover {
+  border-color: var(--acc);
+}
+
+.threads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.thread {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+}
+
+.thread .open {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 1.02rem;
+}
+
+.thread .meta {
+  margin: 2px 0 6px;
+  color: var(--mut);
+  font-size: 0.85rem;
+}
+
+.thread .row-actions button {
+  font-size: 0.85rem;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+
+video {
+  width: 100%;
+  max-height: 60vh;
+  background: #000;
+  border-radius: 8px;
+}
+
+.turns {
+  list-style: none;
+  margin: 0.4rem 0;
+  padding: 0;
+}
+
+.turns li {
+  margin: 4px 0;
+}
+
+.turn {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  border-left: 3px solid var(--line);
+  border-radius: 6px;
+}
+
+.turn.mine {
+  border-left-color: var(--acc);
+}
+
+.turn .side {
+  font-weight: 600;
+}
+
+.turn .len,
+.turn .when {
+  color: var(--mut);
+}
+
+footer {
+  margin-top: 2rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.6rem;
+  font-size: 0.85rem;
+}
+
+a {
+  color: var(--acc);
+}
