@@ -1,25 +1,19 @@
+/* One theme, dark: the page does not follow the phone's setting, because a fire
+   is watched in the dark and a light sheet in the middle of it reads as a
+   different app. Every pair below is measured against WCAG AA where it is used:
+   fg 15.3 on bg, fg 13.9 on card, mut 6.9 on bg, mut 6.3 on card, acc 9.5 on
+   bg, acc 8.7 on card, warn 9.7 on bg, warn 8.8 on card, and the line that
+   draws a button's edge 3.3 on bg, 3.0 on card. */
 :root {
-  --bg: #fafaf7;
-  --fg: #1d1d1b;
-  --mut: #66665f;
-  --card: #fff;
-  --line: #dcdcd3;
-  --acc: #0b6b4f;
-  --warn: #8a5a00;
-  --frame: #1b1b18;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #161614;
-    --fg: #ecece6;
-    --mut: #a0a09a;
-    --card: #201f1d;
-    --line: #38372f;
-    --acc: #5fd0a5;
-    --warn: #e8b64c;
-    --frame: #0e0e0d;
-  }
+  color-scheme: dark;
+  --bg: #161614;
+  --fg: #ecece6;
+  --mut: #a0a09a;
+  --card: #201f1d;
+  --line: #6a6a60;
+  --acc: #5fd0a5;
+  --warn: #e8b64c;
+  --frame: #0e0e0d;
 }
 
 * {

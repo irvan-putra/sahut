@@ -133,9 +133,14 @@ html = html.replace(
   `from "./app/${names.get("boot.js")}"`,
 );
 html = html.replace(
-  '<meta name="color-scheme" content="light dark" />',
-  `<meta name="color-scheme" content="light dark" />\n    <meta name="sahut-build" content="${build}" />`,
+  '<meta name="color-scheme" content="dark" />',
+  `<meta name="color-scheme" content="dark" />\n    <meta name="sahut-build" content="${build}" />`,
 );
+if (!html.includes('name="sahut-build"')) {
+  // the build id hangs off the color-scheme line: if that line changes shape
+  // again, the build must stop here rather than ship a page with no version
+  throw new Error("build: no color-scheme line to hang the build id on");
+}
 writeFileSync(join(OUT, "index.html"), html);
 writeFileSync(join(OUT, ".nojekyll"), "");
 
