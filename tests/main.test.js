@@ -1660,3 +1660,19 @@ test("a stage with no room left to draw in leaves the sizes alone", async () => 
   app.render();
   assert.equal(doc.getElementById("strip").style.height, "92px");
 });
+
+test("a column with no height yet is left alone", async () => {
+  const { app, doc } = setup();
+  await app.start();
+  // a width, but the column has not been laid out: nothing to size against
+  doc.getElementById("stage-wrap").getBoundingClientRect = () => ({
+    width: 383,
+    height: 0,
+    top: 0,
+    left: 0,
+    right: 383,
+    bottom: 0,
+  });
+  app.render();
+  assert.equal(doc.getElementById("strip").style.height, "");
+});
