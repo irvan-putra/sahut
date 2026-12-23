@@ -226,17 +226,11 @@ video {
 }
 
 .focus {
-  flex: 1;
-  min-height: 0;
+  /* the frame is the clip: no panel around it, so a short clip does not leave
+     a dark box half the height of the stage */
+  flex: 0 0 auto;
   width: 100%;
-  /* a dark frame the clip sits in, the way a player looks: the space a short
-     clip leaves is part of the stage, not a hole in the page */
-  background: var(--frame);
-  border-radius: 10px;
-  overflow: hidden;
   display: flex;
-  /* the clip sits in the middle of its frame, with the room it does not use
-     above and below it */
   align-items: center;
   justify-content: center;
 }
@@ -255,11 +249,6 @@ video {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* the camera sits in the same dark frame as the stage, so recording and
-     watching look like the same room */
-  background: var(--frame);
-  border-radius: 10px;
-  overflow: hidden;
 }
 
 /* One line's height whether or not it is playing: the buttons below it stay
@@ -286,23 +275,23 @@ video {
   overflow: hidden;
   background: var(--frame);
   display: flex;
-  align-items: center;
-  justify-content: center;
+  /* the name has a line of its own at the bottom, so it never sits on the
+     reply's own words */
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
 }
 
 .who {
-  position: absolute;
-  left: 4px;
-  bottom: 3px;
-  max-width: calc(100% - 8px);
+  flex: 0 0 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: center;
   font-size: 10px;
+  line-height: 1.35;
   color: #f2f2ec;
-  background: rgb(0 0 0 / 45%);
-  padding: 1px 4px;
-  border-radius: 4px;
+  background: rgb(0 0 0 / 60%);
 }
 
 .gen {
@@ -336,8 +325,9 @@ video {
 }
 
 .tile video {
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  height: 100%;
   border-radius: 0;
   object-fit: cover;
   pointer-events: none;

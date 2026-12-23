@@ -55,8 +55,8 @@ CC BY voice is this table and the model card it links to.
 ## Size
 
 - 320x240 VP9 video at 70 kbit/s, 12 frames a second, Opus audio at 24 kbit/s.
-- The sixteen clips together: **306,738 bytes** (about 300 KB). The six of the
-  first three examples are 100,140 bytes of that; the ten new ones, which carry
+- The sixteen clips together: **303,466 bytes** (about 300 KB). The six of the
+  first three examples are 96,194 bytes of that; the ten new ones, which carry
   the two group threads, are the rest.
 
 ## Remaking them

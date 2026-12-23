@@ -402,7 +402,11 @@ for (const clip of CLIPS) {
           ctx.stroke();
         }
 
-        if (look.glasses) {
+        // glasses are drawn on a bare face: under a helm, a helmet or a diving
+        // mask they land on the visor instead of on the eyes
+        const bareFace =
+          look.costume === undefined || look.costume === "wizard";
+        if (look.glasses && bareFace) {
           ctx.strokeStyle = "#1e1b18";
           ctx.lineWidth = 2;
           ctx.beginPath();
