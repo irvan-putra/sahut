@@ -1275,7 +1275,8 @@ export function createApp(deps) {
       panel.insertBefore(notice, wanted);
     }
     notice.classList.add("docked");
-    notice.style.top = `${head.offsetHeight + 6}px`;
+    // the head's own place in the panel, plus the panel's padding above it
+    notice.style.top = `${head.offsetTop + head.offsetHeight + 6}px`;
   }
 
   function stopBehindSheet() {
