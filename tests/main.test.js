@@ -288,7 +288,7 @@ test("the thread list says what is in each thread", async () => {
   assert.equal(rows.length, 2);
   assert.match(
     rows[0].textContent,
-    /2 replies · 1 yours · 1 theirs · 0:12 long · your turn/,
+    /2 replies · side A 1 · side B 1 · 0:12 long · side A to reply/,
   );
   assert.match(rows[1].textContent, /No replies yet\./);
 });
@@ -299,7 +299,7 @@ test("one reply reads in the singular", async () => {
   await app.start();
   assert.match(
     doc.getElementById("thread-list").textContent,
-    /1 reply · 0 yours · 1 theirs · 0:01 long · your turn/,
+    /1 reply · side A 0 · side B 1 · 0:01 long · side A to reply/,
   );
 });
 
@@ -823,6 +823,30 @@ test("with threads of your own the examples step aside", async () => {
   await app.start();
   assert.equal(doc.getElementById("examples-wrap").hidden, true);
   assert.equal(doc.getElementById("examples-line").hidden, false);
+});
+
+test("leaving a thread stops the playback that was running in it", async () => {
+  const { app, doc } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  await app.goToThread("th-1");
+  const stage = doc.getElementById("stage");
+  let paused = 0;
+  stage.play = () => Promise.resolve();
+  stage.pause = () => {
+    paused += 1;
+  };
+  click(doc, "play");
+  await new Promise((resolve) => setImmediate(resolve));
+  await app.goToExample("baja");
+  assert.equal(paused, 1);
+  assert.equal(app.state.playing, false);
+  assert.equal(doc.getElementById("play").textContent, "Play thread");
+
+  click(doc, "play");
+  await new Promise((resolve) => setImmediate(resolve));
+  await app.goToThread(null);
+  assert.equal(paused, 2);
+  assert.equal(app.state.playing, false);
 });
 
 test("an address naming no example falls back to the list", async () => {

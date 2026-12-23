@@ -88,6 +88,7 @@ export function createApp(deps) {
     recording: null,
     clock: null,
     playing: false,
+    playingKey: "",
   };
 
   /**
@@ -202,9 +203,10 @@ export function createApp(deps) {
     if (summary.turns === 0) {
       return "No replies yet.";
     }
-    const whose =
-      model.nextAuthor(turns) === model.ME ? "your turn" : "their turn";
-    return `${summary.turns} ${summary.turns === 1 ? "reply" : "replies"} · ${summary.mine} yours · ${summary.theirs} theirs · ${model.clock(summary.totalMs)} long · ${whose}`;
+    const mine = model.sideLabel(thread, model.ME);
+    const theirs = model.sideLabel(thread, model.THEM);
+    const next = model.nextAuthor(turns) === model.ME ? mine : theirs;
+    return `${summary.turns} ${summary.turns === 1 ? "reply" : "replies"} · ${mine} ${summary.mine} · ${theirs} ${summary.theirs} · ${model.clock(summary.totalMs)} long · ${next} to reply`;
   }
 
   async function reload() {
@@ -226,6 +228,23 @@ export function createApp(deps) {
     } else if (state.view !== "record") {
       state.view = "thread";
     }
+    if (state.playing && state.playingKey !== routeKey()) {
+      state.playing = false;
+      byId("stage").pause();
+    }
+  }
+
+  /**
+   * What is open, as one string: playback belongs to it, and moving to another
+   * thread or example stops the playback instead of leaving it talking over
+   * the new one.
+   * @returns {string}
+   */
+  function routeKey() {
+    if (state.example !== null) {
+      return `e:${state.example.id}`;
+    }
+    return state.openId === null ? "" : `t:${state.openId}`;
   }
 
   /**
@@ -583,6 +602,7 @@ export function createApp(deps) {
       return;
     }
     state.playing = true;
+    state.playingKey = routeKey();
     byId("playing").hidden = false;
     byId("play").textContent = "Stop";
     const played = await playInOrder(turns, {
