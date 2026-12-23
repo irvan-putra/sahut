@@ -44,7 +44,7 @@ One line per item, each pointing at its issue. Detail lives in the issue.
 - [Android app: `com.vanipy.sahut`, opening and writing the same thread file](https://github.com/irvan-putra/sahut/issues/3)
 - [Record size: choose a size, and show the file size before export](https://github.com/irvan-putra/sahut/issues/4)
 - [Phone pass: 411x891 layout and screen-reader labels](https://github.com/irvan-putra/sahut/issues/5)
-- [Checks: a11y and actionlint in CI, coverage on the check scripts, a mutation check](https://github.com/irvan-putra/sahut/issues/6)
+- [Checks: a11y, actionlint and a browser smoke test in CI, coverage on the check scripts, a mutation check](https://github.com/irvan-putra/sahut/issues/6)
 
 ## The thread file
 
@@ -71,7 +71,10 @@ no line-length limit; the lint rules leave that out on purpose.
 - `npm run unit` runs the tests without the coverage gate.
 - The link check only looks at local paths and fragments. No check contacts
   another person's server, and CI runs no external site checks.
-- No a11y check in CI yet (issue 6); the page was measured by hand in Chrome.
+- No a11y check in CI yet (issue 6).
+- The round trip was proven by hand in headless Chrome on 23 Dec 2026 (record
+  two replies, export the file, import it into an empty browser, play them back
+  in order); that proof is not in CI yet either (issue 6).
 
 ## Files
 
