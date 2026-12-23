@@ -797,8 +797,23 @@ export function createApp(deps) {
       strip.style.height = "";
       return;
     }
-    const box = byId("stage-wrap").getBoundingClientRect();
-    if (box.width <= 0 || box.height <= 0) {
+    const wrap = byId("stage-wrap");
+    const box = wrap.getBoundingClientRect();
+    if (box.width <= 0) {
+      return;
+    }
+    // the room for the frame is what is left between the line above the stage
+    // and the line, the controls and the footer below it, so the frame sits
+    // under the head and the gap lands above the footer
+    const room =
+      win.innerHeight -
+      box.top -
+      byId("playing").getBoundingClientRect().height -
+      byId("thread-view").querySelector(".controls").getBoundingClientRect()
+        .height -
+      doc.querySelector("footer").getBoundingClientRect().height -
+      18;
+    if (room <= 0) {
       return;
     }
     const ratios = people.map(
@@ -810,7 +825,7 @@ export function createApp(deps) {
     );
     const size = layoutStage({
       width: box.width,
-      height: box.height,
+      height: room,
       ratios,
       focused,
     });
