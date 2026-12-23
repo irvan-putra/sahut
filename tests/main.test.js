@@ -1067,10 +1067,16 @@ test("a notice docks under the head of the sheet that is open", async () => {
   assert.equal(box.parentNode.parentNode.id, "threads-view");
   assert.equal(box.previousElementSibling.tagName, "DIV");
   assert.match(doc.getElementById("notice-text").textContent, /Saved /);
+  // it floats under the head instead of taking a row: the sheet's content does
+  // not move when a notice comes or goes
+  assert.equal(box.classList.contains("docked"), true);
+  assert.match(box.style.top, /^\d+px$/);
   // closing the sheet puts it back in its own slot on the page
   click(doc, "list-close");
   await settle();
   assert.equal(box.parentNode, doc.body);
+  assert.equal(box.classList.contains("docked"), false);
+  assert.equal(box.style.top, "");
 });
 
 test("a notice goes by itself after a moment", async () => {

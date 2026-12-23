@@ -1260,14 +1260,22 @@ export function createApp(deps) {
       if (notice.parentNode !== noticeHome) {
         noticeHome.insertBefore(notice, noticeAnchor);
       }
+      // back on the page: the slot keeps its height, so the fire never moves
+      notice.classList.remove("docked");
+      notice.style.top = "";
       return;
     }
-    // every sheet panel starts with its head, so the notice sits under it
+    // every sheet panel starts with its head: inside a sheet the notice floats
+    // under it without taking a row of its own, so the sheet's content sits in
+    // the same place whether a notice is showing or not
     const panel = top.querySelector(".sheet-panel");
-    const wanted = panel.querySelector(".row").nextSibling;
+    const head = panel.querySelector(".row");
+    const wanted = head.nextSibling;
     if (notice.parentNode !== panel || notice.nextSibling !== wanted) {
       panel.insertBefore(notice, wanted);
     }
+    notice.classList.add("docked");
+    notice.style.top = `${head.offsetHeight + 6}px`;
   }
 
   function stopBehindSheet() {

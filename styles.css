@@ -189,6 +189,18 @@ video {
   flex: 1 1 auto;
 }
 
+/* inside a sheet the notice floats under the head: no row of its own, so the
+   sheet's content does not move when a notice comes or goes */
+#notice.docked {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  z-index: 1;
+  margin: 0;
+  min-height: 0;
+  background: var(--bg);
+}
+
 /* a notice says what just happened and then goes: the words fade, the slot
    stays, so the fire underneath never moves */
 #notice.fading {
@@ -378,6 +390,7 @@ video {
 }
 
 .sheet-panel {
+  position: relative;
   width: 100%;
   max-width: 720px;
   max-height: 84%;
