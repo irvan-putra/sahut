@@ -1279,22 +1279,13 @@ test("the stage is sized from the box it is given, not from fixed numbers", asyn
   assert.equal(tiles.length, 3);
   assert.equal(tiles[0].style.width, "122px");
   assert.equal(tiles[0].style.height, "92px");
-  // a tile this wide can say the whole word
-  assert.equal(tiles[0].querySelector(".gen").textContent, "generated");
+  // the clip carries its own generated label, so the page does not add one
+  assert.equal(tiles[0].querySelector(".gen"), null);
   // the person in focus is not in the strip with themselves
   assert.deepEqual(
     tiles.map((tile) => tile.querySelector(".who").textContent),
     ["Kait", "Oceh", "Anon"],
   );
-});
-
-test("a small tile shortens the tag to a letter", async () => {
-  const { app, doc } = setup();
-  await app.start();
-  stageBox(doc, 300, 700);
-  app.render();
-  const tile = doc.querySelector("#strip .tile");
-  assert.equal(tile.querySelector(".gen").textContent, "g");
 });
 
 test("a clip that says how tall it is changes the strip it gets", async () => {
@@ -1408,11 +1399,11 @@ test("a forked fire says its generated replies are generated", async () => {
     EXAMPLES.find((one) => one.id === "room"),
   );
   assert.equal(app.state.openId, thread.id);
-  const tags = [...doc.querySelectorAll("#strip .gen")].map(
-    (tag) => tag.hidden === false,
+  // the clips carry their own generated label; the names are the page's job
+  assert.deepEqual(
+    [...doc.querySelectorAll("#strip .who")].map((who) => who.textContent),
+    ["Kait", "Oceh"],
   );
-  // Baja is in focus, so Kait and Oceh are the strip, both still tagged
-  assert.deepEqual(tags, [true, true]);
   assert.match(
     doc.querySelector("#strip .tile").getAttribute("aria-label"),
     /generated example/,

@@ -24,8 +24,6 @@ import { layoutStage, stagePeople } from "./stage.js";
 const LANDING_EXAMPLE = "room";
 /** The address of the list of your own bonfires. */
 const LIST_HASH = "#/list";
-/** A strip tile this wide can say the whole word "generated" instead of "g". */
-const TAG_WIDE = 110;
 /** How tall a clip is taken to be until it says otherwise. */
 const DEFAULT_RATIO = 4 / 3;
 
@@ -750,18 +748,17 @@ export function createApp(deps) {
       const video = doc.createElement("video");
       video.muted = true;
       video.playsInline = true;
+      // no cast or remote-playback overlay over a face
+      video.disableRemotePlayback = true;
       video.preload = "metadata";
       video.setAttribute("aria-hidden", "true");
       tile = {
         video,
         who: node("span", { className: "who" }),
-        gen: node("i", { className: "gen", textContent: "g" }),
         button: node("button", { type: "button", className: "tile" }),
       };
-      tile.gen.title = "generated example";
-      tile.gen.setAttribute("aria-hidden", "true");
       tile.button.dataset.focus = person.key;
-      tile.button.append(tile.video, tile.who, tile.gen);
+      tile.button.append(tile.video, tile.who);
       video.addEventListener("loadedmetadata", () =>
         rememberRatio(video, person.key),
       );
@@ -773,7 +770,6 @@ export function createApp(deps) {
       `Show ${person.name}${generated ? ", generated example" : ""}`,
     );
     tile.who.textContent = person.name;
-    tile.gen.hidden = !generated;
     setSource(tile.video, person.turn);
     return tile.button;
   }
@@ -824,11 +820,8 @@ export function createApp(deps) {
     strip.style.height = `${Math.round(size.strip)}px`;
     const tiles = [...strip.children];
     for (const [position, tile] of tiles.entries()) {
-      const width = Math.round(size.tiles[position].width);
-      tile.style.width = `${width}px`;
+      tile.style.width = `${Math.round(size.tiles[position].width)}px`;
       tile.style.height = `${Math.round(size.tiles[position].height)}px`;
-      tile.querySelector(".gen").textContent =
-        width >= TAG_WIDE ? "generated" : "g";
     }
   }
 

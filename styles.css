@@ -213,14 +213,14 @@ video {
   overflow-y: auto;
 }
 
+/* the frame and the strip sit directly under the line above them, and whatever
+   room is left over falls below the controls rather than above the picture */
 .stage {
-  flex: 1;
-  min-height: 0;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
   align-items: center;
-  justify-content: flex-end;
 }
 
 .focus {
@@ -306,18 +306,6 @@ video {
   line-height: 1.35;
   color: #f2f2ec;
   background: rgb(0 0 0 / 60%);
-}
-
-.gen {
-  position: absolute;
-  right: 4px;
-  top: 3px;
-  font-size: 9px;
-  font-style: normal;
-  color: #f2f2ec;
-  background: rgb(0 0 0 / 45%);
-  padding: 1px 4px;
-  border-radius: 4px;
 }
 
 .corner button {
