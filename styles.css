@@ -58,6 +58,33 @@ h2 {
   font-size: 0.9rem;
 }
 
+.names {
+  margin: 0 0 0.8rem;
+}
+
+.names label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--mut);
+}
+
+.names input,
+#name-ask input {
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-height: 40px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.names p {
+  margin: 4px 0 0;
+}
+
 .notice {
   border: 1px solid var(--warn);
   color: var(--warn);

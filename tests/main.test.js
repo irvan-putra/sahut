@@ -153,6 +153,15 @@ function setup(options = {}) {
     window.indexedDB = {};
   }
   const store = options.store ?? fakeStore();
+  const names = options.names ?? {
+    value: "",
+    get() {
+      return this.value;
+    },
+    set(value) {
+      this.value = value;
+    },
+  };
   const downloads = [];
   const timers = options.timers ?? fakeTimers();
   const recorder = options.recorder ?? fakeRecorder(options.recorderOptions);
@@ -164,6 +173,7 @@ function setup(options = {}) {
     recorder,
     download: (name, text) => downloads.push({ name, text }),
     readText: options.readText ?? (async (file) => file.text()),
+    names,
     now: () => clock.at,
     random: () => 0.5,
     timers,
@@ -190,7 +200,14 @@ function archiveText(turns = []) {
     format: "sahut-thread",
     version: 1,
     exportedAt: new Date(T0).toISOString(),
-    thread: { id: "th-in", title: "From Ana", createdAt: T0, updatedAt: T0 },
+    thread: {
+      id: "th-in",
+      title: "From Ana",
+      createdAt: T0,
+      updatedAt: T0,
+      myName: "Ana",
+      theirName: "",
+    },
     turns,
   });
 }
@@ -391,6 +408,7 @@ test("importing puts the other person's replies on their side", async () => {
   assert.equal(thread.title, "From Ana");
   assert.equal(turns.length, 1);
   assert.equal(turns[0].author, "them");
+  assert.equal(thread.theirName, "Ana");
   assert.equal(turns[0].threadId, thread.id);
   assert.match(
     doc.getElementById("notice-text").textContent,
@@ -730,6 +748,12 @@ test("with nothing injected the page still records, saves and imports", async ()
   assert.equal(saved.length, 1);
   assert.match(saved[0], /^sahut-thread-.*\.json$/);
 
+  const nameField = window.document.getElementById("my-name");
+  nameField.value = "Irvan";
+  nameField.dispatchEvent(new window.Event("change"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(window.localStorage.getItem("sahut-name"), "Irvan");
+
   const input = window.document.getElementById("import-file");
   const file = new window.File(["{}"], "from-ana.json");
   Object.defineProperty(input, "files", { value: [file], configurable: true });
@@ -744,8 +768,8 @@ test("the home shows the examples, marked as generated", async () => {
   assert.equal(doc.getElementById("examples-wrap").hidden, false);
   assert.equal(doc.getElementById("examples-line").hidden, true);
   const rows = doc.getElementById("examples-list").children;
-  assert.equal(rows.length, 2);
-  assert.match(rows[0].textContent, /Moving a call/);
+  assert.equal(rows.length, 3);
+  assert.match(rows[0].textContent, /Baja: moving a call/);
   assert.match(rows[0].textContent, /Generated example\./);
 });
 
@@ -754,9 +778,12 @@ test("an example opens at its own address, with nothing that would make it yours
   await app.start();
   doc.querySelector("#examples-list [data-action='example']").click();
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(window.location.hash, "#/e/move-the-call");
+  assert.equal(window.location.hash, "#/e/baja");
   assert.equal(doc.getElementById("thread-view").hidden, false);
-  assert.equal(doc.getElementById("thread-title").textContent, "Moving a call");
+  assert.equal(
+    doc.getElementById("thread-title").textContent,
+    "Baja: moving a call",
+  );
   assert.match(doc.getElementById("thread-meta").textContent, /generated/);
   assert.equal(doc.getElementById("example-note").hidden, false);
   assert.equal(doc.getElementById("record").hidden, true);
@@ -769,26 +796,26 @@ test("an example opens at its own address, with nothing that would make it yours
 test("playing an example plays its clips in order", async () => {
   const { app, doc, window } = setup();
   await app.start();
-  await app.goToExample("move-the-call");
+  await app.goToExample("baja");
   const played = await playWholeThread(doc, window);
   assert.equal(played.length, 2);
-  assert.match(played[0], /examples\/move-the-call-1\.webm$/);
-  assert.match(played[1], /examples\/move-the-call-2\.webm$/);
+  assert.match(played[0], /examples\/baja-1\.webm$/);
+  assert.match(played[1], /examples\/baja-2\.webm$/);
 });
 
 test("clicking one reply of an example plays that clip", async () => {
   const { app, doc } = setup();
   await app.start();
-  await app.goToExample("small-thanks");
+  await app.goToExample("kait");
   const stage = doc.getElementById("stage");
   const played = [];
   stage.play = () => {
     played.push(stage.src);
     return Promise.resolve();
   };
-  doc.querySelector("#turns [data-turn='ex-thanks-2']").click();
+  doc.querySelector("#turns [data-turn='ex-kait-2']").click();
   assert.equal(played.length, 1);
-  assert.match(played[0], /examples\/small-thanks-2\.webm$/);
+  assert.match(played[0], /examples\/kait-2\.webm$/);
 });
 
 test("with threads of your own the examples step aside", async () => {
@@ -806,4 +833,180 @@ test("an address naming no example falls back to the list", async () => {
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(doc.getElementById("threads-view").hidden, false);
   assert.equal(doc.getElementById("thread-view").hidden, true);
+});
+
+test("a thread shows the names both sides carry", async () => {
+  const store = fakeStore();
+  await store.putThread(threadFixture({ myName: "Irvan", theirName: "Ana" }));
+  await store.putTurns(twoTurns());
+  const { app, doc } = setup({ store });
+  await app.start();
+  await app.goToThread("th-1");
+  const sides = [...doc.querySelectorAll("#turns .side")].map(
+    (node) => node.textContent,
+  );
+  assert.deepEqual(sides, ["Irvan", "Ana"]);
+});
+
+test("a thread with no names falls back to neutral sides, never you and them", async () => {
+  const { app, doc } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  await app.goToThread("th-1");
+  const sides = [...doc.querySelectorAll("#turns .side")].map(
+    (node) => node.textContent,
+  );
+  assert.deepEqual(sides, ["side A", "side B"]);
+});
+
+test("your name is kept on the device and written onto the threads you made", async () => {
+  const names = {
+    value: "",
+    get: () => names.value,
+    set: (v) => (names.value = v),
+  };
+  const store = await seededStore();
+  const { app, doc } = setup({ store, names });
+  await app.start();
+  const field = doc.getElementById("my-name");
+  assert.equal(field.value, "");
+  field.value = "Irvan";
+  field.dispatchEvent(new doc.defaultView.Event("change"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(names.value, "Irvan");
+  assert.equal(field.value, "Irvan");
+  assert.equal(store.threads.get("th-1").myName, "Irvan");
+});
+
+test("a new thread carries your name", async () => {
+  const names = {
+    value: "Irvan",
+    get: () => names.value,
+    set: () => undefined,
+  };
+  const { app, store } = setup({ names });
+  await app.start();
+  await app.newThread();
+  assert.equal([...store.threads.values()][0].myName, "Irvan");
+});
+
+test("an import with no name for its side asks instead of guessing", async () => {
+  const { app, doc, store } = setup();
+  await app.start();
+  const text = JSON.stringify({
+    format: "sahut-thread",
+    version: 2,
+    exportedAt: new Date(T0).toISOString(),
+    thread: {
+      id: "th-in",
+      title: "From someone",
+      createdAt: T0,
+      updatedAt: T0,
+    },
+    turns: [importedTurn],
+  });
+  await app.importText(text, "from-someone.json");
+  assert.equal(doc.getElementById("name-ask").hidden, false);
+  assert.equal(store.threads.size, 0);
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /does not say whose/,
+  );
+});
+
+test("the name asked for at import becomes the other side", async () => {
+  const { app, doc, store } = setup();
+  await app.start();
+  const text = JSON.stringify({
+    format: "sahut-thread",
+    version: 2,
+    exportedAt: new Date(T0).toISOString(),
+    thread: {
+      id: "th-in",
+      title: "From someone",
+      createdAt: T0,
+      updatedAt: T0,
+    },
+    turns: [importedTurn],
+  });
+  await app.importText(text, "from-someone.json");
+  doc.getElementById("name-ask-input").value = "Ana";
+  doc.getElementById("name-ask-save").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("name-ask").hidden, true);
+  assert.equal(store.threads.get("th-in").theirName, "Ana");
+  assert.equal(doc.getElementById("turns").textContent.includes("Ana"), true);
+});
+
+test("an empty name at the ask is refused", async () => {
+  const { app, doc, store } = setup();
+  await app.start();
+  const text = JSON.stringify({
+    format: "sahut-thread",
+    version: 2,
+    exportedAt: new Date(T0).toISOString(),
+    thread: {
+      id: "th-in",
+      title: "From someone",
+      createdAt: T0,
+      updatedAt: T0,
+    },
+    turns: [importedTurn],
+  });
+  await app.importText(text, "from-someone.json");
+  doc.getElementById("name-ask-save").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("name-ask").hidden, false);
+  assert.equal(store.threads.size, 0);
+  assert.match(doc.getElementById("notice-text").textContent, /needs a name/);
+});
+
+test("cancelling the name ask cancels the import", async () => {
+  const { app, doc, store } = setup();
+  await app.start();
+  const text = JSON.stringify({
+    format: "sahut-thread",
+    version: 2,
+    exportedAt: new Date(T0).toISOString(),
+    thread: {
+      id: "th-in",
+      title: "From someone",
+      createdAt: T0,
+      updatedAt: T0,
+    },
+    turns: [importedTurn],
+  });
+  await app.importText(text, "from-someone.json");
+  doc.getElementById("name-ask-cancel").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("name-ask").hidden, true);
+  assert.equal(store.threads.size, 0);
+  assert.match(doc.getElementById("notice-text").textContent, /cancelled/);
+});
+
+test("an exported thread carries both names", async () => {
+  const store = fakeStore();
+  await store.putThread(threadFixture({ myName: "Irvan", theirName: "Ana" }));
+  await store.putTurns([turnFixture()]);
+  const { app, downloads } = setup({ store });
+  await app.start();
+  await app.goToThread("th-1");
+  await app.exportThread("th-1");
+  const file = JSON.parse(downloads[0].text);
+  assert.equal(file.thread.myName, "Irvan");
+  assert.equal(file.thread.theirName, "Ana");
+});
+
+test("the examples name their side, and yours when you have one", async () => {
+  const names = {
+    value: "Irvan",
+    get: () => names.value,
+    set: () => undefined,
+  };
+  const { app, doc } = setup({ names });
+  await app.start();
+  await app.goToExample("baja");
+  const sides = [...doc.querySelectorAll("#turns .side")].map(
+    (node) => node.textContent,
+  );
+  assert.deepEqual(sides, ["Baja", "Irvan"]);
 });

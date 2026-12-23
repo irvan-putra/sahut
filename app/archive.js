@@ -8,7 +8,7 @@
 import { ME, THEM, orderTurns } from "./thread.js";
 
 export const FORMAT = "sahut-thread";
-export const VERSION = 1;
+export const VERSION = 2;
 
 /**
  * @param {Uint8Array} bytes
@@ -72,6 +72,8 @@ export async function toArchive(thread, turns, now = Date.now()) {
       title: thread.title,
       createdAt: thread.createdAt,
       updatedAt: thread.updatedAt,
+      myName: thread.myName ?? "",
+      theirName: thread.theirName ?? "",
     },
     turns: out,
   };
@@ -84,6 +86,14 @@ export async function toArchive(thread, turns, now = Date.now()) {
  */
 function numberOr(value, fallback) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+/**
+ * @param {unknown} value
+ * @returns {string} the name the file carries, or "" when it carries none
+ */
+function nameOr(value) {
+  return typeof value === "string" ? value : "";
 }
 
 /**
@@ -182,6 +192,8 @@ export function parseArchive(text) {
       createdAt: numberOr(thread.createdAt, 0),
       updatedAt: numberOr(thread.updatedAt, 0),
       archived: false,
+      myName: nameOr(thread.myName),
+      theirName: nameOr(thread.theirName),
     },
     turns: orderTurns(turns),
   };

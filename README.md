@@ -18,9 +18,10 @@ and everything else still works: you can read, play back, export and import.
 
 ## What works today
 
-- two generated example threads on the home, playable before you record
-  anything: the replies are drawn and spoken by a local text-to-speech voice,
-  not recorded from a person
+- three generated example threads on the home (Baja, Kait and Oceh, original
+  characters made up for the examples and affiliated with nobody), playable
+  before you record anything: the replies are drawn and spoken by local
+  text-to-speech voices, not recorded from a person
 - record a reply with the camera and microphone
 - threads kept on the device, in IndexedDB
 - play a thread as call and response, in the order the replies were recorded

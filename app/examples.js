@@ -1,42 +1,66 @@
 // The example threads on the home page. Every clip is a drawing recorded off a
-// canvas, not a recording of a person: see examples/README.md.
+// canvas and spoken by a local voice, not a recording of a person: see
+// examples/README.md. Baja, Kait and Oceh are original characters, made up for
+// these examples, and are not affiliated with anyone.
 
 export const EXAMPLES = [
   {
-    id: "move-the-call",
-    title: "Moving a call",
-    note: "Two replies, hours apart, still one conversation.",
+    id: "baja",
+    title: "Baja: moving a call",
+    note: "Baja moves the call. Dry, precise, unimpressed.",
+    theirName: "Baja",
     turns: [
       {
-        id: "ex-move-1",
+        id: "ex-baja-1",
         author: "them",
-        src: "examples/move-the-call-1.webm",
-        durationMs: 1656,
+        src: "examples/baja-1.webm",
+        durationMs: 2771,
       },
       {
-        id: "ex-move-2",
+        id: "ex-baja-2",
         author: "me",
-        src: "examples/move-the-call-2.webm",
-        durationMs: 2411,
+        src: "examples/baja-2.webm",
+        durationMs: 1389,
       },
     ],
   },
   {
-    id: "small-thanks",
-    title: "A small thanks",
-    note: "A fix landed, and the thread closes in two replies.",
+    id: "kait",
+    title: "Kait: a small ask",
+    note: "Kait needs a look at a patch before tonight.",
+    theirName: "Kait",
     turns: [
       {
-        id: "ex-thanks-1",
+        id: "ex-kait-1",
         author: "them",
-        src: "examples/small-thanks-1.webm",
-        durationMs: 2771,
+        src: "examples/kait-1.webm",
+        durationMs: 2306,
       },
       {
-        id: "ex-thanks-2",
+        id: "ex-kait-2",
         author: "me",
-        src: "examples/small-thanks-2.webm",
-        durationMs: 3061,
+        src: "examples/kait-2.webm",
+        durationMs: 1641,
+      },
+    ],
+  },
+  {
+    id: "oceh",
+    title: "Oceh: a fix landed",
+    note: "Oceh reports a fix, and keeps reporting it.",
+    theirName: "Oceh",
+    turns: [
+      {
+        id: "ex-oceh-1",
+        author: "them",
+        src: "examples/oceh-1.webm",
+        durationMs: 4605,
+      },
+      {
+        id: "ex-oceh-2",
+        author: "me",
+        src: "examples/oceh-2.webm",
+        durationMs: 1540,
       },
     ],
   },

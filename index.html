@@ -20,6 +20,36 @@
       </p>
     </header>
 
+    <div class="names">
+      <label for="my-name">Your name</label>
+      <input
+        id="my-name"
+        type="text"
+        maxlength="40"
+        autocomplete="off"
+        placeholder="side A"
+      />
+      <p class="mut">
+        A label on this device only: not an account, and nothing is uploaded.
+        Your replies carry it, and it travels in the file you export.
+      </p>
+    </div>
+
+    <div id="name-ask" class="notice" hidden>
+      <p>Whose replies are these? The file came without a name for its side.</p>
+      <label for="name-ask-input">Their name</label>
+      <input
+        id="name-ask-input"
+        type="text"
+        maxlength="40"
+        autocomplete="off"
+      />
+      <div class="controls">
+        <button id="name-ask-save" type="button">Import with this name</button>
+        <button id="name-ask-cancel" type="button">Cancel</button>
+      </div>
+    </div>
+
     <p id="notice" class="notice" role="status" hidden>
       <span id="notice-text"></span>
     </p>
@@ -48,7 +78,9 @@
           <h2 id="examples-heading">Examples</h2>
           <p class="mut">
             Generated examples, not recordings of anyone. Press one to see what
-            a thread is; the play button runs it as call and response.
+            a thread is; the play button runs it as call and response. Baja,
+            Kait and Oceh are original characters made up for these examples,
+            and are not affiliated with anyone.
           </p>
           <ul id="examples-list" class="threads"></ul>
         </section>

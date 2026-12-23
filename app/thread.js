@@ -6,6 +6,10 @@
 export const ME = "me";
 export const THEM = "them";
 
+// What a side is called before anyone has a name: neutral, and not "you".
+export const FALLBACK_ME = "side A";
+export const FALLBACK_THEM = "side B";
+
 const AUTHORS = [ME, THEM];
 
 /**
@@ -44,16 +48,48 @@ export function defaultTitle(now, options = {}) {
 /**
  * @param {number} now
  * @param {() => number} random
- * @returns {{id: string, title: string, createdAt: number, updatedAt: number, archived: boolean}}
+ * @param {string} myName
+ * @returns {{id: string, title: string, createdAt: number, updatedAt: number,
+ *   archived: boolean, myName: string, theirName: string}}
  */
-export function createThread(now, random = Math.random) {
+export function createThread(now, random = Math.random, myName = "") {
   return {
     id: makeId("th", now, random),
     title: defaultTitle(now),
     createdAt: now,
     updatedAt: now,
     archived: false,
+    myName,
+    theirName: "",
   };
+}
+
+/**
+ * What to call one side of a thread: the name it carries, or a neutral label
+ * while nobody has said who they are.
+ * @param {{myName?: string, theirName?: string}} thread
+ * @param {string} author
+ * @returns {string}
+ */
+export function sideLabel(thread, author) {
+  if (author === ME) {
+    return thread.myName === undefined || thread.myName === ""
+      ? FALLBACK_ME
+      : thread.myName;
+  }
+  return thread.theirName === undefined || thread.theirName === ""
+    ? FALLBACK_THEM
+    : thread.theirName;
+}
+
+/**
+ * @param {any} thread
+ * @param {string} name
+ * @param {number} now
+ * @returns {any}
+ */
+export function withMyName(thread, name, now) {
+  return { ...thread, myName: name, updatedAt: now };
 }
 
 /**

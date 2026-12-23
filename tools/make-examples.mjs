@@ -2,22 +2,17 @@
 // by a local text-to-speech voice, and recorded with MediaRecorder, so no
 // person's face or voice is in the repository and nothing is sent anywhere.
 //
-// Speech comes from Piper, running on this machine (https://github.com/OHF-Voice/piper1-gpl).
-// The voice is en_GB-alan-medium, a public Piper voice; its model card is
-// https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_GB/alan/medium/MODEL_CARD
-// and its licence is recorded in examples/README.md. Download the model once:
+// Speech comes from Piper, running on this machine
+// (https://github.com/OHF-Voice/piper1-gpl). Each character has its own voice;
+// the voices and their licences are recorded in examples/README.md.
 //
 //   pip install piper-tts
-//   mkdir -p voices && cd voices
-//   curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx
-//   curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx.json
-//
-// Then, from the repository root:
-//
+//   sh voices/get-voices.sh        # or download the .onnx + .onnx.json pairs
+//   npm install
 //   CHROME_PATH=/usr/bin/google-chrome node tools/make-examples.mjs
 //
-// PIPER (default: piper) and PIPER_MODEL (default: voices/en_GB-alan-medium.onnx)
-// override where the voice comes from. ffmpeg muxes the picture and the speech.
+// PIPER (default: piper) and PIPER_DIR (default: voices/) say where the voice
+// comes from. ffmpeg muxes the picture and the speech.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,41 +22,67 @@ import puppeteer from "puppeteer-core";
 const OUT = new URL("../examples", import.meta.url).pathname;
 const ROOT = new URL("..", import.meta.url).pathname;
 const PIPER = process.env.PIPER ?? "piper";
-const PIPER_MODEL =
-  process.env.PIPER_MODEL ?? join(ROOT, "voices", "en_GB-alan-medium.onnx");
+const PIPER_DIR = process.env.PIPER_DIR ?? join(ROOT, "voices");
 mkdirSync(OUT, { recursive: true });
+
+// One voice per character, and one for your own side of every example.
+const VOICES = {
+  baja: "en_US-joe-medium.onnx",
+  kait: "en_GB-cori-high.onnx",
+  oceh: "en_GB-alba-medium.onnx",
+  you: "en_US-ljspeech-high.onnx",
+};
 
 const CLIPS = [
   {
-    file: "move-the-call-1.webm",
+    file: "baja-1.webm",
+    voice: "baja",
     side: "them",
-    caption: "Can we move Thursday to 4?",
+    caption: "Call moves to four. Room is checked.",
   },
   {
-    file: "move-the-call-2.webm",
+    file: "baja-2.webm",
+    voice: "you",
     side: "me",
-    caption: "4 works. Same link.",
+    caption: "Four works. Thanks.",
   },
   {
-    file: "small-thanks-1.webm",
+    file: "kait-1.webm",
+    voice: "kait",
     side: "them",
-    caption: "That fix landed. Thank you.",
+    caption: "Quick one: can you look at the patch tonight?",
   },
   {
-    file: "small-thanks-2.webm",
+    file: "kait-2.webm",
+    voice: "you",
     side: "me",
-    caption: "Anytime. Tell me if it breaks again.",
+    caption: "Yes. Send it over.",
+  },
+  {
+    file: "oceh-1.webm",
+    voice: "oceh",
+    side: "them",
+    caption: "The fix landed. I checked twice. Then a third time.",
+  },
+  {
+    file: "oceh-2.webm",
+    voice: "you",
+    side: "me",
+    caption: "Good. Notes on Thursday.",
   },
 ];
 
 /**
  * Speak one line with the local voice, and say how long it is.
  * @param {string} text
+ * @param {string} model
  * @param {string} wav
  * @returns {number} seconds
  */
-function speak(text, wav) {
-  execFileSync(PIPER, ["-m", PIPER_MODEL, "-f", wav], { input: text });
+function speak(text, model, wav) {
+  execFileSync(PIPER, ["-m", join(PIPER_DIR, model), "-f", wav], {
+    input: text,
+  });
   const probed = execFileSync("ffprobe", [
     "-v",
     "error",
@@ -86,7 +107,7 @@ let total = 0;
 for (const clip of CLIPS) {
   const wav = join(tmpdir(), `${clip.file}.wav`);
   const picture = join(tmpdir(), `${clip.file}.picture.webm`);
-  const seconds = speak(clip.caption, wav);
+  const seconds = speak(clip.caption, VOICES[clip.voice], wav);
 
   const base64 = await page.evaluate(
     async (spec) => {
@@ -130,7 +151,7 @@ for (const clip of CLIPS) {
         ctx.fillStyle = "#f2f2ec";
         ctx.font = "600 15px system-ui, sans-serif";
         let line = "";
-        let y = 196;
+        let y = 190;
         for (const word of spec.caption.split(" ")) {
           const next = line === "" ? word : `${line} ${word}`;
           if (ctx.measureText(next).width > 260) {
@@ -144,11 +165,11 @@ for (const clip of CLIPS) {
         ctx.fillText(line, 30, y);
       };
 
-      const stream = canvas.captureStream(20);
+      const stream = canvas.captureStream(12);
       const chunks = [];
       const recorder = new MediaRecorder(stream, {
         mimeType: "video/webm;codecs=vp9",
-        videoBitsPerSecond: 190000,
+        videoBitsPerSecond: 70000,
       });
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) chunks.push(event.data);
@@ -157,7 +178,7 @@ for (const clip of CLIPS) {
         recorder.onstop = resolve;
       });
       draw();
-      const timer = setInterval(draw, 50);
+      const timer = setInterval(draw, 60);
       recorder.start(250);
       await new Promise((resolve) => setTimeout(resolve, spec.seconds * 1000));
       clearInterval(timer);
@@ -169,7 +190,7 @@ for (const clip of CLIPS) {
       for (const byte of buffer) binary += String.fromCharCode(byte);
       return btoa(binary);
     },
-    { side: clip.side, caption: clip.caption, seconds: seconds + 0.25 },
+    { side: clip.side, caption: clip.caption, seconds: seconds + 0.2 },
   );
 
   writeFileSync(picture, Buffer.from(base64, "base64"));
@@ -186,7 +207,7 @@ for (const clip of CLIPS) {
     "-c:a",
     "libopus",
     "-b:a",
-    "32k",
+    "24k",
     "-af",
     "volume=-3dB",
     "-shortest",

@@ -8,6 +8,8 @@
 import * as model from "./thread.js";
 import { archiveFilename, parseArchive, toArchive } from "./archive.js";
 import { EXAMPLES, exampleById } from "./examples.js";
+
+const NAME_KEY = "sahut-name";
 import {
   detectSupport,
   missingNotice,
@@ -54,6 +56,10 @@ export function createApp(deps) {
     setInterval: win.setInterval.bind(win),
     clearInterval: win.clearInterval.bind(win),
   };
+  const names = deps.names ?? {
+    get: () => win.localStorage.getItem(NAME_KEY) ?? "",
+    set: (value) => win.localStorage.setItem(NAME_KEY, value),
+  };
   const recorderFor =
     deps.recorder ??
     ((options) =>
@@ -76,6 +82,9 @@ export function createApp(deps) {
     example: null,
     view: "threads",
     notice: "",
+    myName: "",
+    deviceName: "",
+    pendingImport: null,
     recording: null,
     clock: null,
     playing: false,
@@ -115,6 +124,58 @@ export function createApp(deps) {
 
   function currentThread() {
     return state.threads.find((thread) => thread.id === state.openId) ?? null;
+  }
+
+  function showNameAsk() {
+    byId("name-ask").hidden = false;
+    byId("name-ask-input").value = "";
+    byId("name-ask-input").focus();
+  }
+
+  function hideNameAsk() {
+    state.pendingImport = null;
+    byId("name-ask").hidden = true;
+  }
+
+  /**
+   * The name typed for the other side of an import. Without one the import
+   * waits: a label nobody chose is worse than asking.
+   */
+  function answerName() {
+    const name = byId("name-ask-input").value.trim();
+    if (name === "") {
+      setNotice(
+        "The other side needs a name before their replies can be imported.",
+      );
+      return;
+    }
+    const pending = state.pendingImport;
+    hideNameAsk();
+    if (pending !== null) {
+      importText(pending.text, pending.filename, name);
+    }
+  }
+
+  /**
+   * Your own name, kept on this device and written onto the threads you made
+   * while it was unset or set to the old one.
+   * @param {string} value
+   * @returns {Promise<void>}
+   */
+  async function saveName(value) {
+    const name = value.trim();
+    const previous = state.deviceName;
+    state.myName = name;
+    state.deviceName = name;
+    names.set(name);
+    byId("my-name").value = name;
+    const changed = state.threads
+      .filter((thread) => (thread.myName ?? "") === previous)
+      .map((thread) => model.withMyName(thread, name, now()));
+    for (const thread of changed) {
+      await store.putThread(thread);
+    }
+    await refresh();
   }
 
   /**
@@ -260,6 +321,18 @@ export function createApp(deps) {
     }
   }
 
+  /**
+   * Whose names to label the replies with. An example's other side is the
+   * character; your side is your own name, the same as in a thread of yours.
+   * @returns {{myName: string, theirName: string}}
+   */
+  function namesOf() {
+    if (state.view === "example") {
+      return { myName: state.myName, theirName: state.example.theirName };
+    }
+    return currentThread();
+  }
+
   function currentTurns() {
     return state.view === "example" ? state.example.turns : state.turns;
   }
@@ -277,7 +350,7 @@ export function createApp(deps) {
       row.append(
         node("span", {
           className: "side",
-          textContent: turn.author === model.ME ? "you" : "them",
+          textContent: model.sideLabel(namesOf(), turn.author),
         }),
         node("span", {
           className: "len",
@@ -357,7 +430,7 @@ export function createApp(deps) {
   }
 
   async function newThread() {
-    const thread = model.createThread(now(), random);
+    const thread = model.createThread(now(), random, state.myName);
     await store.putThread(thread);
     await goToThread(thread.id);
   }
@@ -413,11 +486,21 @@ export function createApp(deps) {
   /**
    * @param {string} text
    * @param {string} filename
+   * @param {string} theirName the name given for the other side, when the file
+   *   does not carry one
    */
-  async function importText(text, filename) {
+  async function importText(text, filename, theirName) {
     const incoming = parseArchive(text);
     if (!incoming.ok) {
       setNotice(`${filename}: ${incoming.message}`);
+      return;
+    }
+    if (incoming.thread.myName === "" && theirName === undefined) {
+      state.pendingImport = { text, filename };
+      setNotice(
+        `${filename}: the file does not say whose replies these are. Name the other side to import it.`,
+      );
+      showNameAsk();
       return;
     }
     const existing = state.threads.find(
@@ -428,6 +511,8 @@ export function createApp(deps) {
       title: existing === undefined ? incoming.thread.title : existing.title,
       createdAt:
         existing === undefined ? incoming.thread.createdAt : existing.createdAt,
+      myName: existing === undefined ? state.myName : existing.myName,
+      theirName: theirName ?? incoming.thread.myName,
       updatedAt: now(),
       archived: false,
     };
@@ -639,6 +724,14 @@ export function createApp(deps) {
     byId("export").addEventListener("click", () => exportThread(state.openId));
     byId("archive").addEventListener("click", archiveCurrent);
     byId("turns").addEventListener("click", onTurnsClick);
+    byId("my-name").addEventListener("change", () =>
+      saveName(byId("my-name").value),
+    );
+    byId("name-ask-save").addEventListener("click", answerName);
+    byId("name-ask-cancel").addEventListener("click", () => {
+      hideNameAsk();
+      setNotice("Import cancelled: the other side needs a name first.");
+    });
     win.addEventListener("hashchange", () => {
       route();
       refresh();
@@ -646,6 +739,9 @@ export function createApp(deps) {
   }
 
   async function start() {
+    state.myName = names.get();
+    state.deviceName = state.myName;
+    byId("my-name").value = state.myName;
     const missing = missingNotice(support);
     if (missing.length > 0) {
       setNotice(missing.join(" "));
@@ -664,6 +760,8 @@ export function createApp(deps) {
     goToThread,
     newThread,
     importText,
+    saveName,
+    answerName,
     exportThread,
     goToExample,
     startRecording,

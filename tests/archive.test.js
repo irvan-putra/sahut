@@ -76,6 +76,8 @@ test("toArchive writes one file with the videos inside", async () => {
     title: "Thread one",
     createdAt: T0,
     updatedAt: T0,
+    myName: "",
+    theirName: "",
   });
   assert.equal(archive.turns.length, 1);
   assert.equal(
@@ -109,6 +111,8 @@ test("parseArchive reads a thread back", () => {
     createdAt: T0,
     updatedAt: T0,
     archived: false,
+    myName: "",
+    theirName: "",
   });
   assert.equal(read.turns.length, 1);
   assert.equal(read.turns[0].author, "me");
