@@ -112,6 +112,32 @@ function fakeTimers() {
   };
 }
 
+/**
+ * A clock the test holds: a notice's wait does not run until the test runs it,
+ * so a notice can be looked at while it is on screen.
+ * @returns {any}
+ */
+function noticeClock() {
+  const queue = [];
+  return {
+    queue,
+    setTimeout: (callback) => {
+      queue.push(callback);
+      return queue.length - 1;
+    },
+    clearTimeout: (id) => {
+      queue[id] = null;
+    },
+    run() {
+      for (const callback of queue.splice(0)) {
+        if (typeof callback === "function") {
+          callback();
+        }
+      }
+    },
+  };
+}
+
 function fakeRecorder(options = {}) {
   const calls = { start: [], stop: 0, cancel: 0 };
   const factory = () => ({
@@ -189,6 +215,7 @@ function setup(options = {}) {
     now: () => clock.at,
     random: options.random ?? (() => 0.5),
     timers,
+    noticeClock: options.noticeClock,
   });
   return {
     dom,
@@ -1024,6 +1051,85 @@ function typeInto(doc, window, id, text) {
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+test("a notice goes by itself after a moment", async () => {
+  const held = noticeClock();
+  const { app, doc } = setup({ store: fakeStore(), noticeClock: held });
+  await app.start();
+  await app.goToList();
+  click(doc, "clear-open");
+  click(doc, "clear-copy");
+  await settle();
+  const box = doc.getElementById("notice");
+  assert.equal(box.hidden, false);
+  assert.match(doc.getElementById("notice-text").textContent, /nothing here/);
+  held.run();
+  // the words fade, the slot stays where it is
+  assert.equal(box.classList.contains("fading"), true);
+  assert.equal(box.hidden, false);
+  held.run();
+  assert.equal(box.hidden, true);
+  assert.equal(doc.getElementById("notice-text").textContent, "");
+  assert.equal(app.state.notice, "");
+});
+
+test("the X on the bar dismisses a notice at once", async () => {
+  const held = noticeClock();
+  const { app, doc } = setup({ store: fakeStore(), noticeClock: held });
+  await app.start();
+  await app.goToList();
+  click(doc, "clear-open");
+  click(doc, "clear-copy");
+  await settle();
+  click(doc, "notice-close");
+  assert.equal(doc.getElementById("notice").hidden, true);
+  assert.equal(app.state.notice, "");
+  // nothing left waiting to fire on a notice that is already gone
+  assert.equal(held.queue.filter((item) => item !== null).length, 0);
+});
+
+test("a new notice replaces the old one and starts the wait again", async () => {
+  const held = noticeClock();
+  const { app, doc } = setup({ store: fakeStore(), noticeClock: held });
+  await app.start();
+  await app.goToList();
+  click(doc, "clear-open");
+  click(doc, "clear-copy");
+  await settle();
+  click(doc, "clear-close");
+  click(doc, "list-close");
+  await settle();
+  click(doc, "export");
+  await settle();
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /becomes your own fire/,
+  );
+  assert.equal(held.queue.filter((item) => item !== null).length, 1);
+  held.run();
+  assert.equal(doc.getElementById("notice").classList.contains("fading"), true);
+  held.run();
+  assert.equal(doc.getElementById("notice").hidden, true);
+});
+
+test("a file that cannot be read says so in the bar", async () => {
+  const { app, doc, window } = setup({
+    store: await seededStore(),
+    readText: async () => {
+      throw new Error("unreadable");
+    },
+  });
+  await app.start();
+  const input = doc.getElementById("import-file");
+  const file = new window.File(["x"], "broken.json");
+  Object.defineProperty(input, "files", { value: [file], configurable: true });
+  input.dispatchEvent(new window.Event("change"));
+  await settle();
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /broken\.json: this file could not be read\./,
+  );
+});
 
 test("the clear confirm names what goes and asks for two words", async () => {
   const { app, doc } = setup({ store: await seededStore(twoTurns()) });

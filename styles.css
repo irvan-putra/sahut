@@ -181,6 +181,22 @@ video {
   min-height: 66px;
 }
 
+#notice-text {
+  flex: 1 1 auto;
+}
+
+/* a notice says what just happened and then goes: the words fade, the slot
+   stays, so the fire underneath never moves */
+#notice.fading {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+#notice-close {
+  margin-left: 8px;
+  flex: 0 0 auto;
+}
+
 .notice {
   flex: 0 0 auto;
   border: 1px solid var(--warn);

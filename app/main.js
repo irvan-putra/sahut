@@ -17,6 +17,12 @@ import { EXAMPLES as EXAMPLE_LIST, exampleById } from "./examples.js";
 
 const NAME_KEY = "sahut-name";
 
+// A notice is the result of something that just happened, so it holds long
+// enough to read and then fades: the slot it sits in keeps its height, so
+// nothing below it moves.
+const NOTICE_MS = 6000;
+const NOTICE_FADE_MS = 300;
+
 // The words the clear confirm asks for, two at a time: fire and night, short,
 // one spelling each, so they can be typed on a phone without a second look.
 const CLEAR_WORDS = [
@@ -98,6 +104,12 @@ export function createApp(deps) {
     setInterval: win.setInterval.bind(win),
     clearInterval: win.clearInterval.bind(win),
   };
+  // the notice waits on its own clock: the page uses the window's timers, and a
+  // test can hold the wait and run it when it wants
+  const noticeClock = deps.noticeClock ?? {
+    setTimeout: (fn, ms) => win.setTimeout(fn, ms),
+    clearTimeout: (handle) => win.clearTimeout(handle),
+  };
   const names = deps.names ?? {
     get: () => win.localStorage.getItem(NAME_KEY) ?? "",
     set: (value) => win.localStorage.setItem(NAME_KEY, value),
@@ -144,6 +156,7 @@ export function createApp(deps) {
     recordBack: "thread",
     clearGate: "",
     autoplayed: false,
+    noticeTimer: null,
   };
 
   /**
@@ -171,13 +184,42 @@ export function createApp(deps) {
 
   /**
    * @param {string} text
+   * @param {string} action
    */
   function setNotice(text, action = "") {
     state.notice = text;
     state.noticeAction = action;
-    byId("notice").hidden = text === "";
+    stopNoticeFade();
+    const box = byId("notice");
+    box.classList.remove("fading");
+    box.hidden = text === "";
     byId("notice-text").textContent = text;
     byId("notice-action").hidden = action === "";
+    byId("notice-close").hidden = text === "";
+    if (text !== "") {
+      state.noticeTimer = noticeClock.setTimeout(fadeNotice, NOTICE_MS);
+    }
+  }
+
+  function stopNoticeFade() {
+    if (state.noticeTimer !== null) {
+      noticeClock.clearTimeout(state.noticeTimer);
+      state.noticeTimer = null;
+    }
+  }
+
+  /**
+   * The words go, the slot stays: a notice never moves what is under it, and a
+   * new one replaces the old and starts the wait again.
+   * @returns {void}
+   */
+  function fadeNotice() {
+    state.noticeTimer = null;
+    byId("notice").classList.add("fading");
+    state.noticeTimer = noticeClock.setTimeout(() => {
+      state.noticeTimer = null;
+      setNotice("");
+    }, NOTICE_FADE_MS);
   }
 
   function currentThread() {
@@ -1474,7 +1516,16 @@ export function createApp(deps) {
     if (file === undefined) {
       return;
     }
-    const text = await readText(file);
+    let text;
+    try {
+      text = await readText(file);
+    } catch {
+      // the file could not be read at all: the bar says so, like every other
+      // import that did not happen
+      setNotice(`${file.name}: this file could not be read.`);
+      event.target.value = "";
+      return;
+    }
     await importText(text, file.name);
     event.target.value = "";
   }
@@ -1494,6 +1545,7 @@ export function createApp(deps) {
     byId("play").addEventListener("click", togglePlay);
     byId("export").addEventListener("click", () => exportThread(state.openId));
     byId("upload").addEventListener("click", () => byId("import-file").click());
+    byId("notice-close").addEventListener("click", () => setNotice(""));
     byId("notice-action").addEventListener("click", () => {
       setNotice("");
       startRecording();
