@@ -192,6 +192,12 @@ video {
   padding-top: 4px;
 }
 
+/* the one control that starts off: until the two words match there is nothing
+   to press, so it should look that way */
+#clear-go:disabled {
+  opacity: 0.45;
+}
+
 /* the way out of the app is a line of text at the bottom of the sheet, away
    from the two buttons at the top of it */
 .quiet {
