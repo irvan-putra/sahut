@@ -224,6 +224,97 @@ export function summarize(turns) {
 }
 
 /**
+ * What a file calls the person who recorded one reply: the sender for the
+ * file's own replies, and the person the file points at for the rest.
+ * @param {any} fileThread
+ * @param {any} turn
+ * @returns {string}
+ */
+function fileSpeaker(fileThread, turn) {
+  const sender = (fileThread.myName ?? "").trim();
+  if (turn.author === ME) {
+    return sender;
+  }
+  const people = fileThread.people ?? [];
+  const named = people.find((person) => person.id === turn.personId);
+  if (named !== undefined && named.name !== "") {
+    return named.name;
+  }
+  // a reply that does not say which person made it: anyone in the file but the
+  // sender, which is the only other side a file of two has
+  const other = people.find(
+    (person) => person.name !== "" && person.name !== sender,
+  );
+  const person = other ?? people[0];
+  if (person !== undefined && person.name !== "") {
+    return person.name;
+  }
+  return (fileThread.theirName ?? "").trim();
+}
+
+/**
+ * Bring a file's thread together with the one on this device. The people in the
+ * file are people here too, a reply whose speaker is you is yours, and a reply
+ * already on the device wins over the copy in the file.
+ * @param {{local: any | null, incoming: {thread: any, turns: any[]},
+ *   myName: string, now: number, random?: () => number}} input
+ * @returns {{thread: any, turns: any[]}}
+ */
+export function importInto(input) {
+  const { local, incoming, myName, now } = input;
+  const random = input.random ?? Math.random;
+  const mine = (myName ?? "").trim();
+  const people = [...(local?.people ?? [])];
+  /** @param {string} name */
+  const personFor = (name) => {
+    const found = people.find((person) => person.name === name);
+    if (found !== undefined) {
+      return found;
+    }
+    // the count keeps two people added in the same millisecond apart, even
+    // when a test pins random
+    const person = { id: `${makeId("pp", now, random)}-${people.length}`, name };
+    people.push(person);
+    return person;
+  };
+  const turns = [];
+  for (const turn of incoming.turns) {
+    const speaker = fileSpeaker(incoming.thread, turn);
+    if (speaker !== "" && speaker === mine) {
+      turns.push({ ...turn, author: ME, personId: undefined });
+      continue;
+    }
+    if (speaker !== "") {
+      turns.push({ ...turn, author: THEM, personId: personFor(speaker).id });
+      continue;
+    }
+    // nobody in the file has a name: the two sides swap, as they always did
+    if (turn.author === ME) {
+      turns.push({ ...turn, author: THEM, personId: personFor("").id });
+    } else {
+      turns.push({ ...turn, author: ME, personId: undefined });
+    }
+  }
+  const thread = {
+    id: incoming.thread.id,
+    title:
+      local === undefined || local === null
+        ? incoming.thread.title
+        : local.title,
+    createdAt:
+      local === undefined || local === null
+        ? incoming.thread.createdAt
+        : local.createdAt,
+    updatedAt: now,
+    archived: false,
+    myName: local === undefined || local === null ? mine : local.myName,
+    theirName: people[0] === undefined ? "" : people[0].name,
+    people,
+  };
+  return { thread, turns };
+}
+
+/**
  * Swap the sides. A thread file says "me" for whoever recorded it, so on
  * import the file's "me" is the other person and its "them" is you.
  * @param {{author: string}[]} turns

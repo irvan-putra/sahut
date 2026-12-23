@@ -32,6 +32,10 @@ and everything else still works: you can read, play back, export and import.
 - play a thread as call and response, in the order the replies were recorded
 - export a thread to one file (`.json`, videos inline) and import it back
 - open a thread by tapping its row or its View button
+- a thread of more than two people: every reply is labelled with the person who
+  recorded it, and the file carries all of them, so it can be passed round a
+  group instead of only back to one person. Whoever imports it adds their own
+  reply as themselves, and importing merges instead of replacing
 - the thread you have open is in the URL: `#/t/<id>`
 
 A thread file says "me" for whoever recorded it. On import the sides swap, so the
@@ -43,8 +47,6 @@ people's replies line up in one thread instead of both claiming to be you.
 - no accounts, no server, no sync: the file is the transport
 - the examples are fixed: you cannot record into one or export one
 - no archiving: it left the page on 23 Dec 2026 by Irvan's call (issue 12)
-- group threads are being built (issue 15): the examples show four people, and a
-  thread of yours is still one to one until that lands
 - no Android app yet (issue 3)
 - no way to rename, search or delete a thread from the page yet (issue 2)
 
@@ -63,10 +65,12 @@ One line per item, each pointing at its issue. Detail lives in the issue.
 
 ## The thread file
 
-One JSON object:
+One JSON object. Version 3 carries every person in the thread, and each reply
+says which of them recorded it. A version 2 file still reads: its one other side
+is one person, and the sides swap on import as they always did.
 
 - `format`: `sahut-thread`
-- `version`: `2`
+- `version`: `3`
 - `exportedAt`: when the file was written
 - `thread`: `id`, `title`, `createdAt`, `updatedAt`, and the two names the
   thread carries: `myName` (the sender's) and `theirName`

@@ -11,6 +11,7 @@ import {
   createTurn,
   defaultTitle,
   flipAuthors,
+  importInto,
   makeId,
   mergeTurns,
   nextAuthor,
@@ -302,4 +303,175 @@ test("a thread that names nobody and lists nobody is still a thread of one", () 
     [""],
   );
   assert.equal(speakerName({ myName: "Anon" }, { author: "them" }), "Anon");
+});
+
+test("a file from one other person reads as one other person", () => {
+  const incoming = {
+    thread: {
+      id: "th-1",
+      title: "One",
+      createdAt: T0,
+      myName: "Baja",
+      theirName: "Anon",
+      people: [
+        { id: "pp-a", name: "Baja" },
+        { id: "pp-c", name: "Anon" },
+      ],
+    },
+    turns: [
+      { id: "tn-1", author: "me", createdAt: T0 },
+      { id: "tn-2", author: "them", personId: "pp-c", createdAt: T0 + 1 },
+    ],
+  };
+  const merged = importInto({
+    local: null,
+    incoming,
+    myName: "Anon",
+    now: T0 + 2,
+    random: () => 0.5,
+  });
+  // you are not one of the people in your own thread
+  assert.deepEqual(
+    merged.thread.people.map((person) => person.name),
+    ["Baja"],
+  );
+  assert.deepEqual(
+    merged.turns.map((turn) => turn.author),
+    ["them", "me"],
+  );
+  assert.equal(merged.turns[0].personId, merged.thread.people[0].id);
+  assert.equal(merged.turns[1].personId, undefined);
+});
+
+test("a file of four people keeps all four apart, and your own reply is yours", () => {
+  const local = {
+    id: "th-4",
+    title: "Four",
+    createdAt: T0,
+    myName: "Anon",
+    theirName: "Baja",
+    people: [{ id: "pp-1", name: "Baja" }],
+  };
+  const incoming = {
+    thread: {
+      id: "th-4",
+      title: "Four",
+      createdAt: T0,
+      myName: "Kait",
+      theirName: "Baja",
+      people: [
+        { id: "pp-a", name: "Baja" },
+        { id: "pp-b", name: "Oceh" },
+        { id: "pp-c", name: "Anon" },
+      ],
+    },
+    turns: [
+      { id: "tn-k", author: "me", createdAt: T0 + 1 },
+      { id: "tn-b", author: "them", personId: "pp-a", createdAt: T0 + 2 },
+      { id: "tn-o", author: "them", personId: "pp-b", createdAt: T0 + 3 },
+      { id: "tn-a", author: "them", personId: "pp-c", createdAt: T0 + 4 },
+    ],
+  };
+  const merged = importInto({
+    local,
+    incoming,
+    myName: "Anon",
+    now: T0 + 5,
+    random: () => 0.5,
+  });
+  assert.deepEqual(
+    merged.thread.people.map((person) => person.name),
+    ["Baja", "Kait", "Oceh"],
+  );
+  assert.deepEqual(
+    merged.turns.map((turn) => turn.author),
+    ["them", "them", "them", "me"],
+  );
+  const byName = new Map(
+    merged.thread.people.map((person) => [person.id, person.name]),
+  );
+  assert.deepEqual(
+    merged.turns.slice(0, 3).map((turn) => byName.get(turn.personId)),
+    ["Kait", "Baja", "Oceh"],
+  );
+  // the local thread keeps its own id, title and name
+  assert.equal(merged.thread.id, "th-4");
+  assert.equal(merged.thread.myName, "Anon");
+  assert.equal(merged.thread.theirName, "Baja");
+});
+
+test("a file that names nobody still swaps the two sides", () => {
+  const merged = importInto({
+    local: null,
+    incoming: {
+      thread: {
+        id: "th-1",
+        title: "One",
+        createdAt: T0,
+        myName: "",
+        theirName: "",
+      },
+      turns: [
+        { id: "tn-1", author: "me", createdAt: T0 },
+        { id: "tn-2", author: "them", createdAt: T0 + 1 },
+      ],
+    },
+    myName: "Anon",
+    now: T0 + 2,
+    random: () => 0.5,
+  });
+  assert.deepEqual(
+    merged.turns.map((turn) => turn.author),
+    ["them", "me"],
+  );
+  assert.equal(merged.thread.people.length, 1);
+});
+
+test("a file from before people, which names one other side, reads the same way", () => {
+  const merged = importInto({
+    local: null,
+    incoming: {
+      thread: {
+        id: "th-1",
+        title: "One",
+        createdAt: T0,
+        myName: "Baja",
+        theirName: "Anon",
+        people: [{ id: "pp-0", name: "Anon" }],
+      },
+      turns: [
+        { id: "tn-1", author: "me", createdAt: T0 },
+        { id: "tn-2", author: "them", createdAt: T0 + 1 },
+      ],
+    },
+    myName: "Anon",
+    now: T0 + 2,
+    random: () => 0.5,
+  });
+  assert.deepEqual(
+    merged.thread.people.map((person) => person.name),
+    ["Baja"],
+  );
+  assert.deepEqual(
+    merged.turns.map((turn) => turn.author),
+    ["them", "me"],
+  );
+});
+
+test("a file with no names at all still imports, and leaves the thread nameless", () => {
+  const merged = importInto({
+    local: null,
+    incoming: {
+      thread: { id: "th-1", title: "One", createdAt: T0 },
+      turns: [{ id: "tn-1", author: "them", createdAt: T0 }],
+    },
+    myName: "Anon",
+    now: T0 + 1,
+  });
+  assert.equal(merged.thread.theirName, "");
+  assert.deepEqual(merged.thread.people, []);
+  assert.deepEqual(
+    merged.turns.map((turn) => turn.author),
+    ["me"],
+  );
 });

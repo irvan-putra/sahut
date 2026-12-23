@@ -211,6 +211,15 @@ export function createApp(deps) {
     const parts = [
       `${summary.turns} ${summary.turns === 1 ? "reply" : "replies"}`,
     ];
+    const people = (thread.people ?? []).length + 1;
+    if (people > 2) {
+      // a group thread: who is in it matters more than whose turn it is
+      return [
+        ...parts,
+        `from ${people} people`,
+        `${model.clock(summary.totalMs)} long`,
+      ].join(" · ");
+    }
     if (summary.mine > 0) {
       parts.push(`${summary.mine} from ${mine}`);
     }
@@ -382,15 +391,22 @@ export function createApp(deps) {
   }
 
   /**
-   * Whose names to label the replies with. An example's other side is the
-   * character; your side is your own name, the same as in a thread of yours.
-   * @returns {{myName: string, theirName: string}}
+   * What to call the person who recorded one reply: the example's speaker when
+   * it names one, and otherwise the person the thread says recorded it.
+   * @param {any} turn
+   * @returns {string}
    */
-  function namesOf() {
-    if (state.view === "example") {
-      return { myName: state.myName, theirName: state.example.theirName };
+  function speakerOf(turn) {
+    if (turn.speaker !== undefined) {
+      return turn.speaker;
     }
-    return currentThread();
+    if (state.view === "example") {
+      return model.sideLabel(
+        { myName: state.myName, theirName: state.example.theirName },
+        turn.author,
+      );
+    }
+    return model.speakerName(currentThread(), turn);
   }
 
   function currentTurns() {
@@ -412,7 +428,7 @@ export function createApp(deps) {
           className: "side",
           // A thread with more than two people names the speaker on the reply;
           // a thread of two is just the two sides.
-          textContent: turn.speaker ?? model.sideLabel(namesOf(), turn.author),
+          textContent: speakerOf(turn),
         }),
         node("span", {
           className: "len",
@@ -438,9 +454,10 @@ export function createApp(deps) {
 
   function renderExample(example) {
     byId("thread-title").textContent = example.title;
+    const sides = { myName: state.myName, theirName: example.theirName };
     const people = new Set(
       example.turns.map(
-        (turn) => turn.speaker ?? model.sideLabel(namesOf(), turn.author),
+        (turn) => turn.speaker ?? model.sideLabel(sides, turn.author),
       ),
     ).size;
     byId("thread-meta").textContent =
@@ -545,31 +562,39 @@ export function createApp(deps) {
       showNameAsk();
       return;
     }
-    const existing = state.threads.find(
-      (thread) => thread.id === incoming.thread.id,
-    );
-    const thread = {
+    const existing =
+      state.threads.find((thread) => thread.id === incoming.thread.id) ?? null;
+    // a file that names nobody asks for the other side's name; once it has one,
+    // the file's own replies are that person's
+    const fromFile = {
       ...incoming.thread,
-      title: existing === undefined ? incoming.thread.title : existing.title,
-      createdAt:
-        existing === undefined ? incoming.thread.createdAt : existing.createdAt,
-      myName: existing === undefined ? state.myName : existing.myName,
-      theirName: theirName ?? incoming.thread.myName,
-      updatedAt: now(),
-      archived: false,
+      myName: theirName ?? incoming.thread.myName,
     };
+    const merged = model.importInto({
+      local: existing,
+      incoming: { thread: fromFile, turns: incoming.turns },
+      myName: existing === null ? state.myName : existing.myName,
+      now: now(),
+      random,
+    });
+    const thread = merged.thread;
     const localTurns = await store.turnsFor(thread.id);
-    const flipped = model.flipAuthors(incoming.turns);
-    const stored = flipped.map((turn) => ({
-      id: turn.id,
-      threadId: thread.id,
-      author: turn.author,
-      mimeType: turn.mimeType,
-      durationMs: turn.durationMs,
-      sizeBytes: turn.sizeBytes,
-      createdAt: turn.createdAt,
-      blob: new Blob([turn.bytes], { type: turn.mimeType }),
-    }));
+    const stored = merged.turns.map((turn) => {
+      const record = {
+        id: turn.id,
+        threadId: thread.id,
+        author: turn.author,
+        mimeType: turn.mimeType,
+        durationMs: turn.durationMs,
+        sizeBytes: turn.sizeBytes,
+        createdAt: turn.createdAt,
+        blob: new Blob([turn.bytes], { type: turn.mimeType }),
+      };
+      if (turn.personId !== undefined) {
+        record.personId = turn.personId;
+      }
+      return record;
+    });
     const added = stored.filter(
       (turn) => !localTurns.some((local) => local.id === turn.id),
     );

@@ -1145,3 +1145,62 @@ test("the examples name their side, and yours when you have one", async () => {
   );
   assert.deepEqual(sides, ["Baja", "Irvan"]);
 });
+
+test("an old thread with no people still counts its replies", async () => {
+  const { app, doc } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  // a record from before threads had people, drawn as it would have been
+  app.state.threads = [{ id: "th-1", title: "One", myName: "Anon" }];
+  app.state.openId = "th-1";
+  app.state.view = "thread";
+  app.state.turns = twoTurns();
+  app.render();
+  assert.match(doc.getElementById("thread-meta").textContent, /2 replies/);
+  assert.equal(
+    [...doc.querySelectorAll("#turns .side")].map(
+      (span) => span.textContent,
+    )[0],
+    "Anon",
+  );
+});
+
+test("a thread of four says how many people are in it", async () => {
+  const store = fakeStore();
+  const thread = threadFixture({
+    myName: "Anon",
+    theirName: "Baja",
+    people: [
+      { id: "pp-1", name: "Baja" },
+      { id: "pp-2", name: "Kait" },
+      { id: "pp-3", name: "Oceh" },
+    ],
+  });
+  await store.putThread(thread);
+  await store.putTurns([
+    turnFixture({ id: "tn-1", author: "them", personId: "pp-1" }),
+    turnFixture({
+      id: "tn-2",
+      author: "them",
+      personId: "pp-2",
+      createdAt: T0 + 1,
+    }),
+    turnFixture({
+      id: "tn-3",
+      author: "them",
+      personId: "pp-3",
+      createdAt: T0 + 2,
+    }),
+    turnFixture({ id: "tn-4", author: "me", createdAt: T0 + 3 }),
+  ]);
+  const { app, doc } = setup({ store });
+  await app.start();
+  await app.goToThread("th-1");
+  assert.match(
+    doc.getElementById("thread-meta").textContent,
+    /4 replies · from 4 people/,
+  );
+  assert.deepEqual(
+    [...doc.querySelectorAll("#turns .side")].map((span) => span.textContent),
+    ["Baja", "Kait", "Oceh", "Anon"],
+  );
+});
