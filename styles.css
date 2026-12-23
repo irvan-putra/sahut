@@ -135,6 +135,8 @@ button:hover {
 .thread {
   border-bottom: 1px solid var(--line);
   padding: 8px 0;
+  /* the whole row is the target, not only the title */
+  cursor: pointer;
 }
 
 .thread .open {

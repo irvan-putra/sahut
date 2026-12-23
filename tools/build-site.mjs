@@ -1,7 +1,8 @@
 // The build: copy the page into _site/ with every asset's content hash in its
 // name, so a browser that has cached an old script can never run it next to a
 // new index.html. Nothing here is hand-maintained: the names come from the
-// bytes, and tools/check-assets.mjs fails when a built URL has no hash.
+// bytes, and tools/check-assets.mjs fails when a built URL has no hash or when
+// a name does not match the file it names.
 import { createHash } from "node:crypto";
 import {
   mkdirSync,
@@ -51,27 +52,70 @@ for (const file of readdirSync(join(ROOT, "examples")).filter((name) =>
 const modules = readdirSync(join(ROOT, "app")).filter((name) =>
   name.endsWith(".js"),
 );
-const names = new Map();
-for (const file of modules) {
-  names.set(
-    file,
-    hashedName(file, contentHash(readFileSync(join(ROOT, "app", file)))),
-  );
+const sources = new Map(
+  modules.map((file) => [file, readFileSync(join(ROOT, "app", file), "utf8")]),
+);
+
+/**
+ * The modules with their import specifiers and clip paths pointed at the hashed
+ * names.
+ * @param {Map<string, string>} names
+ * @returns {Map<string, string>}
+ */
+function rewriteAll(names) {
+  const out = new Map();
+  for (const [file, source] of sources) {
+    let text = source;
+    for (const [plain, hashed] of names) {
+      text = text.split(`"./${plain}"`).join(`"./${hashed}"`);
+    }
+    for (const [plain, hashed] of clips) {
+      text = text.split(`"${plain}"`).join(`"${hashed}"`);
+    }
+    out.set(file, text);
+  }
+  return out;
 }
 
-const rewritten = new Map();
-for (const file of modules) {
-  let text = readFileSync(join(ROOT, "app", file), "utf8");
-  for (const [plain, hashed] of names) {
-    text = text.split(`"./${plain}"`).join(`"./${hashed}"`);
+// A module's name has to cover the names it imports, not only its own text:
+// otherwise a module that did not change keeps its name while the module it
+// imports changes, and the cached copy pairs the two again. Hashing the
+// rewritten text makes the names a Merkle tree, so a change anywhere reaches
+// every module above it. Iterating settles the tree; a chain deeper than this
+// would mean the modules import each other in a circle.
+let names = new Map(
+  modules.map((file) => [
+    file,
+    hashedName(file, contentHash(sources.get(file))),
+  ]),
+);
+let final = rewriteAll(names);
+for (let round = 0; round < 12; round += 1) {
+  final = rewriteAll(names);
+  const next = new Map(
+    modules.map((file) => [
+      file,
+      hashedName(file, contentHash(final.get(file))),
+    ]),
+  );
+  const settled = modules.every((file) => next.get(file) === names.get(file));
+  names = next;
+  if (settled) {
+    break;
   }
-  for (const [plain, hashed] of clips) {
-    text = text.split(`"${plain}"`).join(`"${hashed}"`);
+  if (round === 11) {
+    throw new Error(
+      "the module names did not settle: is there an import cycle?",
+    );
   }
-  rewritten.set(file, text);
 }
-for (const [file, text] of rewritten) {
-  writeFileSync(join(OUT, "app", names.get(file)), text);
+
+for (const [file, text] of final) {
+  const name = names.get(file);
+  if (hashedName(file, contentHash(text)) !== name) {
+    throw new Error(`${name} does not hash to its own content`);
+  }
+  writeFileSync(join(OUT, "app", name), text);
 }
 
 const css = readFileSync(join(ROOT, "styles.css"));

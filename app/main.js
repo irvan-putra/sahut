@@ -221,7 +221,21 @@ export function createApp(deps) {
   }
 
   async function reload() {
-    state.threads = await store.allThreads();
+    const stored = await store.allThreads();
+    state.threads = [];
+    for (const thread of stored) {
+      if (thread.archived === true) {
+        // Archive left the page on 23 Dec 2026 (issue 12). A thread archived on
+        // a device before that comes back into the list instead of sitting in a
+        // state nothing can open any more. Its own timestamp is left alone, so
+        // it keeps its place.
+        const live = { ...thread, archived: false };
+        await store.putThread(live);
+        state.threads.push(live);
+      } else {
+        state.threads.push(thread);
+      }
+    }
     state.turns =
       state.openId === null ? [] : await store.turnsFor(state.openId);
   }
@@ -274,12 +288,14 @@ export function createApp(deps) {
   }
 
   /**
+   * One row: the title, what is in the thread, and what you can do to it. The
+   * whole row opens the thread, and View says so for anyone who would rather
+   * have a button than a guess.
    * @param {any} thread
    * @param {any[]} turns
-   * @param {boolean} archived
    * @returns {any}
    */
-  function threadRow(thread, turns, archived) {
+  function threadRow(thread, turns) {
     const open = node("button", {
       type: "button",
       className: "open",
@@ -294,31 +310,28 @@ export function createApp(deps) {
     const actions = node("div", { className: "row-actions" }, [
       node("button", {
         type: "button",
+        textContent: "View",
+        dataset: { action: "open", id: thread.id },
+      }),
+      node("button", {
+        type: "button",
         textContent: "Export",
         dataset: { action: "export", id: thread.id },
       }),
-      archived
-        ? node("button", {
-            type: "button",
-            textContent: "Restore",
-            dataset: { action: "restore", id: thread.id },
-          })
-        : node("button", {
-            type: "button",
-            textContent: "Archive",
-            dataset: { action: "archive", id: thread.id },
-          }),
     ]);
-    return node("li", { className: "thread" }, [open, meta, actions]);
+    return node("li", { className: "thread", dataset: { open: thread.id } }, [
+      open,
+      meta,
+      actions,
+    ]);
   }
 
   function renderThreads() {
-    const live = state.threads.filter((thread) => !thread.archived);
-    const archived = state.threads.filter((thread) => thread.archived);
+    const live = state.threads;
     const list = byId("thread-list");
     list.replaceChildren();
     for (const thread of live) {
-      list.append(threadRow(thread, state.counts.get(thread.id), false));
+      list.append(threadRow(thread, state.counts.get(thread.id)));
     }
     byId("threads-empty").hidden = live.length > 0;
     const examplesList = byId("examples-list");
@@ -360,12 +373,6 @@ export function createApp(deps) {
     // unless it has something to say.
     byId("examples-line").hidden =
       live.length === 0 || links.childElementCount === 0;
-    byId("archived-wrap").hidden = archived.length === 0;
-    const archivedList = byId("archived-list");
-    archivedList.replaceChildren();
-    for (const thread of archived) {
-      archivedList.append(threadRow(thread, state.counts.get(thread.id), true));
-    }
   }
 
   /**
@@ -442,7 +449,6 @@ export function createApp(deps) {
     byId("thread-view").hidden = !inThread;
     byId("record").hidden = state.view === "example";
     byId("export").hidden = state.view === "example";
-    byId("archive").hidden = state.view === "example";
     byId("example-note").hidden = state.view !== "example";
     byId("record-view").hidden = state.view !== "record";
     byId("notice").hidden = state.notice === "";
@@ -480,31 +486,6 @@ export function createApp(deps) {
     const thread = model.createThread(now(), random, state.myName);
     await store.putThread(thread);
     await goToThread(thread.id);
-  }
-
-  async function archiveCurrent() {
-    const thread = currentThread();
-    if (thread === null) {
-      return;
-    }
-    await store.putThread(model.archiveThread(thread, now()));
-    await goToThread(null);
-  }
-
-  /**
-   * @param {string} threadId
-   * @param {boolean} restore
-   */
-  async function setArchived(threadId, restore) {
-    const thread = state.threads.find((item) => item.id === threadId);
-    if (thread === undefined) {
-      return;
-    }
-    const changed = restore
-      ? model.restoreThread(thread, now())
-      : model.archiveThread(thread, now());
-    await store.putThread(changed);
-    await refresh();
   }
 
   /**
@@ -714,6 +695,11 @@ export function createApp(deps) {
   function onThreadListClick(event) {
     const target = event.target.closest("[data-action]");
     if (target === null) {
+      // A tap anywhere on the row opens the thread, not only on its title.
+      const row = event.target.closest("[data-open]");
+      if (row !== null) {
+        goToThread(row.dataset.open);
+      }
       return;
     }
     const { action, id } = target.dataset;
@@ -725,12 +711,6 @@ export function createApp(deps) {
     }
     if (action === "export") {
       exportThread(id);
-    }
-    if (action === "archive") {
-      setArchived(id, false);
-    }
-    if (action === "restore") {
-      setArchived(id, true);
     }
   }
 
@@ -763,14 +743,12 @@ export function createApp(deps) {
     byId("import-file").addEventListener("change", onImportChange);
     byId("thread-list").addEventListener("click", onThreadListClick);
     byId("examples-list").addEventListener("click", onThreadListClick);
-    byId("archived-list").addEventListener("click", onThreadListClick);
     byId("back").addEventListener("click", () => goToThread(null));
     byId("record").addEventListener("click", startRecording);
     byId("stop").addEventListener("click", stopRecording);
     byId("cancel").addEventListener("click", cancelRecording);
     byId("play").addEventListener("click", togglePlay);
     byId("export").addEventListener("click", () => exportThread(state.openId));
-    byId("archive").addEventListener("click", archiveCurrent);
     byId("turns").addEventListener("click", onTurnsClick);
     byId("my-name").addEventListener("change", () =>
       saveName(byId("my-name").value),
@@ -817,7 +795,5 @@ export function createApp(deps) {
     cancelRecording,
     togglePlay,
     playTurn,
-    setArchived,
-    archiveCurrent,
   };
 }

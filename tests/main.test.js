@@ -335,26 +335,42 @@ test("a click on the list itself does nothing", async () => {
   assert.equal(doc.getElementById("thread-view").hidden, true);
 });
 
-test("archiving from the list moves a thread to the archived list", async () => {
-  const { app, doc, store } = setup({ store: await seededStore() });
+test("a tap anywhere on a row opens that thread", async () => {
+  const { app, doc, window } = setup({ store: await seededStore() });
   await app.start();
-  doc.querySelector("#thread-list [data-action='archive']").click();
+  const meta = doc.querySelector("#thread-list .thread .meta");
+  meta.dispatchEvent(
+    new window.MouseEvent("click", { bubbles: true, cancelable: true }),
+  );
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(store.threads.get("th-1").archived, true);
-  assert.equal(doc.getElementById("archived-wrap").hidden, false);
-  assert.equal(doc.getElementById("thread-list").children.length, 0);
+  assert.equal(window.location.hash, "#/t/th-1");
+  assert.equal(doc.getElementById("thread-view").hidden, false);
+  assert.equal(doc.getElementById("thread-title").textContent, "One");
 });
 
-test("restoring from the archived list brings a thread back", async () => {
+test("every row has a View button, and it opens the thread", async () => {
+  const { app, doc, window } = setup({ store: await seededStore() });
+  await app.start();
+  const buttons = [...doc.querySelectorAll("#thread-list .row-actions button")];
+  assert.deepEqual(
+    buttons.map((button) => button.textContent),
+    ["View", "Export"],
+  );
+  buttons[0].click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(window.location.hash, "#/t/th-1");
+  assert.equal(doc.getElementById("thread-title").textContent, "One");
+});
+
+test("a thread archived on the device comes back into the list", async () => {
   const store = fakeStore();
   await store.putThread(threadFixture({ archived: true }));
+  await store.putTurns(twoTurns());
   const { app, doc } = setup({ store });
   await app.start();
-  assert.equal(doc.getElementById("archived-wrap").hidden, false);
-  doc.querySelector("#archived-list [data-action='restore']").click();
-  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(store.threads.get("th-1").archived, false);
-  assert.equal(doc.getElementById("archived-wrap").hidden, true);
+  assert.equal(doc.querySelectorAll("#thread-list .thread").length, 1);
+  assert.equal(doc.getElementById("archive"), null);
 });
 
 test("exporting a thread writes one file and says so", async () => {
@@ -665,30 +681,6 @@ test("a thread that is gone falls back to the list", async () => {
   assert.equal(doc.getElementById("threads-view").hidden, false);
 });
 
-test("archiving the open thread goes back to the list", async () => {
-  const { app, doc, store } = setup({ store: await seededStore() });
-  await app.start();
-  await app.goToThread("th-1");
-  click(doc, "archive");
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(store.threads.get("th-1").archived, true);
-  assert.equal(doc.getElementById("threads-view").hidden, false);
-});
-
-test("archiving with nothing open does nothing", async () => {
-  const { app, store } = setup({ store: await seededStore() });
-  await app.start();
-  await app.archiveCurrent();
-  assert.equal(store.threads.get("th-1").archived, false);
-});
-
-test("archiving a thread that is not there does nothing", async () => {
-  const { app, store } = setup();
-  await app.start();
-  await app.setArchived("nope", false);
-  assert.equal(store.threads.size, 0);
-});
-
 test("going back to the list clears the hash", async () => {
   const { app, doc, window } = setup();
   await app.start();
@@ -802,7 +794,6 @@ test("an example opens at its own address, with nothing that would make it yours
   assert.equal(doc.getElementById("example-note").hidden, false);
   assert.equal(doc.getElementById("record").hidden, true);
   assert.equal(doc.getElementById("export").hidden, true);
-  assert.equal(doc.getElementById("archive").hidden, true);
   assert.equal(doc.getElementById("turns").children.length, 2);
   assert.match(doc.getElementById("turns").textContent, /generated/);
 });

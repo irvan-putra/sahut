@@ -24,12 +24,12 @@ and everything else still works: you can read, play back, export and import.
   text-to-speech voices, not recorded from a person
 - names on both sides: your own, typed once and kept on this device, and the
   other person's, which comes in with the file you import; with no name at all
-  the sides are labelled side A and side B
+  the sides are labelled Anon
 - record a reply with the camera and microphone
 - threads kept on the device, in IndexedDB
 - play a thread as call and response, in the order the replies were recorded
 - export a thread to one file (`.json`, videos inline) and import it back
-- archive a thread instead of deleting it
+- open a thread by tapping its row or its View button
 - the thread you have open is in the URL: `#/t/<id>`
 
 A thread file says "me" for whoever recorded it. On import the sides swap, so the
@@ -39,7 +39,8 @@ people's replies line up in one thread instead of both claiming to be you.
 ## What it does not do
 
 - no accounts, no server, no sync: the file is the transport
-- the examples are fixed: you cannot record into one, export one or archive one
+- the examples are fixed: you cannot record into one or export one
+- no archiving: it left the page on 23 Dec 2026 by Irvan's call (issue 12)
 - no Android app yet (issue 3)
 - no way to rename, search or delete a thread from the page yet (issue 2)
 
@@ -49,7 +50,8 @@ One line per item, each pointing at its issue. Detail lives in the issue.
 
 - [Example threads on the home](https://github.com/irvan-putra/sahut/issues/7)
 - [First web build: record, keep the thread on the device, export and import, play back in order](https://github.com/irvan-putra/sahut/issues/1)
-- [Thread library: rename, search, and a real delete next to archive](https://github.com/irvan-putra/sahut/issues/2)
+- [Thread library: rename, search, and a real delete](https://github.com/irvan-putra/sahut/issues/2)
+- [Archive a thread: out of the page for now, and what it needs to come back](https://github.com/irvan-putra/sahut/issues/12)
 - [Android app: `com.vanipy.sahut`, opening and writing the same thread file](https://github.com/irvan-putra/sahut/issues/3)
 - [Record size: choose a size, and show the file size before export](https://github.com/irvan-putra/sahut/issues/4)
 - [Phone pass: 411x891 layout and screen-reader labels](https://github.com/irvan-putra/sahut/issues/5)
