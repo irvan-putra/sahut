@@ -1652,10 +1652,14 @@ test("a stage with no room left to draw in leaves the sizes alone", async () => 
   stageBox(doc, 383, 621);
   app.render();
   assert.equal(doc.getElementById("strip").style.height, "92px");
-  // a window too short to hold the frame and the footer: nothing is resized
-  Object.defineProperty(doc.defaultView, "innerHeight", {
-    value: 5,
-    configurable: true,
+  // a column too short to hold the frame: nothing is resized
+  doc.getElementById("thread-body").getBoundingClientRect = () => ({
+    width: 383,
+    height: 6,
+    top: 0,
+    left: 0,
+    right: 383,
+    bottom: 6,
   });
   app.render();
   assert.equal(doc.getElementById("strip").style.height, "92px");
