@@ -883,6 +883,9 @@ export function createApp(deps) {
       button.addEventListener("pointerup", stop);
       button.addEventListener("pointerleave", stop);
       button.addEventListener("pointercancel", stop);
+      // a tap that changes the view takes the button off screen before the
+      // pointer comes up, so the click is what ends the press here
+      button.addEventListener("click", stop);
     }
   }
 

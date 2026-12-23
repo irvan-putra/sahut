@@ -255,6 +255,11 @@ video {
   display: flex;
   align-items: center;
   justify-content: center;
+  /* the camera sits in the same dark frame as the stage, so recording and
+     watching look like the same room */
+  background: var(--frame);
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 /* One line's height whether or not it is playing: the buttons below it stay
