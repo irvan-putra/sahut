@@ -78,6 +78,7 @@ test("toArchive writes one file with the videos inside", async () => {
     updatedAt: T0,
     myName: "",
     theirName: "",
+    people: [],
   });
   assert.equal(archive.turns.length, 1);
   assert.equal(
@@ -113,6 +114,7 @@ test("parseArchive reads a thread back", () => {
     archived: false,
     myName: "",
     theirName: "",
+    people: [{ id: "pp-0", name: "" }],
   });
   assert.equal(read.turns.length, 1);
   assert.equal(read.turns[0].author, "me");
@@ -188,4 +190,72 @@ test("archiveFilename carries the title and the export day", () => {
     archiveFilename({ title: "x".repeat(60) }, T0).length,
     "sahut--20261223.json".length + 40,
   );
+});
+
+test("a thread of four travels with all four people in it", async () => {
+  const thread = {
+    id: "th-4",
+    title: "Four of us",
+    createdAt: T0,
+    updatedAt: T0,
+    myName: "Anon",
+    theirName: "Baja",
+    people: [
+      { id: "pp-1", name: "Baja" },
+      { id: "pp-2", name: "Kait" },
+      { id: "pp-3", name: "Oceh" },
+    ],
+  };
+  const turns = [
+    turnOf({ id: "tn-1", author: "them", personId: "pp-1" }),
+    turnOf({ id: "tn-2", author: "them", personId: "pp-2", createdAt: T0 + 1 }),
+    turnOf({ id: "tn-3", author: "them", personId: "pp-3", createdAt: T0 + 2 }),
+    turnOf({ id: "tn-4", author: "me", createdAt: T0 + 3 }),
+  ];
+  const archive = await toArchive(thread, turns, T0);
+  assert.equal(archive.version, 3);
+  assert.deepEqual(archive.thread.people, thread.people);
+  assert.deepEqual(
+    archive.turns.map((turn) => turn.personId ?? turn.author),
+    ["pp-1", "pp-2", "pp-3", "me"],
+  );
+
+  const read = parseArchive(JSON.stringify(archive));
+  assert.equal(read.ok, true);
+  assert.deepEqual(read.thread.people, thread.people);
+  assert.deepEqual(
+    read.turns.map((turn) => turn.personId ?? turn.author),
+    ["pp-1", "pp-2", "pp-3", "me"],
+  );
+});
+
+test("a file from before people reads as one other person", () => {
+  const raw = archiveOf({ version: 2 });
+  raw.thread.theirName = "Baja";
+  const read = parseArchive(JSON.stringify(raw));
+  assert.equal(read.ok, true);
+  assert.deepEqual(read.thread.people, [{ id: "pp-0", name: "Baja" }]);
+  assert.equal(read.thread.theirName, "Baja");
+});
+
+test("a newer file is refused by name", () => {
+  const read = parseArchive(JSON.stringify(archiveOf({ version: 9 })));
+  assert.equal(read.ok, false);
+  assert.match(read.message, /newer sahut/);
+});
+
+test("a file that names people badly still reads as a thread", () => {
+  const raw = archiveOf();
+  raw.thread.people = [null, { name: "Kait" }, { id: "pp-9", name: "Oceh" }];
+  const read = parseArchive(JSON.stringify(raw));
+  assert.equal(read.ok, true);
+  assert.deepEqual(read.thread.people, [
+    { id: "pp-1", name: "Kait" },
+    { id: "pp-9", name: "Oceh" },
+  ]);
+
+  // a file that says it has no people, and names no other side, has none
+  const empty = archiveOf();
+  empty.thread.people = [];
+  assert.deepEqual(parseArchive(JSON.stringify(empty)).thread.people, []);
 });

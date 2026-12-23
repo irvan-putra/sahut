@@ -232,9 +232,15 @@ export function createApp(deps) {
         // it keeps its place.
         const live = { ...thread, archived: false };
         await store.putThread(live);
-        state.threads.push(live);
+        state.threads.push(model.withPeople(live, random));
       } else {
-        state.threads.push(thread);
+        const live = model.withPeople(thread, random);
+        if (live !== thread) {
+          // a thread stored before threads had people: give it the list it
+          // should have had, so every thread reads the same way
+          await store.putThread(live);
+        }
+        state.threads.push(live);
       }
     }
     state.turns =

@@ -61,7 +61,68 @@ export function createThread(now, random = Math.random, myName = "") {
     archived: false,
     myName,
     theirName: "",
+    people: [{ id: makeId("pp", now, random), name: "" }],
   };
+}
+
+/**
+ * A thread stored before threads had people, or read from a file that names one
+ * other side: give it the list it should have had.
+ * @param {any} thread
+ * @param {() => number} random
+ * @returns {any}
+ */
+export function withPeople(thread, random = Math.random) {
+  const carried = Array.isArray(thread.people) ? thread.people : [];
+  if (carried.length > 0) {
+    return thread;
+  }
+  const name = thread.theirName ?? "";
+  return {
+    ...thread,
+    people: [{ id: makeId("pp", thread.createdAt ?? 0, random), name }],
+  };
+}
+
+/**
+ * @param {any} thread
+ * @param {string} name
+ * @param {number} now
+ * @param {() => number} random
+ * @returns {any} the thread with one more person in it
+ */
+export function addPerson(thread, name, now, random = Math.random) {
+  const people = [...(thread.people ?? [])];
+  people.push({ id: makeId("pp", now, random), name });
+  return {
+    ...thread,
+    people,
+    theirName: people[0].name,
+    updatedAt: now,
+  };
+}
+
+/**
+ * What to call the person who recorded one reply: you, or whichever of the
+ * people in the thread it was.
+ * @param {any} thread
+ * @param {any} turn
+ * @returns {string}
+ */
+export function speakerName(thread, turn) {
+  if (turn.author === ME) {
+    return sideLabel(thread, ME);
+  }
+  const people = thread.people ?? [];
+  const named = people.find((item) => item.id === turn.personId);
+  const person = named === undefined ? people[0] : named;
+  if (person === undefined) {
+    return sideLabel(thread, THEM);
+  }
+  if (person.name === "") {
+    return sideLabel(thread, THEM);
+  }
+  return person.name;
 }
 
 /**

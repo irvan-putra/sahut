@@ -43,6 +43,8 @@ people's replies line up in one thread instead of both claiming to be you.
 - no accounts, no server, no sync: the file is the transport
 - the examples are fixed: you cannot record into one or export one
 - no archiving: it left the page on 23 Dec 2026 by Irvan's call (issue 12)
+- group threads are being built (issue 15): the examples show four people, and a
+  thread of yours is still one to one until that lands
 - no Android app yet (issue 3)
 - no way to rename, search or delete a thread from the page yet (issue 2)
 

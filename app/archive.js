@@ -8,7 +8,7 @@
 import { ME, THEM, orderTurns } from "./thread.js";
 
 export const FORMAT = "sahut-thread";
-export const VERSION = 2;
+export const VERSION = 3;
 
 /**
  * @param {Uint8Array} bytes
@@ -54,14 +54,18 @@ export async function toArchive(thread, turns, now = Date.now()) {
   const out = [];
   for (const turn of orderTurns(turns)) {
     const bytes = new Uint8Array(await turn.blob.arrayBuffer());
-    out.push({
+    const written = {
       id: turn.id,
       author: turn.author,
       mimeType: turn.mimeType,
       durationMs: turn.durationMs,
       createdAt: turn.createdAt,
       data: bytesToBase64(bytes),
-    });
+    };
+    if (typeof turn.personId === "string" && turn.personId !== "") {
+      written.personId = turn.personId;
+    }
+    out.push(written);
   }
   return {
     format: FORMAT,
@@ -74,6 +78,12 @@ export async function toArchive(thread, turns, now = Date.now()) {
       updatedAt: thread.updatedAt,
       myName: thread.myName ?? "",
       theirName: thread.theirName ?? "",
+      // every person in the thread, not just the other side: a thread of four
+      // travels with all four, so it can be passed to any of them
+      people: (thread.people ?? []).map((person) => ({
+        id: person.id,
+        name: person.name,
+      })),
     },
     turns: out,
   };
@@ -124,21 +134,54 @@ function readTurn(raw, index) {
   if (bytes.length === 0) {
     return bad(`${where} carries an empty video.`);
   }
-  return {
-    ok: true,
-    turn: {
-      id:
-        typeof raw.id === "string" && raw.id !== ""
-          ? raw.id
-          : `imported-${index}`,
-      author: raw.author,
-      mimeType: raw.mimeType,
-      durationMs: numberOr(raw.durationMs, 0),
-      createdAt: numberOr(raw.createdAt, 0),
-      sizeBytes: bytes.length,
-      bytes,
-    },
+  const turn = {
+    id:
+      typeof raw.id === "string" && raw.id !== ""
+        ? raw.id
+        : `imported-${index}`,
+    author: raw.author,
+    mimeType: raw.mimeType,
+    durationMs: numberOr(raw.durationMs, 0),
+    createdAt: numberOr(raw.createdAt, 0),
+    sizeBytes: bytes.length,
+    bytes,
   };
+  if (typeof raw.personId === "string" && raw.personId !== "") {
+    turn.personId = raw.personId;
+  }
+  return { ok: true, turn };
+}
+
+/**
+ * The people a file names. A file from before threads had people names one
+ * other side, which is one person.
+ * @param {any} thread
+ * @returns {{id: string, name: string}[]}
+ */
+function readPeople(thread) {
+  const people = [];
+  if (Array.isArray(thread.people)) {
+    for (const [index, person] of thread.people.entries()) {
+      if (person === null || typeof person !== "object") {
+        continue;
+      }
+      const name = nameOr(person.name);
+      people.push({
+        id:
+          typeof person.id === "string" && person.id !== ""
+            ? person.id
+            : `pp-${index}`,
+        name,
+      });
+    }
+  }
+  if (people.length === 0) {
+    const name = nameOr(thread.theirName);
+    if (name !== "" || thread.people === undefined) {
+      people.push({ id: "pp-0", name });
+    }
+  }
+  return people;
 }
 
 /**
@@ -194,6 +237,7 @@ export function parseArchive(text) {
       archived: false,
       myName: nameOr(thread.myName),
       theirName: nameOr(thread.theirName),
+      people: readPeople(thread),
     },
     turns: orderTurns(turns),
   };

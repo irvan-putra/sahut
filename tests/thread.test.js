@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   ME,
   THEM,
+  addPerson,
   archiveThread,
   clock,
   createThread,
@@ -16,8 +17,10 @@ import {
   orderTurns,
   renameThread,
   restoreThread,
+  speakerName,
   summarize,
   upsertThread,
+  withPeople,
 } from "../app/thread.js";
 
 const T0 = Date.UTC(2026, 11, 23, 2, 0, 0);
@@ -200,4 +203,103 @@ test("clock reads as minutes and seconds", () => {
   assert.equal(clock(0), "0:00");
   assert.equal(clock(7200), "0:07");
   assert.equal(clock(72000), "1:12");
+});
+
+test("a new thread carries one person to start with", () => {
+  const thread = createThread(T0, () => 0.5, "Anon");
+  assert.equal(thread.people.length, 1);
+  assert.equal(thread.people[0].name, "");
+  assert.match(thread.people[0].id, /^pp-/);
+});
+
+test("a thread stored before people gets the list it should have had", () => {
+  const old = { id: "th-1", title: "One", createdAt: T0, theirName: "Baja" };
+  const fixed = withPeople(old, () => 0.5);
+  assert.deepEqual(
+    fixed.people.map((person) => person.name),
+    ["Baja"],
+  );
+  // a thread that already has people is left exactly as it is
+  const kept = withPeople(fixed, () => 0.5);
+  assert.equal(kept, fixed);
+});
+
+test("adding a person keeps the first one where it was", () => {
+  const thread = createThread(T0, () => 0.5, "Anon");
+  const named = {
+    ...thread,
+    theirName: "Baja",
+    people: [{ id: "pp-1", name: "Baja" }],
+  };
+  const four = addPerson(addPerson(named, "Kait", T0 + 1), "Oceh", T0 + 2);
+  assert.deepEqual(
+    four.people.map((person) => person.name),
+    ["Baja", "Kait", "Oceh"],
+  );
+  assert.equal(four.theirName, "Baja");
+});
+
+test("a reply is named after the person who recorded it", () => {
+  const thread = {
+    myName: "Anon",
+    theirName: "Baja",
+    people: [
+      { id: "pp-1", name: "Baja" },
+      { id: "pp-2", name: "Kait" },
+    ],
+  };
+  assert.equal(speakerName(thread, { author: "me" }), "Anon");
+  assert.equal(
+    speakerName(thread, { author: "them", personId: "pp-2" }),
+    "Kait",
+  );
+  assert.equal(speakerName(thread, { author: "them" }), "Baja");
+  assert.equal(
+    speakerName({ myName: "Anon", people: [] }, { author: "them" }),
+    "Anon",
+  );
+});
+
+test("a thread with an empty list of people gets one from the name it carries", () => {
+  const fixed = withPeople(
+    { id: "th-1", createdAt: T0, theirName: "Kait", people: [] },
+    () => 0.5,
+  );
+  assert.deepEqual(fixed.people, [{ id: fixed.people[0].id, name: "Kait" }]);
+});
+
+test("adding the first person to a thread that has no list works", () => {
+  const thread = { id: "th-1", createdAt: T0 };
+  const one = addPerson(thread, "Baja", T0);
+  assert.deepEqual(
+    one.people.map((person) => person.name),
+    ["Baja"],
+  );
+  assert.equal(one.theirName, "Baja");
+});
+
+test("a reply from a person with no name falls back to the side label", () => {
+  const thread = {
+    myName: "Anon",
+    theirName: "",
+    people: [{ id: "pp-1", name: "" }],
+  };
+  assert.equal(
+    speakerName(thread, { author: "them", personId: "pp-1" }),
+    "Anon",
+  );
+});
+
+test("a thread with no created date still gets a person id", () => {
+  const fixed = withPeople({ id: "th-1", theirName: "Baja" }, () => 0.5);
+  assert.match(fixed.people[0].id, /^pp-0-/);
+});
+
+test("a thread that names nobody and lists nobody is still a thread of one", () => {
+  const fixed = withPeople({ id: "th-1" }, () => 0.5);
+  assert.deepEqual(
+    fixed.people.map((person) => person.name),
+    [""],
+  );
+  assert.equal(speakerName({ myName: "Anon" }, { author: "them" }), "Anon");
 });
