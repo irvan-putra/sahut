@@ -538,8 +538,10 @@ export function createApp(deps) {
       byId("replies-sheet").hidden = true;
     }
     byId("threads-view").hidden = state.view !== "threads";
-    // a fire stays rendered while a sheet is open over it
-    byId("thread-view").hidden = thread === null && example === null;
+    // a fire stays rendered while a sheet is open over it, but recording is the
+    // whole view: the camera replaces the fire rather than sitting under it
+    byId("thread-view").hidden =
+      state.view === "record" || (thread === null && example === null);
 
     byId("record-view").hidden = state.view !== "record";
     byId("notice").hidden = state.notice === "";

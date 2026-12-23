@@ -191,6 +191,15 @@ video {
   gap: 8px;
 }
 
+/* a sheet's heading on its own line, its actions in a row under it, so nothing
+   can sit on top of anything else on a narrow screen */
+.sheet-head {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .row-actions {
   display: flex;
   flex-wrap: wrap;
