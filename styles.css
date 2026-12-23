@@ -213,8 +213,18 @@ video {
   overflow-y: auto;
 }
 
-/* the frame and the strip sit directly under the line above them, and whatever
-   room is left over falls below the controls rather than above the picture */
+/* the frame, the strip and the controls are one block, centred in the room
+   between the head and the footer: a 4:3 clip in a narrow column cannot fill
+   that room, so the leftover is shared above and below it */
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
 .stage {
   flex: 0 0 auto;
   display: flex;

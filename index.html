@@ -86,59 +86,61 @@
       <section id="thread-view" hidden aria-labelledby="thread-title">
         <h2 id="thread-title">Bonfire</h2>
         <p id="thread-meta" class="mut"></p>
-        <div id="stage-wrap" class="stage">
-          <div id="focus" class="focus">
-            <video
-              id="stage"
-              playsinline
-              preload="auto"
-              disableremoteplayback
-            ></video>
+        <div id="thread-body" class="body">
+          <div id="stage-wrap" class="stage">
+            <div id="focus" class="focus">
+              <video
+                id="stage"
+                playsinline
+                preload="auto"
+                disableremoteplayback
+              ></video>
+            </div>
+            <div id="strip" class="strip"></div>
           </div>
-          <div id="strip" class="strip"></div>
-        </div>
-        <p id="playing" class="mut"></p>
-        <div class="controls">
-          <button
-            id="record"
-            type="button"
-            aria-label="Record a reply"
-            data-hint="Record a reply"
-          >
-            ●
-          </button>
-          <button
-            id="play"
-            type="button"
-            aria-label="Play bonfire"
-            data-hint="Play bonfire"
-          >
-            ▶
-          </button>
-          <button
-            id="export"
-            type="button"
-            aria-label="Export bonfire"
-            data-hint="Export bonfire"
-          >
-            ⤓
-          </button>
-          <button
-            id="upload"
-            type="button"
-            aria-label="Import a bonfire file"
-            data-hint="Import a file"
-          >
-            ⤒
-          </button>
-          <button
-            id="replies"
-            type="button"
-            aria-label="All replies"
-            data-hint="All replies"
-          >
-            ☰
-          </button>
+          <p id="playing" class="mut"></p>
+          <div class="controls">
+            <button
+              id="record"
+              type="button"
+              aria-label="Record a reply"
+              data-hint="Record a reply"
+            >
+              ●
+            </button>
+            <button
+              id="play"
+              type="button"
+              aria-label="Play bonfire"
+              data-hint="Play bonfire"
+            >
+              ▶
+            </button>
+            <button
+              id="export"
+              type="button"
+              aria-label="Export bonfire"
+              data-hint="Export bonfire"
+            >
+              ⤓
+            </button>
+            <button
+              id="upload"
+              type="button"
+              aria-label="Import a bonfire file"
+              data-hint="Import a file"
+            >
+              ⤒
+            </button>
+            <button
+              id="replies"
+              type="button"
+              aria-label="All replies"
+              data-hint="All replies"
+            >
+              ☰
+            </button>
+          </div>
         </div>
       </section>
 

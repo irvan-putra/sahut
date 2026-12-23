@@ -797,22 +797,19 @@ export function createApp(deps) {
       strip.style.height = "";
       return;
     }
-    const wrap = byId("stage-wrap");
-    const box = wrap.getBoundingClientRect();
-    if (box.width <= 0) {
+    const box = byId("stage-wrap").getBoundingClientRect();
+    // the room is the block the frame, the strip and the controls share: it is
+    // the column's leftover height, so it does not change when the frame does
+    const block = byId("thread-body").getBoundingClientRect();
+    if (box.width <= 0 || block.height <= 0) {
       return;
     }
-    // the room for the frame is what is left between the line above the stage
-    // and the line, the controls and the footer below it, so the frame sits
-    // under the head and the gap lands above the footer
     const room =
-      win.innerHeight -
-      box.top -
+      block.height -
       byId("playing").getBoundingClientRect().height -
       byId("thread-view").querySelector(".controls").getBoundingClientRect()
         .height -
-      doc.querySelector("footer").getBoundingClientRect().height -
-      18;
+      12;
     if (room <= 0) {
       return;
     }

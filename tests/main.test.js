@@ -1245,10 +1245,14 @@ test("a thread of four says how many people are in it", async () => {
 });
 
 function stageBox(doc, width, height) {
-  // the page measures the room from the viewport down to the footer
-  Object.defineProperty(doc.defaultView, "innerHeight", {
-    value: height + 18,
-    configurable: true,
+  // the block the frame and the strip share is what the sizes come from
+  doc.getElementById("thread-body").getBoundingClientRect = () => ({
+    width,
+    height: height + 12,
+    top: 0,
+    left: 0,
+    right: width,
+    bottom: height + 12,
   });
   doc.getElementById("stage-wrap").getBoundingClientRect = () => ({
     width,
