@@ -206,7 +206,7 @@ export function createApp(deps) {
     const mine = model.sideLabel(thread, model.ME);
     const theirs = model.sideLabel(thread, model.THEM);
     const next = model.nextAuthor(turns) === model.ME ? mine : theirs;
-    return `${summary.turns} ${summary.turns === 1 ? "reply" : "replies"} · ${mine} ${summary.mine} · ${theirs} ${summary.theirs} · ${model.clock(summary.totalMs)} long · ${next} to reply`;
+    return `${summary.turns} ${summary.turns === 1 ? "reply" : "replies"} · ${summary.mine} from ${mine} · ${summary.theirs} from ${theirs} · ${model.clock(summary.totalMs)} long · ${next} to reply`;
   }
 
   async function reload() {
@@ -332,6 +332,20 @@ export function createApp(deps) {
     }
     byId("examples-wrap").hidden = live.length > 0;
     byId("examples-line").hidden = live.length === 0;
+    const links = byId("examples-links");
+    links.replaceChildren();
+    for (const [index, example] of EXAMPLES.entries()) {
+      if (index > 0) {
+        links.append(" · ");
+      }
+      const link = node("a", {
+        href: `#/e/${example.id}`,
+        textContent: example.theirName,
+      });
+      link.dataset.action = "example";
+      link.dataset.id = example.id;
+      links.append(link);
+    }
     byId("archived-wrap").hidden = archived.length === 0;
     const archivedList = byId("archived-list");
     archivedList.replaceChildren();

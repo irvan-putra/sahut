@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 
+import { EXAMPLES } from "../app/examples.js";
 import { createApp } from "../app/main.js";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -288,7 +289,7 @@ test("the thread list says what is in each thread", async () => {
   assert.equal(rows.length, 2);
   assert.match(
     rows[0].textContent,
-    /2 replies · side A 1 · side B 1 · 0:12 long · side A to reply/,
+    /2 replies · 1 from Anon 1 · 1 from Anon 2 · 0:12 long · Anon 1 to reply/,
   );
   assert.match(rows[1].textContent, /No replies yet\./);
 });
@@ -299,7 +300,7 @@ test("one reply reads in the singular", async () => {
   await app.start();
   assert.match(
     doc.getElementById("thread-list").textContent,
-    /1 reply · side A 0 · side B 1 · 0:01 long · side A to reply/,
+    /1 reply · 0 from Anon 1 · 1 from Anon 2 · 0:01 long · Anon 1 to reply/,
   );
 });
 
@@ -849,6 +850,28 @@ test("leaving a thread stops the playback that was running in it", async () => {
   assert.equal(app.state.playing, false);
 });
 
+test("with a thread of your own, each compact example link opens its example", async () => {
+  const { app, doc, window } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  assert.equal(doc.getElementById("examples-line").hidden, false);
+  const links = [...doc.querySelectorAll("#examples-links a")];
+  assert.deepEqual(
+    links.map((link) => link.getAttribute("href")),
+    ["#/e/baja", "#/e/kait", "#/e/oceh"],
+  );
+  for (const link of links) {
+    link.click();
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    const id = link.getAttribute("href").replace("#/e/", "");
+    assert.equal(window.location.hash, `#/e/${id}`);
+    assert.equal(doc.getElementById("thread-view").hidden, false);
+    assert.equal(
+      doc.getElementById("thread-title").textContent,
+      EXAMPLES.find((example) => example.id === id).title,
+    );
+  }
+});
+
 test("an address naming no example falls back to the list", async () => {
   const { app, doc, window } = setup();
   await app.start();
@@ -872,14 +895,14 @@ test("a thread shows the names both sides carry", async () => {
   assert.deepEqual(sides, ["Irvan", "Ana"]);
 });
 
-test("a thread with no names falls back to neutral sides, never you and them", async () => {
+test("a thread with no names labels the sides Anon, numbered", async () => {
   const { app, doc } = setup({ store: await seededStore(twoTurns()) });
   await app.start();
   await app.goToThread("th-1");
   const sides = [...doc.querySelectorAll("#turns .side")].map(
     (node) => node.textContent,
   );
-  assert.deepEqual(sides, ["side A", "side B"]);
+  assert.deepEqual(sides, ["Anon 1", "Anon 2"]);
 });
 
 test("your name is kept on the device and written onto the threads you made", async () => {

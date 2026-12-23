@@ -6,9 +6,9 @@
 export const ME = "me";
 export const THEM = "them";
 
-// What a side is called before anyone has a name: neutral, and not "you".
-export const FALLBACK_ME = "side A";
-export const FALLBACK_THEM = "side B";
+// What a side is called before anyone has a name. Two unnamed sides in one
+// thread are numbered, so the thread still reads as a conversation.
+export const ANON = "Anon";
 
 const AUTHORS = [ME, THEM];
 
@@ -72,14 +72,19 @@ export function createThread(now, random = Math.random, myName = "") {
  * @returns {string}
  */
 export function sideLabel(thread, author) {
+  const mine = thread.myName ?? "";
+  const theirs = thread.theirName ?? "";
+  const both = mine === "" && theirs === "";
   if (author === ME) {
-    return thread.myName === undefined || thread.myName === ""
-      ? FALLBACK_ME
-      : thread.myName;
+    if (mine !== "") {
+      return mine;
+    }
+    return both ? `${ANON} 1` : ANON;
   }
-  return thread.theirName === undefined || thread.theirName === ""
-    ? FALLBACK_THEM
-    : thread.theirName;
+  if (theirs !== "") {
+    return theirs;
+  }
+  return both ? `${ANON} 2` : ANON;
 }
 
 /**
