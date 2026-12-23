@@ -1478,7 +1478,7 @@ test("cancelling the name ask cancels the import", async () => {
     turns: [importedTurn],
   });
   await app.importText(text, "from-someone.json");
-  doc.getElementById("name-ask-cancel").click();
+  doc.getElementById("name-ask-close").click();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(doc.getElementById("name-ask").hidden, true);
   assert.equal(store.threads.size, 0);

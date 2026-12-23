@@ -1520,7 +1520,7 @@ export function createApp(deps) {
       saveName(byId("my-name").value),
     );
     byId("name-ask-save").addEventListener("click", answerName);
-    byId("name-ask-cancel").addEventListener("click", () => {
+    byId("name-ask-close").addEventListener("click", () => {
       hideNameAsk();
       setNotice("Import cancelled: the other side needs a name first.");
     });
