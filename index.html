@@ -27,7 +27,7 @@
     <main>
       <section id="threads-view" aria-labelledby="threads-heading">
         <div class="row">
-          <h2>Threads</h2>
+          <h2 id="threads-heading">Your threads</h2>
           <span class="row-actions">
             <button id="new-thread" type="button">New thread</button>
             <button id="import-button" type="button">Import a file</button>
@@ -39,6 +39,11 @@
           accept=".json,application/json"
           hidden
         />
+        <ul id="thread-list" class="threads"></ul>
+        <p id="threads-empty" class="mut" hidden>
+          No threads yet. Press "New thread" to start one.
+        </p>
+
         <section id="examples-wrap" aria-labelledby="examples-heading">
           <h2 id="examples-heading">Examples</h2>
           <p class="mut">
@@ -52,11 +57,7 @@
           <a href="#/e/move-the-call">moving a call</a> ·
           <a href="#/e/small-thanks">a small thanks</a>
         </p>
-        <h2 id="threads-heading">Your threads</h2>
-        <ul id="thread-list" class="threads"></ul>
-        <p id="threads-empty" class="mut" hidden>
-          No threads yet. Press "New thread" to start one.
-        </p>
+
         <details id="archived-wrap" hidden>
           <summary>Archived</summary>
           <ul id="archived-list" class="threads"></ul>
