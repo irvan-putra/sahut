@@ -516,8 +516,7 @@ export function createApp(deps) {
         (turn) => turn.speaker ?? model.sideLabel(sides, turn.author),
       ),
     ).size;
-    byId("thread-meta").textContent =
-      `Example · ${example.turns.length} replies from ${people} people · generated, not a recording of anyone`;
+    byId("thread-meta").textContent = `Example · ${people} people · generated`;
     setPlaySymbol(state.playing);
     renderTurns();
   }

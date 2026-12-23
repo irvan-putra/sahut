@@ -137,11 +137,6 @@ video {
   border-radius: 10px;
 }
 
-.lede {
-  color: var(--mut);
-  font-size: 0.85rem;
-}
-
 .mut {
   color: var(--mut);
   font-size: 0.85rem;
