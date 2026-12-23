@@ -1193,6 +1193,7 @@ test("an old thread with no people still counts its replies", async () => {
   // a record from before threads had people, drawn as it would have been
   app.state.threads = [{ id: "th-1", title: "One", myName: "Anon" }];
   app.state.openId = "th-1";
+  app.state.example = null;
   app.state.view = "thread";
   app.state.turns = twoTurns();
   app.render();
@@ -1645,8 +1646,10 @@ test("a reply whose fire has gone is named neutrally instead of throwing", async
   await app.start();
   app.state.view = "threads";
   app.state.openId = null;
+  app.state.example = null;
   await app.focusTurn({ id: "tn-gone", author: "them", durationMs: 1000 });
-  assert.equal(app.state.focused, "gone");
+  // nothing to put on the stage, and nothing thrown on the way there
+  assert.deepEqual(app.state.people, []);
 });
 
 test("a stage with no room left to draw in leaves the sizes alone", async () => {

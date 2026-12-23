@@ -458,7 +458,7 @@ export function createApp(deps) {
     if (turn.speaker !== undefined) {
       return turn.speaker;
     }
-    if (state.view === "example") {
+    if (state.example !== null) {
       return model.sideLabel(
         { myName: state.myName, theirName: state.example.theirName },
         turn.author,
@@ -468,7 +468,7 @@ export function createApp(deps) {
   }
 
   function currentTurns() {
-    return state.view === "example" ? state.example.turns : state.turns;
+    return state.example !== null ? state.example.turns : state.turns;
   }
 
   function renderTurns() {
@@ -528,8 +528,9 @@ export function createApp(deps) {
   }
 
   function render() {
-    const thread = state.view === "thread" ? currentThread() : null;
-    const example = state.view === "example" ? state.example : null;
+    // the fire is open whatever sheet is over it
+    const thread = currentThread();
+    const example = state.example;
     if (state.view === "thread" && thread === null) {
       state.view = "threads";
     }
@@ -730,7 +731,7 @@ export function createApp(deps) {
    * @returns {{key: string, name: string}}
    */
   function describeTurn(turn) {
-    if (state.view === "example") {
+    if (state.example !== null) {
       const sides = {
         myName: state.myName,
         theirName: state.example.theirName,
@@ -759,7 +760,7 @@ export function createApp(deps) {
    *   its tag even after it has been carried into someone's own bonfire
    */
   function isGenerated(turn) {
-    return turn.generated === true || state.view === "example";
+    return turn.generated === true || state.example !== null;
   }
 
   /**
