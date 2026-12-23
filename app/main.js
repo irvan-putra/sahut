@@ -460,6 +460,7 @@ export function createApp(deps) {
       state.startedAt = now();
       state.view = "record";
       byId("preview").srcObject = stream;
+      await byId("preview").play();
       byId("record-clock").textContent = "0:00";
       state.clock = timers.setInterval(() => {
         byId("record-clock").textContent = model.clock(now() - state.startedAt);
