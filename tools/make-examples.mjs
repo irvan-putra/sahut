@@ -25,6 +25,48 @@ const PIPER = process.env.PIPER ?? "piper";
 const PIPER_DIR = process.env.PIPER_DIR ?? join(ROOT, "voices");
 mkdirSync(OUT, { recursive: true });
 
+// One face per person, drawn, not a photograph: ordinary people, each with
+// their own colour and one thing of their own (a hat, a scarf, glasses). The
+// clip says "generated" on it, so nobody mistakes a drawn face for a recording.
+const LOOKS = {
+  baja: {
+    bg: "#161a15",
+    skin: "#c98a5f",
+    hair: "#241c15",
+    shirt: "#46604f",
+    hat: null,
+    scarf: null,
+    glasses: true,
+  },
+  kait: {
+    bg: "#1a1614",
+    skin: "#e3b48d",
+    hair: "#6d3f1c",
+    shirt: "#6b4a6a",
+    hat: "#2f6f6a",
+    scarf: null,
+    glasses: false,
+  },
+  oceh: {
+    bg: "#14161a",
+    skin: "#8d5b3c",
+    hair: "#151110",
+    shirt: "#3d5878",
+    hat: null,
+    scarf: "#bd5b3a",
+    glasses: false,
+  },
+  you: {
+    bg: "#151a18",
+    skin: "#d7a273",
+    hair: "#453120",
+    shirt: "#3f6d5c",
+    hat: null,
+    scarf: null,
+    glasses: false,
+  },
+};
+
 // One voice per character, and one for your own side of every example.
 const VOICES = {
   baja: "en_US-joe-medium.onnx",
@@ -195,39 +237,103 @@ for (const clip of CLIPS) {
       canvas.width = 320;
       canvas.height = 240;
       const ctx = canvas.getContext("2d");
-      const accent = spec.side === "me" ? "#5fd0a5" : "#d8d8cc";
       const started = performance.now();
 
       const draw = () => {
         const t = (performance.now() - started) / 1000;
+        const look = spec.look;
+        const cx = 160;
+        const cy = 100 + Math.sin(t * 2.2) * 2;
         ctx.fillStyle = "#10100e";
         ctx.fillRect(0, 0, 320, 240);
-        ctx.fillStyle = "#1b1b18";
+        ctx.fillStyle = look.bg;
         ctx.fillRect(12, 12, 296, 216);
 
-        ctx.fillStyle = "#7d7d74";
+        ctx.fillStyle = "#8d8d83";
         ctx.font = "600 11px system-ui, sans-serif";
-        ctx.fillText(`example · ${spec.who} · generated`, 24, 36);
+        ctx.fillText(`example · ${spec.who} · generated`, 24, 34);
 
-        const nod = Math.sin(t * 2.2) * 2;
-        ctx.fillStyle = accent;
+        // shoulders, then neck, then the head: a person, not a blob
+        ctx.fillStyle = look.shirt;
         ctx.beginPath();
-        ctx.arc(160, 100 + nod, 24, 0, Math.PI * 2);
+        ctx.ellipse(cx, 190, 70, 46, 0, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = look.skin;
+        ctx.fillRect(cx - 10, cy + 24, 20, 30);
+
+        if (look.scarf !== null) {
+          ctx.fillStyle = look.scarf;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + 46, 34, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // ears, head
+        ctx.fillStyle = look.skin;
+        ctx.beginPath();
+        ctx.ellipse(cx - 31, cy + 2, 6, 9, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 31, cy + 2, 6, 9, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
-        ctx.ellipse(160, 178 + nod, 54, 36, 0, Math.PI, 0);
+        ctx.ellipse(cx, cy, 31, 35, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        for (let i = 0; i < 9; i += 1) {
-          const height = 6 + Math.abs(Math.sin(t * 6 + i * 0.7)) * 22;
-          ctx.fillStyle = accent;
-          ctx.fillRect(112 + i * 12, 228 - height, 6, height);
+        // hair, or a hat over it
+        ctx.fillStyle = look.hair;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 14, 32, 25, 0, Math.PI, 0);
+        ctx.fill();
+        if (look.hat !== null) {
+          ctx.fillStyle = look.hat;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy - 20, 34, 22, 0, Math.PI, 0);
+          ctx.fill();
+          ctx.fillRect(cx - 35, cy - 21, 70, 8);
+        }
+
+        // eyes, brows, nose, and a mouth that moves while the line is spoken
+        ctx.fillStyle = "#2a2320";
+        ctx.beginPath();
+        ctx.ellipse(cx - 11, cy - 2, 3.4, 3.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 11, cy - 2, 3.4, 3.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = look.hair;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(cx - 17, cy - 10);
+        ctx.lineTo(cx - 6, cy - 11);
+        ctx.moveTo(cx + 6, cy - 11);
+        ctx.lineTo(cx + 17, cy - 10);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(0,0,0,0.28)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + 2);
+        ctx.lineTo(cx - 3, cy + 9);
+        ctx.lineTo(cx + 2, cy + 9);
+        ctx.stroke();
+
+        const speaking = 2 + Math.abs(Math.sin(t * 7)) * 5;
+        ctx.fillStyle = "#5d2b28";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 21, 10, speaking, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (look.glasses) {
+          ctx.strokeStyle = "#1e1b18";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx - 11, cy - 2, 9, 0, Math.PI * 2);
+          ctx.arc(cx + 11, cy - 2, 9, 0, Math.PI * 2);
+          ctx.moveTo(cx - 2, cy - 2);
+          ctx.lineTo(cx + 2, cy - 2);
+          ctx.stroke();
         }
 
         ctx.fillStyle = "#f2f2ec";
         ctx.font = "600 15px system-ui, sans-serif";
         let line = "";
-        let y = 190;
+        let y = 196;
         for (const word of spec.caption.split(" ")) {
           const next = line === "" ? word : `${line} ${word}`;
           if (ctx.measureText(next).width > 260) {
@@ -269,6 +375,7 @@ for (const clip of CLIPS) {
     {
       side: clip.side,
       who: clip.who,
+      look: LOOKS[clip.voice],
       caption: clip.caption,
       seconds: seconds + 0.2,
     },
