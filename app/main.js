@@ -96,6 +96,7 @@ export function createApp(deps) {
     example: null,
     view: "threads",
     notice: "",
+    noticeAction: "",
     myName: "",
     deviceName: "",
     pendingImport: null,
@@ -104,11 +105,15 @@ export function createApp(deps) {
     playing: false,
     playingKey: "",
     routeKey: "",
+    hash: "",
+    lastFire: "",
     focused: "",
+    focusTurn: "",
     people: [],
     ratios: new Map(),
     tiles: new Map(),
     recordBack: "thread",
+    autoplayed: false,
   };
 
   /**
@@ -137,10 +142,12 @@ export function createApp(deps) {
   /**
    * @param {string} text
    */
-  function setNotice(text) {
+  function setNotice(text, action = "") {
     state.notice = text;
+    state.noticeAction = action;
     byId("notice").hidden = text === "";
     byId("notice-text").textContent = text;
+    byId("notice-action").hidden = action === "";
   }
 
   function currentThread() {
@@ -291,6 +298,12 @@ export function createApp(deps) {
     const example = /^#\/e\/(.+)$/.exec(hash);
     const thread = /^#\/t\/(.+)$/.exec(hash);
     const before = routeKey();
+    if (hash === LIST_HASH && state.hash !== "" && state.hash !== LIST_HASH) {
+      // the list remembers the fire it was opened from, so there is always a
+      // way back to it
+      state.lastFire = state.hash;
+    }
+    state.hash = hash;
     if (thread !== null) {
       state.openId = decodeURIComponent(thread[1]);
       state.example = null;
@@ -346,6 +359,16 @@ export function createApp(deps) {
 
   function goToThread(threadId) {
     win.location.hash = threadId === null ? "#/" : `#/t/${threadId}`;
+    route();
+    return refresh();
+  }
+
+  /**
+   * Back to the fire the list was opened from, or to the home page when the
+   * list was the first thing opened.
+   */
+  function goBack() {
+    win.location.hash = state.lastFire;
     route();
     return refresh();
   }
@@ -506,15 +529,16 @@ export function createApp(deps) {
       state.view = "threads";
     }
     const inThread = state.view === "thread" || state.view === "example";
+    if (state.view !== "thread" && state.view !== "example") {
+      byId("replies-sheet").hidden = true;
+    }
     byId("threads-view").hidden = state.view !== "threads";
     byId("thread-view").hidden = !inThread;
-    // An example has nothing of yours to export, but it can be joined: the
-    // record button forks it instead of being hidden. Export keeps its place in
-    // the row and is only switched off, so the row never moves.
-    byId("export").disabled = state.view === "example";
+
     byId("record-view").hidden = state.view !== "record";
     byId("notice").hidden = state.notice === "";
     byId("notice-text").textContent = state.notice;
+    byId("notice-action").hidden = state.noticeAction === "";
     // The list is built whether or not it is on screen: it costs nothing and
     // the count of replies on each row is ready when the corner is pressed.
     renderThreads();
@@ -557,6 +581,17 @@ export function createApp(deps) {
    * @param {string} threadId
    */
   async function exportThread(threadId) {
+    // the export control on an example is about the fire on screen; a row in
+    // the list is about that row, wherever the page happens to be
+    if (state.view === "example" && threadId === state.openId) {
+      // nothing of yours is in an example yet, and a greyed button says
+      // "disabled" when what it means is "record first"
+      setNotice(
+        "This example becomes your own fire when you record into it.",
+        "record",
+      );
+      return;
+    }
     const thread =
       state.threads.find((item) => item.id === threadId) ?? currentThread();
     if (thread === null) {
@@ -680,6 +715,10 @@ export function createApp(deps) {
       return { key: `s:${name}`, name };
     }
     const thread = currentThread();
+    if (thread === null) {
+      // nothing is open any more: the page moved on while a reply was playing
+      return { key: "gone", name: model.ANON };
+    }
     if (turn.author === model.ME) {
       return { key: "me", name: model.sideLabel(thread, model.ME) };
     }
@@ -814,7 +853,16 @@ export function createApp(deps) {
       layoutNow();
       return;
     }
-    setSource(byId("stage"), focus.turn);
+    const ordered = model.orderTurns(turns);
+    if (state.focusTurn === "" && ordered.length > 0) {
+      // nothing picked yet: the fire starts where it started, and that reply
+      // is the one on the frame
+      state.focusTurn = ordered[0].id;
+      state.focused = describeTurn(ordered[0]).key;
+    }
+    const frameTurn =
+      ordered.find((turn) => turn.id === state.focusTurn) ?? focus.turn;
+    setSource(byId("stage"), frameTurn);
     for (const person of people) {
       if (person.key !== state.focused) {
         strip.append(tileFor(person));
@@ -846,7 +894,12 @@ export function createApp(deps) {
       stage.addEventListener("error", done);
       const started = stage.play();
       if (started !== undefined && typeof started.catch === "function") {
-        started.catch(done);
+        started.catch(() => {
+          // the browser refused to start the clip: nothing is playing any more,
+          // and the frame stays where it is with the play symbol ready
+          state.playing = false;
+          done();
+        });
       }
     });
   }
@@ -907,11 +960,16 @@ export function createApp(deps) {
       render();
       return;
     }
-    const turns = model.orderTurns(currentTurns());
-    if (turns.length === 0) {
+    const all = model.orderTurns(currentTurns());
+    if (all.length === 0) {
       setNotice("This bonfire has no replies in it yet. Record one first.");
       return;
     }
+    // play starts at the reply in focus and carries on through the rest of the
+    // fire in order, so the fire is what plays, not one video
+    const from = all.findIndex((turn) => turn.id === state.focusTurn);
+    const start = from < 0 ? 0 : from;
+    const turns = all.slice(start);
     state.playing = true;
     state.playingKey = routeKey();
     setPlaySymbol(true);
@@ -921,9 +979,12 @@ export function createApp(deps) {
       onTurn: (index) => {
         // the person speaking comes into focus, and everyone else is in the
         // strip under them
-        state.focused = describeTurn(turns[index]).key;
-        renderStage(turns);
-        byId("playing").textContent = `Playing ${index + 1} of ${turns.length}`;
+        const turn = turns[index];
+        state.focused = describeTurn(turn).key;
+        state.focusTurn = turn.id;
+        renderStage(all);
+        byId("playing").textContent =
+          `Playing ${start + index + 1} of ${all.length}`;
       },
       stopped: () => !state.playing,
     });
@@ -932,6 +993,13 @@ export function createApp(deps) {
     stopPlaying();
     if (played === turns.length) {
       setNotice("");
+    }
+    // the fire is over: the frame goes back to its first reply, so the play
+    // symbol starts the fire again rather than replaying the last reply
+    if (state.focusTurn !== all[0].id && state.playingKey === routeKey()) {
+      state.focused = describeTurn(all[0]).key;
+      state.focusTurn = all[0].id;
+      renderStage(all);
     }
   }
 
@@ -1126,6 +1194,7 @@ export function createApp(deps) {
     }
     const turn = currentTurns().find((item) => item.id === target.dataset.turn);
     if (turn !== undefined) {
+      byId("replies-sheet").hidden = true;
       focusTurn(turn);
     }
   }
@@ -1134,10 +1203,15 @@ export function createApp(deps) {
    * Bring one person into focus and play their reply.
    * @param {any} turn
    */
-  function focusTurn(turn) {
+  async function focusTurn(turn) {
+    if (state.playing) {
+      stopPlaying();
+    }
     state.focused = describeTurn(turn).key;
+    state.focusTurn = turn.id;
     renderStage(model.orderTurns(currentTurns()));
-    return playTurn(turn);
+    // tapping a face starts the fire from that reply, not from the top
+    await togglePlay();
   }
 
   function onStripClick(event) {
@@ -1166,6 +1240,7 @@ export function createApp(deps) {
   function bind() {
     byId("new-thread").addEventListener("click", newThread);
     byId("own-threads").addEventListener("click", goToList);
+    byId("list-back").addEventListener("click", goBack);
     byId("import-button").addEventListener("click", () =>
       byId("import-file").click(),
     );
@@ -1177,7 +1252,20 @@ export function createApp(deps) {
     byId("cancel").addEventListener("click", cancelRecording);
     byId("play").addEventListener("click", togglePlay);
     byId("export").addEventListener("click", () => exportThread(state.openId));
+    byId("upload").addEventListener("click", () => byId("import-file").click());
+    byId("notice-action").addEventListener("click", () => {
+      setNotice("");
+      startRecording();
+    });
     byId("turns").addEventListener("click", onTurnsClick);
+    byId("replies").addEventListener("click", () => {
+      byId("replies-sheet").hidden = false;
+      byId("replies-close").focus();
+    });
+    byId("replies-close").addEventListener("click", () => {
+      byId("replies-sheet").hidden = true;
+      byId("replies").focus();
+    });
     byId("strip").addEventListener("click", onStripClick);
     byId("stage").addEventListener("loadedmetadata", () =>
       rememberRatio(byId("stage"), state.focused),
@@ -1197,6 +1285,21 @@ export function createApp(deps) {
     });
   }
 
+  /**
+   * The home page opens on an example, so try to start it. Chrome only allows
+   * sound without a tap once the visitor has engaged with the domain, so this
+   * is an attempt: if the promise is refused, the first reply stays on the
+   * frame, paused, with the play symbol ready, and nothing else changes.
+   * @returns {Promise<void>}
+   */
+  async function autoplay() {
+    if (state.autoplayed || state.view !== "example") {
+      return;
+    }
+    state.autoplayed = true;
+    await togglePlay();
+  }
+
   async function start() {
     state.myName = names.get();
     state.deviceName = state.myName;
@@ -1209,6 +1312,7 @@ export function createApp(deps) {
     bindHints();
     route();
     await refresh();
+    autoplay();
   }
 
   return {
@@ -1225,6 +1329,8 @@ export function createApp(deps) {
     exportThread,
     goToExample,
     goToList,
+    goBack,
+    focusTurn,
     forkExample,
     startRecording,
     stopRecording,

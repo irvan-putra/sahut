@@ -132,10 +132,6 @@ button:hover {
   border-color: var(--acc);
 }
 
-button:disabled {
-  opacity: 0.4;
-}
-
 video {
   background: #000;
   border-radius: 10px;
@@ -149,6 +145,13 @@ video {
 .mut {
   color: var(--mut);
   font-size: 0.85rem;
+}
+
+.notice button {
+  margin-left: 8px;
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
 }
 
 .notice {
@@ -262,6 +265,22 @@ video {
 
 .turns {
   flex: 0 0 auto;
+}
+
+/* The replies are a sheet over the page: opening them never moves the stage or
+   the strip. */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  margin: 0 auto;
+  max-width: 720px;
+  padding: 12px 14px 20px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
 }
 
 /* A face in the strip: the person's latest reply, cropped to the tile. */
