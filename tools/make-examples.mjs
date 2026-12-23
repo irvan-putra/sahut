@@ -30,15 +30,17 @@ mkdirSync(OUT, { recursive: true });
 // clip says "generated" on it, so nobody mistakes a drawn face for a recording.
 const LOOKS = {
   baja: {
+    costume: "knight",
     bg: "#161a15",
     skin: "#c98a5f",
     hair: "#241c15",
     shirt: "#46604f",
     hat: null,
     scarf: null,
-    glasses: true,
+    glasses: false,
   },
   kait: {
+    costume: "space",
     bg: "#1a1614",
     skin: "#e3b48d",
     hair: "#6d3f1c",
@@ -48,6 +50,7 @@ const LOOKS = {
     glasses: false,
   },
   oceh: {
+    costume: "diver",
     bg: "#14161a",
     skin: "#8d5b3c",
     hair: "#151110",
@@ -57,6 +60,7 @@ const LOOKS = {
     glasses: false,
   },
   you: {
+    costume: "wizard",
     bg: "#151a18",
     skin: "#d7a273",
     hair: "#453120",
@@ -283,13 +287,6 @@ for (const clip of CLIPS) {
         ctx.beginPath();
         ctx.ellipse(cx, cy - 14, 32, 25, 0, Math.PI, 0);
         ctx.fill();
-        if (look.hat !== null) {
-          ctx.fillStyle = look.hat;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy - 20, 34, 22, 0, Math.PI, 0);
-          ctx.fill();
-          ctx.fillRect(cx - 35, cy - 21, 70, 8);
-        }
 
         // eyes, brows, nose, and a mouth that moves while the line is spoken
         ctx.fillStyle = "#2a2320";
@@ -318,6 +315,90 @@ for (const clip of CLIPS) {
         ctx.beginPath();
         ctx.ellipse(cx, cy + 21, 10, speaking, 0, 0, Math.PI * 2);
         ctx.fill();
+
+        // a costume, so nobody mistakes a drawn face for a real person in a
+        // photograph: a helm, a space helmet, a wizard hat, a diving mask
+        if (look.costume === "knight") {
+          ctx.fillStyle = "#9aa3ab";
+          ctx.beginPath();
+          ctx.ellipse(cx, cy - 6, 37, 39, 0, Math.PI, 0);
+          ctx.fill();
+          ctx.fillRect(cx - 37, cy - 8, 74, 12);
+          ctx.fillStyle = "#22262b";
+          ctx.fillRect(cx - 26, cy - 10, 52, 13);
+          ctx.fillStyle = "#c8d0d6";
+          ctx.fillRect(cx - 4, cy - 9, 8, 11);
+          ctx.fillStyle = "#a8332c";
+          ctx.beginPath();
+          ctx.ellipse(cx, cy - 44, 7, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (look.costume === "space") {
+          ctx.fillStyle = "rgba(170,215,255,0.16)";
+          ctx.beginPath();
+          ctx.arc(cx, cy - 2, 45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(225,240,255,0.7)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(cx, cy - 2, 45, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(255,255,255,0.55)";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(cx - 12, cy - 16, 26, Math.PI * 1.05, Math.PI * 1.45);
+          ctx.stroke();
+          ctx.fillStyle = "#c9d2da";
+          ctx.fillRect(cx - 42, cy + 38, 84, 12);
+        }
+        if (look.costume === "wizard") {
+          ctx.fillStyle = "#3b2a63";
+          ctx.beginPath();
+          ctx.moveTo(cx - 34, cy - 16);
+          ctx.lineTo(cx + 2, cy - 62);
+          ctx.lineTo(cx + 34, cy - 16);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(cx, cy - 16, 42, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#f2e6a0";
+          for (const [dx, dy] of [
+            [-10, -34],
+            [8, -46],
+            [16, -26],
+            [-2, -22],
+          ]) {
+            ctx.beginPath();
+            ctx.arc(cx + dx, cy + dy, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        if (look.costume === "diver") {
+          // a diving mask: a big lens over the eyes, a strap round the head,
+          // and a snorkel up the side
+          ctx.fillStyle = "rgba(130,205,225,0.42)";
+          ctx.beginPath();
+          ctx.roundRect(cx - 36, cy - 24, 72, 42, 10);
+          ctx.fill();
+          ctx.strokeStyle = "#1f2a2e";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.roundRect(cx - 36, cy - 24, 72, 42, 10);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - 36, cy - 4);
+          ctx.lineTo(cx - 46, cy - 4);
+          ctx.moveTo(cx + 36, cy - 4);
+          ctx.lineTo(cx + 46, cy - 4);
+          ctx.stroke();
+          ctx.strokeStyle = "#e8e3d6";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(cx + 44, cy + 2);
+          ctx.lineTo(cx + 44, cy - 34);
+          ctx.stroke();
+        }
 
         if (look.glasses) {
           ctx.strokeStyle = "#1e1b18";

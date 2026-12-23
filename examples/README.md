@@ -7,11 +7,12 @@ nothing was recorded from anyone, and no cloud service is involved.
 
 **Baja, Kait and Oceh are original characters, made up for these examples. They
 are not affiliated with anyone, and no existing property, logo, costume or
-artwork is used.** Each person is drawn on the canvas: a face with their own
-skin, hair and shirt colour and one thing of their own (Baja wears glasses, Kait
-a cap, Oceh a scarf), so a tile reads as a person rather than a grey blob. They
-are ordinary people, drawn, not photographs and not characters with a story. The
-clip says "generated" on it, and the app tags their tiles as well.
+artwork is used.** Each person is drawn on the canvas in a costume, because a costume is the
+fastest way to see that nobody in the fire is a real person: Baja wears a
+knight's helm, Kait a space helmet, Oceh a diving mask, and your own side a
+wizard's hat. They are ordinary people otherwise, drawn, not photographs, and
+nobody has a story or a power. The clip says "generated" on it, and the app tags
+their tiles as well.
 
 ## The five examples
 
@@ -54,7 +55,7 @@ CC BY voice is this table and the model card it links to.
 ## Size
 
 - 320x240 VP9 video at 70 kbit/s, 12 frames a second, Opus audio at 24 kbit/s.
-- The sixteen clips together: **306,817 bytes** (about 300 KB). The six of the
+- The sixteen clips together: **304,495 bytes** (about 300 KB). The six of the
   first three examples are 100,140 bytes of that; the ten new ones, which carry
   the two group threads, are the rest.
 
