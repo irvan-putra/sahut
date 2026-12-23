@@ -841,7 +841,9 @@ export function createApp(deps) {
       byId("playing").getBoundingClientRect().height -
       byId("thread-view").querySelector(".controls").getBoundingClientRect()
         .height -
-      24;
+      // the column's four 6px gaps, plus 12px of air above and below the block
+      // so a short window does not press it against the header and the bottom
+      48;
     if (room <= 0) {
       return;
     }
