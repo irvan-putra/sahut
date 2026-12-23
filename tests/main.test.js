@@ -627,6 +627,61 @@ test("stopping playback part way through stops it", async () => {
   assert.equal(doc.getElementById("playing").textContent, "");
 });
 
+test("a sheet over the fire stops the clip behind it", async () => {
+  const { app, doc, window } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  await app.goToThread("th-1");
+  const stage = doc.getElementById("stage");
+  stage.play = () => Promise.resolve();
+  let paused = 0;
+  stage.pause = () => {
+    paused += 1;
+  };
+  click(doc, "play");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(app.state.playing, true);
+  // the replies are a sheet over the fire: nothing can be watched through it,
+  // and a clip running under the blur would redraw the phone every frame
+  click(doc, "replies");
+  assert.equal(doc.getElementById("replies-sheet").hidden, false);
+  assert.equal(app.state.playing, false);
+  assert.equal(paused, 1);
+  assert.equal(doc.getElementById("playing").textContent, "");
+  stage.dispatchEvent(new window.Event("ended"));
+  await new Promise((resolve) => setImmediate(resolve));
+});
+
+test("the name prompt stops the clip behind it too", async () => {
+  const { app, doc } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  await app.goToThread("th-1");
+  const stage = doc.getElementById("stage");
+  stage.play = () => Promise.resolve();
+  stage.pause = () => undefined;
+  click(doc, "play");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(app.state.playing, true);
+  await app.importText(
+    JSON.stringify({
+      format: "sahut-thread",
+      version: 2,
+      exportedAt: new Date(T0).toISOString(),
+      thread: {
+        id: "th-in",
+        title: "From someone",
+        createdAt: T0,
+        updatedAt: T0,
+      },
+      turns: [importedTurn],
+    }),
+    "from-someone.json",
+  );
+  assert.equal(doc.getElementById("name-ask").hidden, false);
+  assert.equal(app.state.playing, false);
+  stage.dispatchEvent(new doc.defaultView.Event("ended"));
+  await new Promise((resolve) => setImmediate(resolve));
+});
+
 test("playing a thread with no replies says to record one", async () => {
   const { app, doc } = setup({ store: await seededStore() });
   await app.start();

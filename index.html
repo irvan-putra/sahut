@@ -27,20 +27,34 @@
       </div>
     </header>
 
-    <div id="name-ask" class="notice" hidden>
-      <p>Whose replies are these? The file came without a name for its side.</p>
-      <label for="name-ask-input">Their name</label>
-      <input
-        id="name-ask-input"
-        type="text"
-        maxlength="40"
-        autocomplete="off"
-      />
-      <div class="controls">
-        <button id="name-ask-save" type="button">Import with this name</button>
-        <button id="name-ask-cancel" type="button">Cancel</button>
+    <section
+      id="name-ask"
+      class="sheet"
+      hidden
+      aria-labelledby="name-ask-heading"
+    >
+      <div class="sheet-panel">
+        <div class="row">
+          <h2 id="name-ask-heading">Whose replies are these?</h2>
+        </div>
+        <p class="mut">The file came without a name for its side.</p>
+        <div class="names">
+          <label for="name-ask-input">Their name</label>
+          <input
+            id="name-ask-input"
+            type="text"
+            maxlength="40"
+            autocomplete="off"
+          />
+        </div>
+        <div class="row-actions">
+          <button id="name-ask-save" type="button">
+            Import with this name
+          </button>
+          <button id="name-ask-cancel" type="button">Cancel</button>
+        </div>
       </div>
-    </div>
+    </section>
 
     <p id="notice" class="notice" role="status" hidden>
       <span id="notice-text"></span>

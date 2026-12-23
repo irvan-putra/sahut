@@ -31,6 +31,10 @@ const CLEAR_WORDS = [
   "log",
   "smoke",
 ];
+
+// Every sheet in the page: each one covers the fire, and each one is blurred
+// the same way, so a new sheet only has to be added here.
+const SHEETS = ["threads-view", "replies-sheet", "clear-sheet", "name-ask"];
 import {
   detectSupport,
   missingNotice,
@@ -176,6 +180,7 @@ export function createApp(deps) {
 
   function showNameAsk() {
     byId("name-ask").hidden = false;
+    stopBehindSheet();
     byId("name-ask-input").value = "";
     byId("name-ask-input").focus();
   }
@@ -583,6 +588,7 @@ export function createApp(deps) {
     if (thread !== null || example !== null) {
       renderStage(currentTurns());
     }
+    stopBehindSheet();
   }
 
   /**
@@ -695,6 +701,7 @@ export function createApp(deps) {
     byId("clear-name").value = "";
     byId("clear-go").disabled = true;
     byId("clear-sheet").hidden = false;
+    stopBehindSheet();
     byId("clear-name").focus();
   }
 
@@ -1164,6 +1171,26 @@ export function createApp(deps) {
     setPlaySymbol(false);
   }
 
+  /**
+   * Whether a sheet is over the fire.
+   * @returns {boolean}
+   */
+  function sheetOpen() {
+    return SHEETS.some((id) => byId(id).hidden === false);
+  }
+
+  /**
+   * Nothing can be watched through a blurred scrim, and a clip left running
+   * under one is the only thing that would keep a phone redrawing the blur
+   * every frame. Any sheet opening over the fire stops the clip.
+   * @returns {void}
+   */
+  function stopBehindSheet() {
+    if (state.playing && sheetOpen()) {
+      stopPlaying();
+    }
+  }
+
   async function togglePlay() {
     if (state.playing) {
       stopPlaying();
@@ -1470,6 +1497,7 @@ export function createApp(deps) {
     byId("own-threads").addEventListener("click", goToList);
     byId("replies").addEventListener("click", () => {
       byId("replies-sheet").hidden = false;
+      stopBehindSheet();
       byId("replies-close").focus();
     });
     byId("replies-close").addEventListener("click", () => {

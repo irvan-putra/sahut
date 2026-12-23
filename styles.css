@@ -173,7 +173,11 @@ video {
   visibility: hidden;
 }
 
+/* the notice slot keeps its height whatever the notice says, so nothing below
+   it moves; the words sit in the middle of the slot instead of at its top */
 #notice {
+  display: flex;
+  align-items: center;
   min-height: 66px;
 }
 
@@ -337,8 +341,11 @@ video {
   object-fit: cover;
 }
 
-/* A sheet opens over the fire, which stays where it was behind a dim scrim:
-   opening one never moves the stage or the strip. */
+/* A sheet opens over the fire, which stays where it was behind a blurred
+   scrim: opening one never moves the stage or the strip. Every sheet in the
+   page shares this one rule, so they all look the same. The blur is on the
+   scrim itself, so the panel inside it, and any sheet opened on top, stays
+   sharp; without backdrop-filter the dim alone is what covers the page. */
 .sheet {
   position: fixed;
   inset: 0;
@@ -347,6 +354,8 @@ video {
   align-items: flex-end;
   justify-content: center;
   background: rgb(0 0 0 / 45%);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 
 .sheet-panel {
