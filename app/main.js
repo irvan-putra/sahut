@@ -34,7 +34,13 @@ const CLEAR_WORDS = [
 
 // Every sheet in the page: each one covers the fire, and each one is blurred
 // the same way, so a new sheet only has to be added here.
-const SHEETS = ["threads-view", "replies-sheet", "clear-sheet", "name-ask"];
+const SHEETS = [
+  "threads-view",
+  "replies-sheet",
+  "clear-sheet",
+  "name-ask",
+  "record-view",
+];
 import {
   detectSupport,
   missingNotice,
@@ -567,10 +573,9 @@ export function createApp(deps) {
       byId("replies-sheet").hidden = true;
     }
     byId("threads-view").hidden = state.view !== "threads";
-    // a fire stays rendered while a sheet is open over it, but recording is the
-    // whole view: the camera replaces the fire rather than sitting under it
-    byId("thread-view").hidden =
-      state.view === "record" || (thread === null && example === null);
+    // the fire stays rendered behind every sheet, the camera included: closing
+    // a sheet leaves the same fire where it was
+    byId("thread-view").hidden = thread === null && example === null;
 
     byId("record-view").hidden = state.view !== "record";
     byId("notice").hidden = state.notice === "";
@@ -1485,7 +1490,7 @@ export function createApp(deps) {
     byId("examples-links").addEventListener("click", onThreadListClick);
     byId("record").addEventListener("click", startRecording);
     byId("stop").addEventListener("click", stopRecording);
-    byId("cancel").addEventListener("click", cancelRecording);
+    byId("record-close").addEventListener("click", cancelRecording);
     byId("play").addEventListener("click", togglePlay);
     byId("export").addEventListener("click", () => exportThread(state.openId));
     byId("upload").addEventListener("click", () => byId("import-file").click());

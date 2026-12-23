@@ -258,9 +258,24 @@
         </div>
       </section>
 
-      <section id="record-view" hidden aria-labelledby="record-heading">
-        <div class="body">
-          <h2 id="record-heading">Record a reply</h2>
+      <section
+        id="record-view"
+        class="sheet"
+        hidden
+        aria-labelledby="record-heading"
+      >
+        <div class="sheet-panel record-panel">
+          <div class="row">
+            <h2 id="record-heading">Record a reply</h2>
+            <button
+              id="record-close"
+              type="button"
+              aria-label="Close the record sheet"
+              data-hint="Close"
+            >
+              ✕
+            </button>
+          </div>
           <div class="preview-wrap">
             <video id="preview" playsinline muted disableremoteplayback></video>
           </div>
@@ -273,14 +288,6 @@
               data-hint="Stop and keep"
             >
               ■
-            </button>
-            <button
-              id="cancel"
-              type="button"
-              aria-label="Cancel this reply"
-              data-hint="Cancel"
-            >
-              ✕
             </button>
           </div>
         </div>

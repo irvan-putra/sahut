@@ -566,7 +566,7 @@ test("cancelling a recording throws it away and closes the camera", async () => 
   await app.newThread();
   click(doc, "record");
   await new Promise((resolve) => setImmediate(resolve));
-  click(doc, "cancel");
+  click(doc, "record-close");
   assert.equal(recorder.calls.cancel, 1);
   assert.equal(doc.getElementById("thread-view").hidden, false);
 });
