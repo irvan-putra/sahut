@@ -1,0 +1,734 @@
+// The page as a whole, run in a real DOM (jsdom) with a fake database, a fake
+// camera and a fake download. Every view, every button and every failure the
+// page is expected to survive is driven from here.
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { JSDOM } from "jsdom";
+
+import { createApp } from "../app/main.js";
+
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const T0 = Date.UTC(2026, 11, 23, 2, 0, 0);
+
+function threadFixture(overrides = {}) {
+  return {
+    id: "th-1",
+    title: "One",
+    createdAt: T0,
+    updatedAt: 1,
+    archived: false,
+    ...overrides,
+  };
+}
+
+function turnFixture(overrides = {}) {
+  return {
+    id: "tn-1",
+    threadId: "th-1",
+    author: "me",
+    mimeType: "video/webm",
+    durationMs: 1000,
+    createdAt: T0,
+    blob: new Blob(["a"]),
+    ...overrides,
+  };
+}
+
+const twoTurns = () => [
+  turnFixture(),
+  turnFixture({
+    id: "tn-2",
+    author: "them",
+    createdAt: T0 + 1,
+    blob: new Blob(["b"]),
+  }),
+];
+
+async function seededStore(turns = []) {
+  const store = fakeStore();
+  await store.putThread(threadFixture());
+  await store.putTurns(turns);
+  return store;
+}
+
+function fakeStore() {
+  const threads = new Map();
+  const turns = new Map();
+  return {
+    threads,
+    turns,
+    async putThread(thread) {
+      threads.set(thread.id, { ...thread });
+    },
+    async allThreads() {
+      return [...threads.values()].map((thread) => ({ ...thread }));
+    },
+    async putTurns(list) {
+      for (const turn of list) {
+        turns.set(turn.id, { ...turn });
+      }
+    },
+    async turnsFor(threadId) {
+      return [...turns.values()]
+        .filter((turn) => turn.threadId === threadId)
+        .map((turn) => ({ ...turn }));
+    },
+    async removeThread(threadId) {
+      threads.delete(threadId);
+      for (const [id, turn] of turns) {
+        if (turn.threadId === threadId) {
+          turns.delete(id);
+        }
+      }
+    },
+    close() {
+      return undefined;
+    },
+  };
+}
+
+function fakeTimers() {
+  const intervals = [];
+  return {
+    intervals,
+    setTimeout: (callback) => {
+      callback();
+    },
+    setInterval: (callback) => {
+      intervals.push(callback);
+      return intervals.length - 1;
+    },
+    clearInterval: (id) => {
+      intervals[id] = null;
+    },
+  };
+}
+
+function fakeRecorder(options = {}) {
+  const calls = { start: [], stop: 0, cancel: 0 };
+  const factory = () => ({
+    async start(constraints) {
+      calls.start.push(constraints);
+      if (options.error !== undefined) {
+        throw options.error;
+      }
+      return { getTracks: () => [] };
+    },
+    async stop() {
+      calls.stop += 1;
+      return {
+        blob: new Blob(["video"]),
+        mimeType: "video/webm",
+        durationMs: 7000,
+        sizeBytes: 5,
+      };
+    },
+    cancel() {
+      calls.cancel += 1;
+    },
+  });
+  factory.calls = calls;
+  return factory;
+}
+
+function setup(options = {}) {
+  const dom = new JSDOM(html, { url: "https://sahut.test/" });
+  const { window } = dom;
+  window.URL.createObjectURL = () => "blob:sahut";
+  window.URL.revokeObjectURL = () => undefined;
+  window.HTMLMediaElement.prototype.play = () => Promise.resolve();
+  window.HTMLMediaElement.prototype.pause = () => undefined;
+  if (options.full !== false) {
+    Object.defineProperty(window.navigator, "mediaDevices", {
+      value: { getUserMedia: async () => ({ getTracks: () => [] }) },
+      configurable: true,
+    });
+    window.MediaRecorder = class {
+      static isTypeSupported() {
+        return true;
+      }
+    };
+    window.indexedDB = {};
+  }
+  const store = options.store ?? fakeStore();
+  const downloads = [];
+  const timers = options.timers ?? fakeTimers();
+  const recorder = options.recorder ?? fakeRecorder(options.recorderOptions);
+  const clock = { at: T0 };
+  const app = createApp({
+    doc: window.document,
+    win: window,
+    store,
+    recorder,
+    download: (name, text) => downloads.push({ name, text }),
+    readText: options.readText ?? (async (file) => file.text()),
+    now: () => clock.at,
+    random: () => 0.5,
+    timers,
+  });
+  return {
+    dom,
+    window,
+    doc: window.document,
+    app,
+    store,
+    downloads,
+    timers,
+    recorder,
+    clock,
+  };
+}
+
+function click(doc, id) {
+  doc.getElementById(id).click();
+}
+
+function archiveText(turns = []) {
+  return JSON.stringify({
+    format: "sahut-thread",
+    version: 1,
+    exportedAt: new Date(T0).toISOString(),
+    thread: { id: "th-in", title: "From Ana", createdAt: T0, updatedAt: T0 },
+    turns,
+  });
+}
+
+const importedTurn = {
+  id: "tn-in",
+  author: "me",
+  mimeType: "video/webm",
+  durationMs: 3000,
+  createdAt: T0,
+  data: btoa("hello"),
+};
+
+test("start says what this browser cannot do", async () => {
+  const { app, doc } = setup({ full: false });
+  await app.start();
+  assert.equal(doc.getElementById("notice").hidden, false);
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /camera and microphone/,
+  );
+  assert.equal(doc.getElementById("threads-view").hidden, false);
+  assert.equal(doc.getElementById("threads-empty").hidden, false);
+});
+
+test("start shows an empty thread list with nothing in the way", async () => {
+  const { app, doc } = setup();
+  await app.start();
+  assert.equal(doc.getElementById("notice").hidden, true);
+  assert.equal(doc.getElementById("thread-list").children.length, 0);
+});
+
+test("a new thread is made, saved and opened", async () => {
+  const { app, doc, window, store } = setup();
+  await app.start();
+  click(doc, "new-thread");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.threads.size, 1);
+  const thread = [...store.threads.values()][0];
+  assert.equal(window.location.hash, `#/t/${thread.id}`);
+  assert.equal(doc.getElementById("thread-view").hidden, false);
+  assert.equal(doc.getElementById("thread-title").textContent, thread.title);
+  assert.equal(doc.getElementById("turns-empty").hidden, false);
+});
+
+test("the thread list says what is in each thread", async () => {
+  const store = fakeStore();
+  await store.putThread(threadFixture({ updatedAt: 2 }));
+  await store.putTurns([
+    turnFixture({ durationMs: 7000 }),
+    turnFixture({
+      id: "tn-2",
+      author: "them",
+      durationMs: 5000,
+      createdAt: T0 + 1,
+    }),
+  ]);
+  await store.putThread(threadFixture({ id: "th-2", title: "Two" }));
+  const { app, doc } = setup({ store });
+  await app.start();
+  const rows = doc.getElementById("thread-list").children;
+  assert.equal(rows.length, 2);
+  assert.match(
+    rows[0].textContent,
+    /2 replies · 1 yours · 1 theirs · 0:12 long · your turn/,
+  );
+  assert.match(rows[1].textContent, /No replies yet\./);
+});
+
+test("one reply reads in the singular", async () => {
+  const store = await seededStore([turnFixture({ author: "them" })]);
+  const { app, doc } = setup({ store });
+  await app.start();
+  assert.match(
+    doc.getElementById("thread-list").textContent,
+    /1 reply · 0 yours · 1 theirs · 0:01 long · your turn/,
+  );
+});
+
+test("opening a thread from the list shows it", async () => {
+  const { app, doc, window } = setup({ store: await seededStore() });
+  await app.start();
+  doc.querySelector("#thread-list [data-action='open']").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(window.location.hash, "#/t/th-1");
+  assert.equal(doc.getElementById("thread-title").textContent, "One");
+});
+
+test("a click on the list itself does nothing", async () => {
+  const { app, doc, window } = setup({ store: await seededStore() });
+  await app.start();
+  doc
+    .getElementById("thread-list")
+    .dispatchEvent(new window.Event("click", { bubbles: true }));
+  assert.equal(doc.getElementById("thread-view").hidden, true);
+});
+
+test("archiving from the list moves a thread to the archived list", async () => {
+  const { app, doc, store } = setup({ store: await seededStore() });
+  await app.start();
+  doc.querySelector("#thread-list [data-action='archive']").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.threads.get("th-1").archived, true);
+  assert.equal(doc.getElementById("archived-wrap").hidden, false);
+  assert.equal(doc.getElementById("thread-list").children.length, 0);
+});
+
+test("restoring from the archived list brings a thread back", async () => {
+  const store = fakeStore();
+  await store.putThread(threadFixture({ archived: true }));
+  const { app, doc } = setup({ store });
+  await app.start();
+  assert.equal(doc.getElementById("archived-wrap").hidden, false);
+  doc.querySelector("#archived-list [data-action='restore']").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.threads.get("th-1").archived, false);
+  assert.equal(doc.getElementById("archived-wrap").hidden, true);
+});
+
+test("exporting a thread writes one file and says so", async () => {
+  const { app, doc, downloads } = setup({
+    store: await seededStore([turnFixture()]),
+  });
+  await app.start();
+  await app.goToThread("th-1");
+  click(doc, "export");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(downloads.length, 1);
+  assert.match(downloads[0].name, /^sahut-one-\d{8}\.json$/);
+  assert.equal(JSON.parse(downloads[0].text).turns.length, 1);
+  assert.match(doc.getElementById("notice-text").textContent, /1 reply/);
+});
+
+test("exporting a thread of several replies counts them in the plural", async () => {
+  const { app, doc, downloads } = setup({
+    store: await seededStore(twoTurns()),
+  });
+  await app.start();
+  await app.goToThread("th-1");
+  click(doc, "export");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(downloads.length, 1);
+  assert.match(doc.getElementById("notice-text").textContent, /2 replies/);
+});
+
+test("exporting an empty thread says there is nothing to send", async () => {
+  const { app, doc, downloads } = setup({ store: await seededStore() });
+  await app.start();
+  await app.goToThread("th-1");
+  click(doc, "export");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(downloads.length, 0);
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /nothing to export/,
+  );
+});
+
+test("exporting a thread that is not there does nothing", async () => {
+  const { app, downloads } = setup();
+  await app.start();
+  await app.exportThread(null);
+  assert.equal(downloads.length, 0);
+});
+
+test("exporting from the list writes the file for that thread", async () => {
+  const { app, doc, downloads } = setup({
+    store: await seededStore([turnFixture()]),
+  });
+  await app.start();
+  doc.querySelector("#thread-list [data-action='export']").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(downloads.length, 1);
+});
+
+test("importing puts the other person's replies on their side", async () => {
+  const { app, doc, store } = setup();
+  await app.start();
+  await app.importText(archiveText([importedTurn]), "from-ana.json");
+  const thread = [...store.threads.values()][0];
+  const turns = [...store.turns.values()];
+  assert.equal(thread.title, "From Ana");
+  assert.equal(turns.length, 1);
+  assert.equal(turns[0].author, "them");
+  assert.equal(turns[0].threadId, thread.id);
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /1 reply imported/,
+  );
+  assert.equal(doc.getElementById("thread-view").hidden, false);
+});
+
+test("importing into a thread you already have keeps its name and adds only what is new", async () => {
+  const store = fakeStore();
+  await store.putThread(
+    threadFixture({ id: "th-in", title: "Mine", createdAt: T0 + 5 }),
+  );
+  const { app } = setup({ store });
+  await app.start();
+  await app.importText(archiveText([importedTurn]), "from-ana.json");
+  await app.importText(archiveText([importedTurn]), "from-ana-again.json");
+  assert.equal(store.threads.get("th-in").title, "Mine");
+  assert.equal(store.threads.get("th-in").createdAt, T0 + 5);
+  assert.equal(store.turns.size, 1);
+});
+
+test("importing a file that is not a thread says what is wrong with it", async () => {
+  const { app, doc } = setup();
+  await app.start();
+  await app.importText("{}", "notes.json");
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /^notes\.json: This file is not a sahut thread\./,
+  );
+});
+
+test("the import button opens the file picker, and a picked file is read", async () => {
+  const { app, doc, store, window } = setup({
+    readText: async () => archiveText([importedTurn]),
+  });
+  await app.start();
+  const input = doc.getElementById("import-file");
+  let opened = 0;
+  input.click = () => {
+    opened += 1;
+  };
+  click(doc, "import-button");
+  assert.equal(opened, 1);
+
+  const file = new window.File([archiveText([importedTurn])], "from-ana.json");
+  Object.defineProperty(input, "files", { value: [file], configurable: true });
+  input.dispatchEvent(new window.Event("change"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.turns.size, 1);
+  assert.equal(input.value, "");
+});
+
+test("a change event with no file does nothing", async () => {
+  const { app, doc, store, window } = setup();
+  await app.start();
+  const input = doc.getElementById("import-file");
+  Object.defineProperty(input, "files", { value: [], configurable: true });
+  input.dispatchEvent(new window.Event("change"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.turns.size, 0);
+});
+
+test("recording opens the camera, counts the time and keeps the reply", async () => {
+  const { app, doc, store, recorder, timers, clock } = setup();
+  await app.start();
+  await app.newThread();
+  click(doc, "record");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("record-view").hidden, false);
+  assert.equal(recorder.calls.start.length, 1);
+  assert.deepEqual(recorder.calls.start[0], {
+    video: {
+      facingMode: "user",
+      width: { ideal: 640 },
+      height: { ideal: 480 },
+    },
+    audio: true,
+  });
+  clock.at = T0 + 7000;
+  timers.intervals[0]();
+  assert.equal(doc.getElementById("record-clock").textContent, "0:07");
+  click(doc, "stop");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(recorder.calls.stop, 1);
+  assert.equal(doc.getElementById("thread-view").hidden, false);
+  assert.equal(store.turns.size, 1);
+  const turn = [...store.turns.values()][0];
+  assert.equal(turn.author, "me");
+  assert.equal(turn.durationMs, 7000);
+  assert.equal(doc.getElementById("turns").children.length, 1);
+});
+
+test("a refused camera explains itself and leaves the page working", async () => {
+  const refused = new Error("refused");
+  refused.name = "NotAllowedError";
+  const { app, doc } = setup({ recorderOptions: { error: refused } });
+  await app.start();
+  await app.newThread();
+  click(doc, "record");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /permission was refused/,
+  );
+  assert.equal(doc.getElementById("thread-view").hidden, false);
+});
+
+test("cancelling a recording throws it away and closes the camera", async () => {
+  const { app, doc, recorder } = setup();
+  await app.start();
+  await app.newThread();
+  click(doc, "record");
+  await new Promise((resolve) => setImmediate(resolve));
+  click(doc, "cancel");
+  assert.equal(recorder.calls.cancel, 1);
+  assert.equal(doc.getElementById("thread-view").hidden, false);
+});
+
+test("recording without a thread open does nothing", async () => {
+  const { app, recorder } = setup();
+  await app.start();
+  await app.startRecording();
+  assert.equal(recorder.calls.start.length, 0);
+});
+
+test("stopping when nothing is recording does nothing", async () => {
+  const { app, store } = setup();
+  await app.start();
+  await app.stopRecording();
+  assert.equal(store.turns.size, 0);
+});
+
+test("cancelling when nothing is recording still leaves the thread view", async () => {
+  const { app, doc } = setup({ store: await seededStore() });
+  await app.start();
+  await app.goToThread("th-1");
+  app.cancelRecording();
+  assert.equal(doc.getElementById("thread-view").hidden, false);
+});
+
+test("playing a thread plays every reply in order", async () => {
+  const { app, doc, window } = setup({
+    store: await seededStore(twoTurns()),
+  });
+  await app.start();
+  await app.goToThread("th-1");
+  const stage = doc.getElementById("stage");
+  const played = [];
+  stage.play = () => {
+    played.push(stage.src);
+    return Promise.resolve();
+  };
+  click(doc, "play");
+  await new Promise((resolve) => setImmediate(resolve));
+  stage.dispatchEvent(new window.Event("ended"));
+  await new Promise((resolve) => setImmediate(resolve));
+  stage.dispatchEvent(new window.Event("ended"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(played.length, 2);
+  assert.equal(doc.getElementById("play").textContent, "Play thread");
+  assert.equal(doc.getElementById("playing").hidden, true);
+});
+
+test("stopping playback part way through stops it", async () => {
+  const { app, doc, window } = setup({
+    store: await seededStore(twoTurns()),
+  });
+  await app.start();
+  await app.goToThread("th-1");
+  const stage = doc.getElementById("stage");
+  let paused = 0;
+  stage.play = () => Promise.resolve();
+  stage.pause = () => {
+    paused += 1;
+  };
+  click(doc, "play");
+  await new Promise((resolve) => setImmediate(resolve));
+  click(doc, "play");
+  assert.equal(paused, 1);
+  assert.equal(doc.getElementById("play").textContent, "Play thread");
+  stage.dispatchEvent(new window.Event("ended"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("playing").hidden, true);
+});
+
+test("playing a thread with no replies says to record one", async () => {
+  const { app, doc } = setup({ store: await seededStore() });
+  await app.start();
+  await app.goToThread("th-1");
+  click(doc, "play");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /Record one first/,
+  );
+});
+
+test("clicking a reply plays it, and the old video is released", async () => {
+  const { app, doc } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  await app.goToThread("th-1");
+  const stage = doc.getElementById("stage");
+  const played = [];
+  stage.play = () => {
+    played.push(stage.src);
+    return Promise.resolve();
+  };
+  doc.querySelector("#turns [data-turn='tn-1']").click();
+  doc.querySelector("#turns [data-turn='tn-2']").click();
+  assert.equal(played.length, 2);
+});
+
+test("a click on the turns list itself plays nothing", async () => {
+  const { app, doc, window } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  await app.goToThread("th-1");
+  doc
+    .getElementById("turns")
+    .dispatchEvent(new window.Event("click", { bubbles: true }));
+  assert.equal(doc.getElementById("stage").src, "");
+});
+
+test("a video that will not start still ends the reply", async () => {
+  const store = await seededStore(twoTurns());
+  const { app, doc } = setup({ store });
+  await app.start();
+  await app.goToThread("th-1");
+  doc.getElementById("stage").play = () => Promise.reject(new Error("no"));
+  await app.playTurn([...store.turns.values()][0]);
+});
+
+test("a video that plays without a promise resolves when it ends", async () => {
+  const store = await seededStore(twoTurns());
+  const { app, doc, window } = setup({ store });
+  await app.start();
+  await app.goToThread("th-1");
+  const stage = doc.getElementById("stage");
+  stage.play = () => undefined;
+  const playing = app.playTurn([...store.turns.values()][0]);
+  stage.dispatchEvent(new window.Event("error"));
+  await playing;
+});
+
+test("a thread that is gone falls back to the list", async () => {
+  const { app, doc } = setup();
+  await app.start();
+  app.state.openId = "th-missing";
+  app.state.view = "thread";
+  app.render();
+  assert.equal(doc.getElementById("threads-view").hidden, false);
+});
+
+test("archiving the open thread goes back to the list", async () => {
+  const { app, doc, store } = setup({ store: await seededStore() });
+  await app.start();
+  await app.goToThread("th-1");
+  click(doc, "archive");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.threads.get("th-1").archived, true);
+  assert.equal(doc.getElementById("threads-view").hidden, false);
+});
+
+test("archiving with nothing open does nothing", async () => {
+  const { app, store } = setup({ store: await seededStore() });
+  await app.start();
+  await app.archiveCurrent();
+  assert.equal(store.threads.get("th-1").archived, false);
+});
+
+test("archiving a thread that is not there does nothing", async () => {
+  const { app, store } = setup();
+  await app.start();
+  await app.setArchived("nope", false);
+  assert.equal(store.threads.size, 0);
+});
+
+test("going back to the list clears the hash", async () => {
+  const { app, doc, window } = setup();
+  await app.start();
+  await app.newThread();
+  click(doc, "back");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(window.location.hash, "#/");
+  assert.equal(doc.getElementById("threads-view").hidden, false);
+});
+
+test("a hash typed into the address bar opens that thread", async () => {
+  const { app, doc, window } = setup({ store: await seededStore() });
+  await app.start();
+  window.location.hash = "#/t/th-1";
+  window.dispatchEvent(new window.Event("hashchange"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("thread-title").textContent, "One");
+});
+
+test("with nothing injected the page still records, saves and imports", async () => {
+  const dom = new JSDOM(html, { url: "https://sahut.test/" });
+  const { window } = dom;
+  const saved = [];
+  window.URL.createObjectURL = () => "blob:sahut";
+  window.URL.revokeObjectURL = () => undefined;
+  window.HTMLAnchorElement.prototype.click = function click() {
+    saved.push(this.download);
+  };
+  window.HTMLMediaElement.prototype.play = () => Promise.resolve();
+  Object.defineProperty(window.navigator, "mediaDevices", {
+    value: {
+      getUserMedia: async () => ({
+        getTracks: () => [{ stop: () => undefined }],
+      }),
+    },
+    configurable: true,
+  });
+  window.MediaRecorder = class {
+    static isTypeSupported() {
+      return true;
+    }
+
+    constructor(stream, options) {
+      this.stream = stream;
+      this.mimeType = options === undefined ? "" : options.mimeType;
+      this.state = "inactive";
+    }
+
+    start() {
+      this.state = "recording";
+    }
+
+    stop() {
+      this.state = "inactive";
+      this.ondataavailable({ data: new Blob(["video"]) });
+      this.onstop();
+    }
+  };
+  window.File.prototype.text = async () => archiveText([importedTurn]);
+  const store = fakeStore();
+  const app = createApp({ doc: window.document, win: window, store });
+  await app.start();
+  await app.newThread();
+  window.document.getElementById("record").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  window.document.getElementById("stop").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.turns.size, 1);
+  window.document.getElementById("export").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(saved.length, 1);
+  assert.match(saved[0], /^sahut-thread-.*\.json$/);
+
+  const input = window.document.getElementById("import-file");
+  const file = new window.File(["{}"], "from-ana.json");
+  Object.defineProperty(input, "files", { value: [file], configurable: true });
+  input.dispatchEvent(new window.Event("change"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.turns.size, 2);
+});
