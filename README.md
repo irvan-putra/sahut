@@ -22,6 +22,9 @@ and everything else still works: you can read, play back, export and import.
   characters made up for the examples and affiliated with nobody), playable
   before you record anything: the replies are drawn and spoken by local
   text-to-speech voices, not recorded from a person
+- names on both sides: your own, typed once and kept on this device, and the
+  other person's, which comes in with the file you import; with no name at all
+  the sides are labelled side A and side B
 - record a reply with the camera and microphone
 - threads kept on the device, in IndexedDB
 - play a thread as call and response, in the order the replies were recorded
@@ -57,15 +60,17 @@ One line per item, each pointing at its issue. Detail lives in the issue.
 One JSON object:
 
 - `format`: `sahut-thread`
-- `version`: `1`
+- `version`: `2`
 - `exportedAt`: when the file was written
-- `thread`: `id`, `title`, `createdAt`, `updatedAt`
+- `thread`: `id`, `title`, `createdAt`, `updatedAt`, and the two names the
+  thread carries: `myName` (the sender's) and `theirName`
 - `turns`: in recorded order, each with `id`, `author` (`me` or `them`),
   `mimeType`, `durationMs`, `createdAt`, and `data` (the video, base64)
 
 Reading is strict on purpose: a file that is not a sahut thread, carries a newer
 version, or has a turn with no video comes back as one sentence saying which part
-is wrong, and nothing is imported.
+is wrong, and nothing is imported. A file that carries no name for its own side
+asks for one at import, rather than labelling those replies with a guess.
 
 ## Checks
 
