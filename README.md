@@ -1,0 +1,96 @@
+# sahut
+
+_sahut_ is the answering half of a conversation; _sahut-sahutan_ is call and
+response. This is a video reply thread for people who are not online at the same
+time: you record a short reply, and the thread plays back as call and response,
+so an exchange spread across hours still reads as one conversation.
+
+live site: <https://vanipy.com/sahut/>
+
+Local-first, with no server and no accounts. Threads live in the browser on your
+device, and a thread travels between two people as a file one exports and the
+other imports. Nothing is uploaded, and the page makes no network requests after
+it loads.
+
+Camera and microphone come from the browser's own permission prompt. If
+permission is refused, or the device has no camera, the page says what is missing
+and everything else still works: you can read, play back, export and import.
+
+## What works today
+
+- record a reply with the camera and microphone
+- threads kept on the device, in IndexedDB
+- play a thread as call and response, in the order the replies were recorded
+- export a thread to one file (`.json`, videos inline) and import it back
+- archive a thread instead of deleting it
+- the thread you have open is in the URL: `#/t/<id>`
+
+A thread file says "me" for whoever recorded it. On import the sides swap, so the
+file's "me" becomes your "them" and the file's "them" becomes your "me": the two
+people's replies line up in one thread instead of both claiming to be you.
+
+## What it does not do
+
+- no accounts, no server, no sync: the file is the transport
+- no Android app yet (issue 3)
+- no way to rename, search or delete a thread from the page yet (issue 2)
+
+## Roadmap
+
+One line per item, each pointing at its issue. Detail lives in the issue.
+
+- [First web build: record, keep the thread on the device, export and import, play back in order](https://github.com/irvan-putra/sahut/issues/1)
+- [Thread library: rename, search, and a real delete next to archive](https://github.com/irvan-putra/sahut/issues/2)
+- [Android app: `com.vanipy.sahut`, opening and writing the same thread file](https://github.com/irvan-putra/sahut/issues/3)
+- [Record size: choose a size, and show the file size before export](https://github.com/irvan-putra/sahut/issues/4)
+- [Phone pass: 411x891 layout and screen-reader labels](https://github.com/irvan-putra/sahut/issues/5)
+- [Checks: a11y and actionlint in CI, coverage on the check scripts, a mutation check](https://github.com/irvan-putra/sahut/issues/6)
+
+## The thread file
+
+One JSON object:
+
+- `format`: `sahut-thread`
+- `version`: `1`
+- `exportedAt`: when the file was written
+- `thread`: `id`, `title`, `createdAt`, `updatedAt`
+- `turns`: in recorded order, each with `id`, `author` (`me` or `them`),
+  `mimeType`, `durationMs`, `createdAt`, and `data` (the video, base64)
+
+Reading is strict on purpose: a file that is not a sahut thread, carries a newer
+version, or has a turn with no video comes back as one sentence saying which part
+is wrong, and nothing is imported.
+
+## Checks
+
+`npm run check` runs every check: ESLint, Prettier, html-validate, stylelint,
+markdownlint, yamllint, the local link check, the tests under c8 with a 100% gate
+on statements, branches, functions and lines, and jscpd for duplication. There is
+no line-length limit; the lint rules leave that out on purpose.
+
+- `npm run unit` runs the tests without the coverage gate.
+- The link check only looks at local paths and fragments. No check contacts
+  another person's server, and CI runs no external site checks.
+- No a11y check in CI yet (issue 6); the page was measured by hand in Chrome.
+
+## Files
+
+- `index.html`: the page.
+- `styles.css`: the styles.
+- `app/thread.js`: the thread model (order, sides, merging).
+- `app/archive.js`: the thread file, written and read.
+- `app/capabilities.js`: what the browser can do, and what to say when it cannot.
+- `app/storage.js`: threads on the device.
+- `app/recorder.js`: one recording.
+- `app/player.js`: playing a thread back in order.
+- `app/main.js`: the three views and the wiring.
+- `app/boot.js`: the one line that starts it.
+- `tests/`: the tests, run in node with jsdom and a fake database.
+
+## License
+
+AGPL-3.0. See LICENSE.
+
+---
+
+Built with AI assistance (Instinct). Not everything has been reviewed by Irvan.

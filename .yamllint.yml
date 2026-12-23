@@ -1,0 +1,7 @@
+extends: default
+rules:
+  # Line length is off on purpose: line-length limits are bikeshedding. See README.
+  line-length: disable
+  document-start: disable
+  truthy:
+    check-keys: false
