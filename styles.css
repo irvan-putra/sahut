@@ -171,12 +171,6 @@ video {
   gap: 8px;
 }
 
-/* the line under the title keeps the same distance from the player as the strip
-   does from the buttons: the column's 6px plus 6px here */
-#thread-meta {
-  margin-bottom: 6px;
-}
-
 .controls {
   display: flex;
   flex: 0 0 auto;

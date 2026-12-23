@@ -841,7 +841,7 @@ export function createApp(deps) {
       byId("playing").getBoundingClientRect().height -
       byId("thread-view").querySelector(".controls").getBoundingClientRect()
         .height -
-      30;
+      24;
     if (room <= 0) {
       return;
     }
