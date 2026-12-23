@@ -273,7 +273,10 @@ export function importInto(input) {
     }
     // the count keeps two people added in the same millisecond apart, even
     // when a test pins random
-    const person = { id: `${makeId("pp", now, random)}-${people.length}`, name };
+    const person = {
+      id: `${makeId("pp", now, random)}-${people.length}`,
+      name,
+    };
     people.push(person);
     return person;
   };
