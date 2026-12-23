@@ -199,11 +199,11 @@ video {
 
 /* The three views share one column: the stage takes what is left, everything
    else keeps the height it needs. */
-#threads-view,
 #thread-view,
 #record-view {
   flex: 1;
   min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   gap: 6px;
