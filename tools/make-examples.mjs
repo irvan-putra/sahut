@@ -34,7 +34,9 @@ const LOOKS = {
     bg: "#161a15",
     skin: "#c98a5f",
     hair: "#241c15",
-    shirt: "#46604f",
+    // rust, so it is not the green the plain side wears and not the blue or
+    // the purple of the other two
+    shirt: "#9a3f2e",
     hat: null,
     scarf: null,
     glasses: false,
