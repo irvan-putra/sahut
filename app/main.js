@@ -836,10 +836,12 @@ export function createApp(deps) {
     }
     const room =
       block.height -
+      byId("thread-title").getBoundingClientRect().height -
+      byId("thread-meta").getBoundingClientRect().height -
       byId("playing").getBoundingClientRect().height -
       byId("thread-view").querySelector(".controls").getBoundingClientRect()
         .height -
-      12;
+      30;
     if (room <= 0) {
       return;
     }
@@ -1273,7 +1275,6 @@ export function createApp(deps) {
 
   function bind() {
     byId("new-thread").addEventListener("click", newThread);
-    byId("own-threads").addEventListener("click", goToList);
     byId("list-back").addEventListener("click", goBack);
     byId("import-button").addEventListener("click", () =>
       byId("import-file").click(),
@@ -1292,6 +1293,7 @@ export function createApp(deps) {
       startRecording();
     });
     byId("turns").addEventListener("click", onTurnsClick);
+    byId("own-threads").addEventListener("click", goToList);
     byId("replies").addEventListener("click", () => {
       byId("replies-sheet").hidden = false;
       byId("replies-close").focus();

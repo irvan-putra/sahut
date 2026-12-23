@@ -166,14 +166,15 @@ video {
 
 .top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
 
-.corner {
-  display: flex;
-  gap: 6px;
-  flex: 0 0 auto;
+/* the line under the title keeps the same distance from the player as the strip
+   does from the buttons: the column's 6px plus 6px here */
+#thread-meta {
+  margin-bottom: 6px;
 }
 
 .controls {
@@ -357,14 +358,6 @@ video {
   line-height: 1.35;
   color: #f2f2ec;
   background: rgb(0 0 0 / 60%);
-}
-
-.corner button {
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
-  padding: 0;
-  font-size: 15px;
 }
 
 .controls button {

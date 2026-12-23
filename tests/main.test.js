@@ -761,7 +761,7 @@ test("a thread that is gone falls back to the list", async () => {
   assert.equal(doc.getElementById("threads-view").hidden, false);
 });
 
-test("the corner shows the list of your own bonfires", async () => {
+test("the row's list symbol shows the list of your own bonfires", async () => {
   const { app, doc, window } = setup();
   await app.start();
   await app.newThread();

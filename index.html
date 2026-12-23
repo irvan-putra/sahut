@@ -15,16 +15,6 @@
     <header>
       <div class="top">
         <h1>sahut</h1>
-        <div class="corner">
-          <button
-            id="own-threads"
-            type="button"
-            aria-label="Your bonfires"
-            data-hint="Your bonfires"
-          >
-            ▤
-          </button>
-        </div>
       </div>
     </header>
 
@@ -91,9 +81,9 @@
       </section>
 
       <section id="thread-view" hidden aria-labelledby="thread-title">
-        <h2 id="thread-title">Bonfire</h2>
-        <p id="thread-meta" class="mut"></p>
         <div id="thread-body" class="body">
+          <h2 id="thread-title">Bonfire</h2>
+          <p id="thread-meta" class="mut"></p>
           <div id="stage-wrap" class="stage">
             <div id="focus" class="focus">
               <video
@@ -146,6 +136,14 @@
               data-hint="All replies"
             >
               ☰
+            </button>
+            <button
+              id="own-threads"
+              type="button"
+              aria-label="Your bonfires"
+              data-hint="Your bonfires"
+            >
+              ▤
             </button>
           </div>
         </div>
