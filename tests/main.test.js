@@ -761,6 +761,20 @@ test("a thread that is gone falls back to the list", async () => {
   assert.equal(doc.getElementById("threads-view").hidden, false);
 });
 
+test("a new bonfire starts with no replies, no strip and no clip", async () => {
+  const { app, doc } = setup({ store: await seededStore() });
+  await app.start();
+  await app.goToThread("th-1");
+  await app.newThread();
+  assert.equal(
+    doc.getElementById("thread-meta").textContent,
+    "No replies yet.",
+  );
+  assert.equal(doc.getElementById("strip").children.length, 0);
+  assert.equal(doc.getElementById("stage").getAttribute("src"), null);
+  assert.equal(doc.getElementById("stage-wrap").hidden, true);
+});
+
 test("the row's list symbol shows the list of your own bonfires", async () => {
   const { app, doc, window } = setup();
   await app.start();

@@ -888,9 +888,13 @@ export function createApp(deps) {
     const focus = people.find((person) => person.key === state.focused);
     if (focus === undefined) {
       clearStage();
+      // a fire with no replies has no frame and no strip: an empty box would
+      // read as someone else's clip that failed to load
+      byId("stage-wrap").hidden = true;
       layoutNow();
       return;
     }
+    byId("stage-wrap").hidden = false;
     const ordered = model.orderTurns(turns);
     if (state.focusTurn === "" && ordered.length > 0) {
       // nothing picked yet: the fire starts where it started, and that reply
@@ -917,6 +921,9 @@ export function createApp(deps) {
     delete stage.dataset.url;
     delete stage.dataset.turnId;
     stage.removeAttribute("src");
+    // dropping the source alone leaves the last painted frame on screen, so a
+    // new bonfire would still show the reply of the fire before it
+    stage.load();
   }
 
   function playTurn(turn) {
