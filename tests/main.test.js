@@ -872,7 +872,7 @@ test("the home opens on an example, marked as generated", async () => {
     "Baja, Kait and Oceh: the room decides",
   );
   assert.match(doc.getElementById("thread-meta").textContent, /generated/);
-  assert.equal(doc.getElementById("examples-line").hidden, true);
+  assert.equal(doc.getElementById("examples-line").hidden, false);
   // the example is joinable, so recording is offered; there is nothing of
   // yours in it to export
   assert.equal(doc.getElementById("record").hidden, false);
@@ -956,6 +956,19 @@ test("with threads of your own and no example list, nothing says Examples:", asy
   const { app, doc } = setup({ store: await seededStore(), examples: [] });
   await app.start();
   assert.equal(doc.getElementById("examples-line").hidden, true);
+});
+
+test("a browser with no bonfires still offers every example", async () => {
+  const { app, doc } = setup();
+  await app.start();
+  await app.goToList();
+  assert.equal(doc.getElementById("examples-line").hidden, false);
+  const links = [...doc.querySelectorAll("#examples-links a")];
+  assert.equal(links.length, 5);
+  assert.deepEqual(
+    links.map((link) => link.textContent),
+    ["Baja", "Kait", "Oceh", "the room", "listening in"],
+  );
 });
 
 test("with threads of your own the examples step aside", async () => {

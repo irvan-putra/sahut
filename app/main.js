@@ -443,9 +443,10 @@ export function createApp(deps) {
       links.append(link);
     }
     // A label with nothing after it is worse than no label: hide the line
-    // unless it has something to say.
-    byId("examples-line").hidden =
-      live.length === 0 || links.childElementCount === 0;
+    // unless it has something to say. The examples are there to be seen in a
+    // browser that holds no bonfire yet, so the line does not depend on how
+    // many of your own there are.
+    byId("examples-line").hidden = links.childElementCount === 0;
   }
 
   /**
