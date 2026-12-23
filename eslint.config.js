@@ -22,6 +22,17 @@ export default [
     rules: { ...js.configs.recommended.rules, ...failuresSurface },
   },
   {
+    // This one runs inside the browser it drives, so it reads browser globals
+    // as well as node's.
+    files: ["tools/make-examples.mjs"],
+    languageOptions: {
+      sourceType: "module",
+      ecmaVersion: 2022,
+      globals: { ...globals.node, ...globals.browser },
+    },
+    rules: { ...js.configs.recommended.rules, ...failuresSurface },
+  },
+  {
     files: ["tests/**/*.js", "tools/**/*.mjs", "eslint.config.js"],
     languageOptions: {
       sourceType: "module",

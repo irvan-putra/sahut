@@ -7,6 +7,7 @@
 
 import * as model from "./thread.js";
 import { archiveFilename, parseArchive, toArchive } from "./archive.js";
+import { EXAMPLES, exampleById } from "./examples.js";
 import {
   detectSupport,
   missingNotice,
@@ -72,6 +73,7 @@ export function createApp(deps) {
     turns: [],
     counts: new Map(),
     openId: null,
+    example: null,
     view: "threads",
     notice: "",
     recording: null,
@@ -151,13 +153,27 @@ export function createApp(deps) {
   }
 
   function route() {
-    const match = /^#\/t\/(.+)$/.exec(win.location.hash);
-    state.openId = match === null ? null : decodeURIComponent(match[1]);
-    if (state.openId === null) {
+    const example = /^#\/e\/(.+)$/.exec(win.location.hash);
+    const thread = /^#\/t\/(.+)$/.exec(win.location.hash);
+    state.example =
+      example === null ? null : exampleById(decodeURIComponent(example[1]));
+    state.openId = thread === null ? null : decodeURIComponent(thread[1]);
+    if (state.example !== null) {
+      state.view = "example";
+    } else if (state.openId === null) {
       state.view = "threads";
     } else if (state.view !== "record") {
       state.view = "thread";
     }
+  }
+
+  /**
+   * @param {string} exampleId
+   */
+  function goToExample(exampleId) {
+    win.location.hash = `#/e/${exampleId}`;
+    route();
+    return refresh();
   }
 
   function goToThread(threadId) {
@@ -214,6 +230,28 @@ export function createApp(deps) {
       list.append(threadRow(thread, state.counts.get(thread.id), false));
     }
     byId("threads-empty").hidden = live.length > 0;
+    const examplesList = byId("examples-list");
+    examplesList.replaceChildren();
+    for (const example of EXAMPLES) {
+      const open = node("button", {
+        type: "button",
+        className: "open",
+        textContent: example.title,
+      });
+      open.dataset.action = "example";
+      open.dataset.id = example.id;
+      examplesList.append(
+        node("li", { className: "thread example" }, [
+          open,
+          node("p", {
+            className: "meta",
+            textContent: `${example.note} Generated example.`,
+          }),
+        ]),
+      );
+    }
+    byId("examples-wrap").hidden = live.length > 0;
+    byId("examples-line").hidden = live.length === 0;
     byId("archived-wrap").hidden = archived.length === 0;
     const archivedList = byId("archived-list");
     archivedList.replaceChildren();
@@ -222,8 +260,12 @@ export function createApp(deps) {
     }
   }
 
+  function currentTurns() {
+    return state.view === "example" ? state.example.turns : state.turns;
+  }
+
   function renderTurns() {
-    const turns = model.orderTurns(state.turns);
+    const turns = model.orderTurns(currentTurns());
     const list = byId("turns");
     list.replaceChildren();
     for (const turn of turns) {
@@ -241,7 +283,11 @@ export function createApp(deps) {
           className: "len",
           textContent: model.clock(turn.durationMs),
         }),
-        node("span", { className: "when", textContent: stamp(turn.createdAt) }),
+        node("span", {
+          className: "when",
+          textContent:
+            state.view === "example" ? "generated" : stamp(turn.createdAt),
+        }),
       );
       list.append(node("li", {}, [row]));
     }
@@ -256,13 +302,28 @@ export function createApp(deps) {
     renderTurns();
   }
 
+  function renderExample(example) {
+    byId("thread-title").textContent = example.title;
+    byId("thread-meta").textContent =
+      `Example thread · ${example.turns.length} replies · generated, not a recording of anyone`;
+    byId("play").textContent = state.playing ? "Stop" : "Play thread";
+    byId("playing").hidden = !state.playing;
+    renderTurns();
+  }
+
   function render() {
     const thread = state.view === "thread" ? currentThread() : null;
+    const example = state.view === "example" ? state.example : null;
     if (state.view === "thread" && thread === null) {
       state.view = "threads";
     }
+    const inThread = state.view === "thread" || state.view === "example";
     byId("threads-view").hidden = state.view !== "threads";
-    byId("thread-view").hidden = state.view !== "thread";
+    byId("thread-view").hidden = !inThread;
+    byId("record").hidden = state.view === "example";
+    byId("export").hidden = state.view === "example";
+    byId("archive").hidden = state.view === "example";
+    byId("example-note").hidden = state.view !== "example";
     byId("record-view").hidden = state.view !== "record";
     byId("notice").hidden = state.notice === "";
     byId("notice-text").textContent = state.notice;
@@ -271,6 +332,9 @@ export function createApp(deps) {
     }
     if (thread !== null) {
       renderThread(thread);
+    }
+    if (example !== null) {
+      renderExample(example);
     }
   }
 
@@ -397,11 +461,15 @@ export function createApp(deps) {
    */
   function playTurn(turn) {
     const stage = byId("stage");
-    if (stage.dataset.url !== undefined) {
-      win.URL.revokeObjectURL(stage.dataset.url);
+    if (turn.src !== undefined) {
+      stage.src = turn.src;
+    } else {
+      if (stage.dataset.url !== undefined) {
+        win.URL.revokeObjectURL(stage.dataset.url);
+      }
+      stage.dataset.url = win.URL.createObjectURL(turn.blob);
+      stage.src = stage.dataset.url;
     }
-    stage.dataset.url = win.URL.createObjectURL(turn.blob);
-    stage.src = stage.dataset.url;
     return new Promise((resolve) => {
       const done = () => {
         stage.removeEventListener("ended", done);
@@ -424,7 +492,7 @@ export function createApp(deps) {
       render();
       return;
     }
-    const turns = model.orderTurns(state.turns);
+    const turns = model.orderTurns(currentTurns());
     if (turns.length === 0) {
       setNotice("This thread has no replies in it yet. Record one first.");
       return;
@@ -519,6 +587,9 @@ export function createApp(deps) {
     if (action === "open") {
       goToThread(id);
     }
+    if (action === "example") {
+      goToExample(id);
+    }
     if (action === "export") {
       exportThread(id);
     }
@@ -535,7 +606,7 @@ export function createApp(deps) {
     if (target === null) {
       return;
     }
-    const turn = state.turns.find((item) => item.id === target.dataset.turn);
+    const turn = currentTurns().find((item) => item.id === target.dataset.turn);
     if (turn !== undefined) {
       playTurn(turn);
     }
@@ -558,6 +629,7 @@ export function createApp(deps) {
     );
     byId("import-file").addEventListener("change", onImportChange);
     byId("thread-list").addEventListener("click", onThreadListClick);
+    byId("examples-list").addEventListener("click", onThreadListClick);
     byId("archived-list").addEventListener("click", onThreadListClick);
     byId("back").addEventListener("click", () => goToThread(null));
     byId("record").addEventListener("click", startRecording);
@@ -593,6 +665,7 @@ export function createApp(deps) {
     newThread,
     importText,
     exportThread,
+    goToExample,
     startRecording,
     stopRecording,
     cancelRecording,

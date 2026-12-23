@@ -204,6 +204,22 @@ const importedTurn = {
   data: btoa("hello"),
 };
 
+async function playWholeThread(doc, window) {
+  const stage = doc.getElementById("stage");
+  const played = [];
+  stage.play = () => {
+    played.push(stage.src);
+    return Promise.resolve();
+  };
+  click(doc, "play");
+  await new Promise((resolve) => setImmediate(resolve));
+  stage.dispatchEvent(new window.Event("ended"));
+  await new Promise((resolve) => setImmediate(resolve));
+  stage.dispatchEvent(new window.Event("ended"));
+  await new Promise((resolve) => setImmediate(resolve));
+  return played;
+}
+
 test("start says what this browser cannot do", async () => {
   const { app, doc } = setup({ full: false });
   await app.start();
@@ -522,18 +538,7 @@ test("playing a thread plays every reply in order", async () => {
   });
   await app.start();
   await app.goToThread("th-1");
-  const stage = doc.getElementById("stage");
-  const played = [];
-  stage.play = () => {
-    played.push(stage.src);
-    return Promise.resolve();
-  };
-  click(doc, "play");
-  await new Promise((resolve) => setImmediate(resolve));
-  stage.dispatchEvent(new window.Event("ended"));
-  await new Promise((resolve) => setImmediate(resolve));
-  stage.dispatchEvent(new window.Event("ended"));
-  await new Promise((resolve) => setImmediate(resolve));
+  const played = await playWholeThread(doc, window);
   assert.equal(played.length, 2);
   assert.equal(doc.getElementById("play").textContent, "Play thread");
   assert.equal(doc.getElementById("playing").hidden, true);
@@ -731,4 +736,74 @@ test("with nothing injected the page still records, saves and imports", async ()
   input.dispatchEvent(new window.Event("change"));
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(store.turns.size, 2);
+});
+
+test("the home shows the examples, marked as generated", async () => {
+  const { app, doc } = setup();
+  await app.start();
+  assert.equal(doc.getElementById("examples-wrap").hidden, false);
+  assert.equal(doc.getElementById("examples-line").hidden, true);
+  const rows = doc.getElementById("examples-list").children;
+  assert.equal(rows.length, 2);
+  assert.match(rows[0].textContent, /Moving a call/);
+  assert.match(rows[0].textContent, /Generated example\./);
+});
+
+test("an example opens at its own address, with nothing that would make it yours", async () => {
+  const { app, doc, window } = setup();
+  await app.start();
+  doc.querySelector("#examples-list [data-action='example']").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(window.location.hash, "#/e/move-the-call");
+  assert.equal(doc.getElementById("thread-view").hidden, false);
+  assert.equal(doc.getElementById("thread-title").textContent, "Moving a call");
+  assert.match(doc.getElementById("thread-meta").textContent, /generated/);
+  assert.equal(doc.getElementById("example-note").hidden, false);
+  assert.equal(doc.getElementById("record").hidden, true);
+  assert.equal(doc.getElementById("export").hidden, true);
+  assert.equal(doc.getElementById("archive").hidden, true);
+  assert.equal(doc.getElementById("turns").children.length, 2);
+  assert.match(doc.getElementById("turns").textContent, /generated/);
+});
+
+test("playing an example plays its clips in order", async () => {
+  const { app, doc, window } = setup();
+  await app.start();
+  await app.goToExample("move-the-call");
+  const played = await playWholeThread(doc, window);
+  assert.equal(played.length, 2);
+  assert.match(played[0], /examples\/move-the-call-1\.webm$/);
+  assert.match(played[1], /examples\/move-the-call-2\.webm$/);
+});
+
+test("clicking one reply of an example plays that clip", async () => {
+  const { app, doc } = setup();
+  await app.start();
+  await app.goToExample("small-thanks");
+  const stage = doc.getElementById("stage");
+  const played = [];
+  stage.play = () => {
+    played.push(stage.src);
+    return Promise.resolve();
+  };
+  doc.querySelector("#turns [data-turn='ex-thanks-2']").click();
+  assert.equal(played.length, 1);
+  assert.match(played[0], /examples\/small-thanks-2\.webm$/);
+});
+
+test("with threads of your own the examples step aside", async () => {
+  const { app, doc } = setup({ store: await seededStore() });
+  await app.start();
+  assert.equal(doc.getElementById("examples-wrap").hidden, true);
+  assert.equal(doc.getElementById("examples-line").hidden, false);
+});
+
+test("an address naming no example falls back to the list", async () => {
+  const { app, doc, window } = setup();
+  await app.start();
+  window.location.hash = "#/e/nope";
+  window.dispatchEvent(new window.Event("hashchange"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("threads-view").hidden, false);
+  assert.equal(doc.getElementById("thread-view").hidden, true);
 });

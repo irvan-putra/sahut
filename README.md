@@ -18,6 +18,8 @@ and everything else still works: you can read, play back, export and import.
 
 ## What works today
 
+- two generated example threads on the home, playable before you record
+  anything: the replies are drawn, not recorded from a person
 - record a reply with the camera and microphone
 - threads kept on the device, in IndexedDB
 - play a thread as call and response, in the order the replies were recorded
@@ -32,6 +34,7 @@ people's replies line up in one thread instead of both claiming to be you.
 ## What it does not do
 
 - no accounts, no server, no sync: the file is the transport
+- the examples are fixed: you cannot record into one, export one or archive one
 - no Android app yet (issue 3)
 - no way to rename, search or delete a thread from the page yet (issue 2)
 
@@ -39,6 +42,7 @@ people's replies line up in one thread instead of both claiming to be you.
 
 One line per item, each pointing at its issue. Detail lives in the issue.
 
+- [Example threads on the home](https://github.com/irvan-putra/sahut/issues/7)
 - [First web build: record, keep the thread on the device, export and import, play back in order](https://github.com/irvan-putra/sahut/issues/1)
 - [Thread library: rename, search, and a real delete next to archive](https://github.com/irvan-putra/sahut/issues/2)
 - [Android app: `com.vanipy.sahut`, opening and writing the same thread file](https://github.com/irvan-putra/sahut/issues/3)
@@ -82,6 +86,8 @@ no line-length limit; the lint rules leave that out on purpose.
 - `styles.css`: the styles.
 - `app/thread.js`: the thread model (order, sides, merging).
 - `app/archive.js`: the thread file, written and read.
+- `app/examples.js`: the example threads on the home.
+- `examples/`: the generated example clips, and how they are made.
 - `app/capabilities.js`: what the browser can do, and what to say when it cannot.
 - `app/storage.js`: threads on the device.
 - `app/recorder.js`: one recording.

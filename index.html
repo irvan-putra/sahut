@@ -27,7 +27,7 @@
     <main>
       <section id="threads-view" aria-labelledby="threads-heading">
         <div class="row">
-          <h2 id="threads-heading">Threads</h2>
+          <h2>Threads</h2>
           <span class="row-actions">
             <button id="new-thread" type="button">New thread</button>
             <button id="import-button" type="button">Import a file</button>
@@ -39,6 +39,20 @@
           accept=".json,application/json"
           hidden
         />
+        <section id="examples-wrap" aria-labelledby="examples-heading">
+          <h2 id="examples-heading">Examples</h2>
+          <p class="mut">
+            Generated examples, not recordings of anyone. Press one to see what
+            a thread is; the play button runs it as call and response.
+          </p>
+          <ul id="examples-list" class="threads"></ul>
+        </section>
+        <p id="examples-line" class="mut" hidden>
+          Examples:
+          <a href="#/e/move-the-call">moving a call</a> ·
+          <a href="#/e/small-thanks">a small thanks</a>
+        </p>
+        <h2 id="threads-heading">Your threads</h2>
         <ul id="thread-list" class="threads"></ul>
         <p id="threads-empty" class="mut" hidden>
           No threads yet. Press "New thread" to start one.
@@ -53,6 +67,10 @@
         <button id="back" type="button">All threads</button>
         <h2 id="thread-title">Thread</h2>
         <p id="thread-meta" class="mut"></p>
+        <p id="example-note" class="notice" hidden>
+          This is a generated example thread: the replies are drawn, not
+          recorded by anyone. Record your own reply to start a thread of yours.
+        </p>
         <video id="stage" playsinline controls></video>
         <p id="playing" class="mut" hidden></p>
         <div class="controls">
@@ -80,8 +98,8 @@
 
     <footer>
       <p>
-        Threads stay on this device. Nothing is uploaded, and the page makes no
-        network requests after it loads.
+        Threads stay on this device. Nothing you record is uploaded; the only
+        thing the page ever loads is its own example clips.
       </p>
       <p>
         sahut is

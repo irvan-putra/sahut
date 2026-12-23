@@ -67,6 +67,9 @@ for (const page of pages) {
     if (isExternal(link.target)) {
       continue;
     }
+    if (link.target.startsWith("#/")) {
+      continue;
+    }
     if (link.target.startsWith("#")) {
       const id = link.target.slice(1);
       if (id !== "" && !ids.has(id)) {
