@@ -645,10 +645,76 @@ test("a click on the turns list itself plays nothing", async () => {
   const { app, doc, window } = setup({ store: await seededStore(twoTurns()) });
   await app.start();
   await app.goToThread("th-1");
+  const primed = doc.getElementById("stage").src;
   doc
     .getElementById("turns")
     .dispatchEvent(new window.Event("click", { bubbles: true }));
-  assert.equal(doc.getElementById("stage").src, "");
+  assert.equal(app.state.playing, false);
+  assert.equal(doc.getElementById("stage").src, primed);
+});
+
+test("opening a thread shows its first reply, paused, before anyone plays", async () => {
+  const { app, doc } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  await app.goToThread("th-1");
+  const stage = doc.getElementById("stage");
+  // the first reply, on the stage and not playing: the video has its size from
+  // the moment the thread opens, so the buttons below it do not move later
+  assert.equal(stage.dataset.turnId, "tn-1");
+  assert.equal(stage.src, "blob:sahut");
+  assert.equal(app.state.playing, false);
+  assert.equal(doc.getElementById("playing").textContent, "");
+});
+
+test("an empty thread puts nothing on the stage", async () => {
+  const { app, doc } = setup({ store: await seededStore() });
+  await app.start();
+  await app.goToThread("th-1");
+  assert.equal(doc.getElementById("stage").getAttribute("src"), null);
+});
+
+test("opening a thread with no replies clears the one the last thread showed", async () => {
+  const store = await seededStore(twoTurns());
+  await store.putThread(threadFixture({ id: "th-2", title: "Two" }));
+  const { app, doc, window } = setup({ store });
+  let revoked = 0;
+  window.URL.revokeObjectURL = () => {
+    revoked += 1;
+  };
+  await app.start();
+  await app.goToThread("th-1");
+  assert.equal(doc.getElementById("stage").src, "blob:sahut");
+  await app.goToThread("th-2");
+  assert.equal(doc.getElementById("stage").getAttribute("src"), null);
+  assert.equal(revoked, 1);
+});
+
+test("walking out of a thread mid-playback clears how far it got", async () => {
+  const store = await seededStore(twoTurns());
+  const { app, doc } = setup({ store });
+  await app.start();
+  await app.goToThread("th-1");
+  click(doc, "play");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("playing").textContent, "Playing 1 of 2");
+  await app.goToExample("listen");
+  // the line belongs to the thread that was playing, not to this one
+  assert.equal(doc.getElementById("playing").textContent, "");
+  assert.equal(doc.getElementById("play").textContent, "Play thread");
+  assert.equal(app.state.playing, false);
+});
+
+test("the count on the line is the number of replies in the thread it plays", async () => {
+  const { app, doc } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  await app.goToThread("th-1");
+  click(doc, "play");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("playing").textContent, "Playing 1 of 2");
+  await app.goToExample("room");
+  click(doc, "play");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("playing").textContent, "Playing 1 of 6");
 });
 
 test("a video that will not start still ends the reply", async () => {

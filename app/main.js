@@ -90,6 +90,7 @@ export function createApp(deps) {
     clock: null,
     playing: false,
     playingKey: "",
+    stageKey: "",
   };
 
   /**
@@ -254,8 +255,7 @@ export function createApp(deps) {
       state.view = "thread";
     }
     if (state.playing && state.playingKey !== routeKey()) {
-      state.playing = false;
-      byId("stage").pause();
+      stopPlaying();
     }
   }
 
@@ -467,6 +467,9 @@ export function createApp(deps) {
     if (example !== null) {
       renderExample(example);
     }
+    if (inThread) {
+      primeStage(currentTurns());
+    }
   }
 
   /**
@@ -577,17 +580,56 @@ export function createApp(deps) {
    * @param {any} turn
    * @returns {Promise<void>}
    */
-  function playTurn(turn) {
+  /**
+   * Put one reply on the stage, paused.
+   * @param {any} turn
+   */
+  function setStageSource(turn) {
     const stage = byId("stage");
     if (turn.src !== undefined) {
       stage.src = turn.src;
-    } else {
+      return;
+    }
+    if (stage.dataset.turnId === turn.id && stage.dataset.url !== undefined) {
+      return;
+    }
+    if (stage.dataset.url !== undefined) {
+      win.URL.revokeObjectURL(stage.dataset.url);
+    }
+    stage.dataset.turnId = turn.id;
+    stage.dataset.url = win.URL.createObjectURL(turn.blob);
+    stage.src = stage.dataset.url;
+  }
+
+  /**
+   * Show the first reply of what is open, before anyone presses play, so the
+   * video has its size from the moment the thread opens and the page below it
+   * does not move on the first play.
+   * @param {any[]} turns
+   */
+  function primeStage(turns) {
+    const stage = byId("stage");
+    const first = model.orderTurns(turns)[0];
+    const key = `${routeKey()}:${first === undefined ? "" : first.id}`;
+    if (state.stageKey === key) {
+      return;
+    }
+    state.stageKey = key;
+    if (first === undefined) {
       if (stage.dataset.url !== undefined) {
         win.URL.revokeObjectURL(stage.dataset.url);
       }
-      stage.dataset.url = win.URL.createObjectURL(turn.blob);
-      stage.src = stage.dataset.url;
+      delete stage.dataset.url;
+      delete stage.dataset.turnId;
+      stage.removeAttribute("src");
+      return;
     }
+    setStageSource(first);
+  }
+
+  function playTurn(turn) {
+    const stage = byId("stage");
+    setStageSource(turn);
     return new Promise((resolve) => {
       const done = () => {
         stage.removeEventListener("ended", done);
@@ -603,10 +645,21 @@ export function createApp(deps) {
     });
   }
 
+  /**
+   * Stop playback, and clear the line that says how far it got. Every way of
+   * stopping goes through here, including walking out of a thread, so the line
+   * can never keep saying "Playing 1 of 6" over a different thread.
+   */
+  function stopPlaying() {
+    state.playing = false;
+    byId("stage").pause();
+    byId("playing").textContent = "";
+    byId("play").textContent = "Play thread";
+  }
+
   async function togglePlay() {
     if (state.playing) {
-      state.playing = false;
-      byId("stage").pause();
+      stopPlaying();
       render();
       return;
     }
@@ -626,11 +679,9 @@ export function createApp(deps) {
       },
       stopped: () => !state.playing,
     });
-    state.playing = false;
     // The line keeps its space when it has nothing to say, so the controls
     // below it do not jump when playback stops.
-    byId("playing").textContent = "";
-    byId("play").textContent = "Play thread";
+    stopPlaying();
     if (played === turns.length) {
       setNotice("");
     }
