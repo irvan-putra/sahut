@@ -76,8 +76,9 @@ asks for one at import, rather than labelling those replies with a guess.
 
 `npm run check` runs every check: ESLint, Prettier, html-validate, stylelint,
 markdownlint, yamllint, the local link check, the tests under c8 with a 100% gate
-on statements, branches, functions and lines, and jscpd for duplication. There is
-no line-length limit; the lint rules leave that out on purpose.
+on statements, branches, functions and lines, jscpd for duplication, the site
+build, and the check that every asset URL the build emits carries its content
+hash. There is no line-length limit; the lint rules leave that out on purpose.
 
 - `npm run unit` runs the tests without the coverage gate.
 - The link check only looks at local paths and fragments. No check contacts
@@ -87,6 +88,26 @@ no line-length limit; the lint rules leave that out on purpose.
   two replies, export the file, import it into an empty browser, play them back
   in order); that proof is not in CI yet either (issue 6).
 
+## Deploy
+
+The page runs from any static host, and it needs no build to do that. The deploy
+does build, because of one problem phones have: a browser that cached an old
+script can fetch a new `index.html` and run the old script against it, and the
+page then looks broken in ways the code no longer has. On 23 Dec 2026 that is
+exactly what a phone did, twice.
+
+So `npm run build` (`tools/build-site.mjs`) writes `_site/` with every asset
+named after its own bytes: `app/thread.7cbd492f.js`, `styles.8ecceb87.css`,
+`examples/baja-1.ff8fb6cc.webm`. Import specifiers inside the modules and the
+clip paths inside `app/examples.js` are rewritten to the hashed names, and
+`index.html` carries a `sahut-build` meta tag. A cached asset is then either the
+one the page asks for or a name nothing asks for; it can never be paired with
+HTML it does not match. `tools/check-assets.mjs` fails the build when a URL in
+`_site/` has no hash, so the versioning cannot quietly go missing.
+
+`.github/workflows/pages.yml` deploys that build to GitHub Pages on every push to
+`main`. The workflow runs `npm run check` first, so a red check deploys nothing.
+
 ## Files
 
 - `index.html`: the page.
@@ -95,6 +116,8 @@ no line-length limit; the lint rules leave that out on purpose.
 - `app/archive.js`: the thread file, written and read.
 - `app/examples.js`: the example threads on the home.
 - `examples/`: the generated example clips, and how they are made.
+- `tools/build-site.mjs`: the deploy build, which hashes every asset name.
+- `tools/check-assets.mjs`: fails when a built asset URL has no hash.
 - `app/capabilities.js`: what the browser can do, and what to say when it cannot.
 - `app/storage.js`: threads on the device.
 - `app/recorder.js`: one recording.

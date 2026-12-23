@@ -1,7 +1,7 @@
 {
   "name": "sahut",
   "private": true,
-  "description": "Dev tools for the checks only. The page itself has no dependencies and no build step.",
+  "description": "Dev tools for the checks and the deploy build. The page itself has no dependencies and runs from any static host.",
   "type": "module",
   "scripts": {
     "lint": "eslint .",
@@ -14,7 +14,9 @@
     "unit": "node --test tests/*.test.js",
     "coverage": "c8 node --test tests/*.test.js",
     "duplication": "jscpd app tests",
-    "check": "npm run lint && npm run format && npm run html && npm run css && npm run markdown && npm run yaml && npm run links && npm run coverage && npm run duplication"
+    "check": "npm run lint && npm run format && npm run html && npm run css && npm run markdown && npm run yaml && npm run links && npm run coverage && npm run duplication && npm run build && npm run assets",
+    "build": "node tools/build-site.mjs",
+    "assets": "node tools/check-assets.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

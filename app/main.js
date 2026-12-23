@@ -7,7 +7,7 @@
 
 import * as model from "./thread.js";
 import { archiveFilename, parseArchive, toArchive } from "./archive.js";
-import { EXAMPLES, exampleById } from "./examples.js";
+import { EXAMPLES as EXAMPLE_LIST, exampleById } from "./examples.js";
 
 const NAME_KEY = "sahut-name";
 import {
@@ -74,6 +74,7 @@ export function createApp(deps) {
 
   const byId = (id) => doc.getElementById(id);
   const support = detectSupport(win);
+  const examples = deps.examples ?? EXAMPLE_LIST;
   const state = {
     threads: [],
     turns: [],
@@ -322,7 +323,7 @@ export function createApp(deps) {
     byId("threads-empty").hidden = live.length > 0;
     const examplesList = byId("examples-list");
     examplesList.replaceChildren();
-    for (const example of EXAMPLES) {
+    for (const example of examples) {
       const open = node("button", {
         type: "button",
         className: "open",
@@ -340,11 +341,10 @@ export function createApp(deps) {
         ]),
       );
     }
-    byId("examples-wrap").hidden = live.length > 0;
-    byId("examples-line").hidden = live.length === 0;
+    byId("examples-wrap").hidden = live.length > 0 || examples.length === 0;
     const links = byId("examples-links");
     links.replaceChildren();
-    for (const [index, example] of EXAMPLES.entries()) {
+    for (const [index, example] of examples.entries()) {
       if (index > 0) {
         links.append(" · ");
       }
@@ -356,6 +356,10 @@ export function createApp(deps) {
       link.dataset.id = example.id;
       links.append(link);
     }
+    // A label with nothing after it is worse than no label: hide the line
+    // unless it has something to say.
+    byId("examples-line").hidden =
+      live.length === 0 || links.childElementCount === 0;
     byId("archived-wrap").hidden = archived.length === 0;
     const archivedList = byId("archived-list");
     archivedList.replaceChildren();

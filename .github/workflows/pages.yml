@@ -1,0 +1,54 @@
+name: Deploy site to GitHub Pages
+
+# The deploy is the build: tools/build-site.mjs writes _site/ with every asset's
+# content hash in its name, so a browser holding an old script cannot pair it
+# with a new index.html. The same `npm run check` a laptop runs gates it, and
+# that check includes the build and the check that every built URL is versioned.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          # The secret scan reads every commit, so a shallow clone is not enough.
+          fetch-depth: 0
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install the dev tools
+        run: npm ci
+      - name: yamllint, pinned
+        run: python3 -m pip install --quiet yamllint==1.38.0
+      - name: Every check, ending with the build
+        run: npm run check
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload the built site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -175,6 +175,7 @@ function setup(options = {}) {
     download: (name, text) => downloads.push({ name, text }),
     readText: options.readText ?? (async (file) => file.text()),
     names,
+    examples: options.examples,
     now: () => clock.at,
     random: () => 0.5,
     timers,
@@ -829,6 +830,20 @@ test("clicking one reply of an example plays that clip", async () => {
   doc.querySelector("#turns [data-turn='ex-kait-2']").click();
   assert.equal(played.length, 1);
   assert.match(played[0], /examples\/kait-2\.webm$/);
+});
+
+test("with no example list the compact line is not rendered at all", async () => {
+  const { app, doc } = setup({ examples: [] });
+  await app.start();
+  assert.equal(doc.getElementById("examples-wrap").hidden, true);
+  assert.equal(doc.getElementById("examples-line").hidden, true);
+  assert.equal(doc.getElementById("examples-links").childElementCount, 0);
+});
+
+test("with threads of your own and no example list, nothing says Examples:", async () => {
+  const { app, doc } = setup({ store: await seededStore(), examples: [] });
+  await app.start();
+  assert.equal(doc.getElementById("examples-line").hidden, true);
 });
 
 test("with threads of your own the examples step aside", async () => {
