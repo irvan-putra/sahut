@@ -65,6 +65,7 @@ export function createApp(deps) {
   const fetchClip = deps.fetch ?? win.fetch;
   const timers = deps.timers ?? {
     setTimeout: win.setTimeout.bind(win),
+    clearTimeout: win.clearTimeout.bind(win),
     setInterval: win.setInterval.bind(win),
     clearInterval: win.clearInterval.bind(win),
   };
