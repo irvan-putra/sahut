@@ -1603,7 +1603,7 @@ test("the list has a way back to the fire it came from", async () => {
   click(doc, "own-threads");
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(window.location.hash, "#/list");
-  click(doc, "list-back");
+  click(doc, "list-close");
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(window.location.hash, "#/t/th-1");
   assert.equal(doc.getElementById("thread-view").hidden, false);
@@ -1614,7 +1614,7 @@ test("the list opened first goes back to the home page", async () => {
   await app.start();
   click(doc, "own-threads");
   await new Promise((resolve) => setImmediate(resolve));
-  click(doc, "list-back");
+  click(doc, "list-close");
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(doc.getElementById("thread-view").hidden, false);
   assert.equal(

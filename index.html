@@ -55,13 +55,20 @@
         aria-labelledby="threads-heading"
       >
         <div class="sheet-panel">
-          <div class="sheet-head">
+          <div class="row">
             <h2 id="threads-heading">Your bonfires</h2>
-            <div class="row-actions">
-              <button id="list-back" type="button">Back</button>
-              <button id="new-thread" type="button">New bonfire</button>
-              <button id="import-button" type="button">Import a file</button>
-            </div>
+            <button
+              id="list-close"
+              type="button"
+              aria-label="Close your bonfires"
+              data-hint="Close"
+            >
+              ✕
+            </button>
+          </div>
+          <div class="row-actions">
+            <button id="new-thread" type="button">New bonfire</button>
+            <button id="import-button" type="button">Import a file</button>
           </div>
           <input
             id="import-file"
@@ -71,7 +78,7 @@
           />
           <ul id="thread-list" class="threads"></ul>
           <p id="threads-empty" class="mut" hidden>
-            No bonfires of your own yet. Press + to start one.
+            No bonfires of your own yet.
           </p>
           <p id="examples-line" class="mut" hidden>
             Examples: <span id="examples-links"></span>

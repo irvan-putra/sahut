@@ -1277,7 +1277,7 @@ export function createApp(deps) {
 
   function bind() {
     byId("new-thread").addEventListener("click", newThread);
-    byId("list-back").addEventListener("click", goBack);
+    byId("list-close").addEventListener("click", goBack);
     byId("import-button").addEventListener("click", () =>
       byId("import-file").click(),
     );
