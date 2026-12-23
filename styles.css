@@ -6,6 +6,7 @@
   --line: #dcdcd3;
   --acc: #0b6b4f;
   --warn: #8a5a00;
+  --frame: #1b1b18;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -17,6 +18,7 @@
     --line: #38372f;
     --acc: #5fd0a5;
     --warn: #e8b64c;
+    --frame: #0e0e0d;
   }
 }
 
@@ -28,48 +30,76 @@
   display: none !important;
 }
 
+html,
+body {
+  height: 100%;
+}
+
 body {
   margin: 0 auto;
-  padding: 14px;
+  padding: 0 14px;
   max-width: 720px;
   background: var(--bg);
   color: var(--fg);
   font:
     16px/1.45 system-ui,
     sans-serif;
+  /* The page itself never scrolls: the stage takes what is left of the screen
+     and the footer keeps its last line above the bottom edge. */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+header {
+  flex: 0 0 auto;
+  padding-top: 8px;
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0 4px;
+}
+
+footer {
+  flex: 0 0 auto;
+  padding: 0 0 10px;
+  color: var(--mut);
+  font-size: 0.75rem;
 }
 
 h1 {
-  font-size: 1.4rem;
-  margin: 0.2rem 0;
+  font-size: 1.15rem;
+  margin: 0;
 }
 
 h2 {
-  font-size: 1.05rem;
-  margin: 0.4rem 0;
+  font-size: 0.95rem;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.lede {
-  margin: 0 0 0.8rem;
+p {
+  margin: 0;
 }
 
-.mut {
-  color: var(--mut);
-  font-size: 0.9rem;
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.names {
-  margin: 0 0 0.8rem;
+a {
+  color: var(--acc);
 }
 
-.names label {
-  display: block;
-  font-size: 0.85rem;
-  color: var(--mut);
-}
-
-.names input,
-#name-ask input {
+input {
   font: inherit;
   color: inherit;
   background: var(--card);
@@ -81,21 +111,83 @@ h2 {
   max-width: 320px;
 }
 
-.names p {
-  margin: 4px 0 0;
+label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--mut);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--acc);
+}
+
+button:disabled {
+  opacity: 0.4;
+}
+
+video {
+  background: #000;
+  border-radius: 10px;
+}
+
+.lede {
+  color: var(--mut);
+  font-size: 0.85rem;
+}
+
+.mut {
+  color: var(--mut);
+  font-size: 0.85rem;
 }
 
 .notice {
+  flex: 0 0 auto;
   border: 1px solid var(--warn);
   color: var(--warn);
   border-radius: 8px;
-  padding: 8px 10px;
-  margin: 0 0 0.8rem;
-  font-size: 0.92rem;
+  padding: 6px 10px;
+  margin: 6px 0;
+  font-size: 0.85rem;
+}
+
+.names {
+  flex: 0 0 auto;
+  padding-top: 4px;
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.corner {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.controls {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  justify-content: center;
 }
 
 .row {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -107,101 +199,198 @@ h2 {
   gap: 8px;
 }
 
-/* Fixed slots, so nothing moves under your thumb: the middle button says Play
-   thread or Stop in the same place at the same width, and Export thread keeps
-   the second row to itself in every state. */
-.controls {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+/* The three views share one column: the stage takes what is left, everything
+   else keeps the height it needs. */
+#threads-view,
+#thread-view,
+#record-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#threads-view {
+  overflow-y: auto;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-  margin: 0.6rem 0;
+  align-items: center;
+  justify-content: flex-end;
 }
 
-.controls #export {
-  grid-column: 1;
+.focus {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  /* a dark frame the clip sits in, the way a player looks: the space a short
+     clip leaves is part of the stage, not a hole in the page */
+  background: var(--frame);
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  /* the clip sits in the middle of its frame, with the room it does not use
+     above and below it */
+  align-items: center;
+  justify-content: center;
 }
 
-button {
-  font: inherit;
-  color: inherit;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px 10px;
-  min-height: 40px;
+.strip {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  justify-content: center;
 }
 
-button:hover {
-  border-color: var(--acc);
+.preview-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.threads {
-  list-style: none;
-  margin: 0;
+/* One line's height whether or not it is playing: the buttons below it stay
+   where they are. */
+.playing {
+  flex: 0 0 auto;
+  min-height: 1.2em;
+  text-align: center;
+  font-size: 0.8rem;
+}
+
+.turns {
+  flex: 0 0 auto;
+}
+
+/* A face in the strip: the person's latest reply, cropped to the tile. */
+.tile {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 0;
   padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--frame);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.thread {
+.who {
+  position: absolute;
+  left: 4px;
+  bottom: 3px;
+  max-width: calc(100% - 8px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  color: #f2f2ec;
+  background: rgb(0 0 0 / 45%);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.gen {
+  position: absolute;
+  right: 4px;
+  top: 3px;
+  font-size: 9px;
+  font-style: normal;
+  color: #f2f2ec;
+  background: rgb(0 0 0 / 45%);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.corner button {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  font-size: 15px;
+}
+
+.controls button {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.tile video {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.stage video {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.preview-wrap video {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.threads .thread {
   border-bottom: 1px solid var(--line);
-  padding: 8px 0;
-  /* the whole row is the target, not only the title */
+  padding: 6px 0;
   cursor: pointer;
 }
 
-.thread .open {
+.threads .open {
   width: 100%;
   text-align: left;
   border: 0;
   background: none;
   padding: 0;
-  font-size: 1.02rem;
+  min-height: 0;
+  font-size: 1rem;
 }
 
-.thread .meta {
+.threads .meta {
   margin: 2px 0 6px;
   color: var(--mut);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
 }
 
-.thread .row-actions button {
+.threads .row-actions button {
   font-size: 0.85rem;
   min-height: 34px;
   padding: 4px 8px;
 }
 
-/* One line's height whether or not it is playing: the buttons below stay put. */
-#playing {
-  min-height: 1.45em;
-  margin: 0.3rem 0 0;
-}
-
-video {
-  width: 100%;
-  max-height: 60vh;
-  background: #000;
-  border-radius: 8px;
-}
-
-.turns {
-  list-style: none;
-  margin: 0.4rem 0;
-  padding: 0;
-}
-
-.turns li {
-  margin: 4px 0;
-}
-
-.turn {
+.turns .turn {
   display: flex;
   gap: 10px;
   width: 100%;
   text-align: left;
   border-left: 3px solid var(--line);
   border-radius: 6px;
+  min-height: 0;
 }
 
-.turn.mine {
+.turns .turn.mine {
   border-left-color: var(--acc);
 }
 
@@ -212,15 +401,4 @@ video {
 .turn .len,
 .turn .when {
   color: var(--mut);
-}
-
-footer {
-  margin-top: 2rem;
-  border-top: 1px solid var(--line);
-  padding-top: 0.6rem;
-  font-size: 0.85rem;
-}
-
-a {
-  color: var(--acc);
 }

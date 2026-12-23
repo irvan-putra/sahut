@@ -104,6 +104,7 @@ function fakeTimers() {
     clearInterval: (id) => {
       intervals[id] = null;
     },
+    clearTimeout: () => undefined,
   };
 }
 
@@ -176,6 +177,7 @@ function setup(options = {}) {
     readText: options.readText ?? (async (file) => file.text()),
     names,
     examples: options.examples,
+    fetch: options.fetch,
     now: () => clock.at,
     random: () => 0.5,
     timers,
@@ -247,8 +249,11 @@ test("start says what this browser cannot do", async () => {
     doc.getElementById("notice-text").textContent,
     /camera and microphone/,
   );
-  assert.equal(doc.getElementById("threads-view").hidden, false);
-  assert.equal(doc.getElementById("threads-empty").hidden, false);
+  assert.equal(doc.getElementById("thread-view").hidden, false);
+  assert.equal(
+    doc.getElementById("thread-title").textContent,
+    "Baja, Kait and Oceh: the room decides",
+  );
 });
 
 test("start shows an empty thread list with nothing in the way", async () => {
@@ -332,7 +337,7 @@ test("a click on the list itself does nothing", async () => {
   doc
     .getElementById("thread-list")
     .dispatchEvent(new window.Event("click", { bubbles: true }));
-  assert.equal(doc.getElementById("thread-view").hidden, true);
+  assert.equal(window.location.hash, "");
 });
 
 test("a tap anywhere on a row opens that thread", async () => {
@@ -558,8 +563,8 @@ test("cancelling a recording throws it away and closes the camera", async () => 
   assert.equal(doc.getElementById("thread-view").hidden, false);
 });
 
-test("recording without a thread open does nothing", async () => {
-  const { app, recorder } = setup();
+test("recording with no bonfire and no example does nothing", async () => {
+  const { app, recorder } = setup({ examples: [] });
   await app.start();
   await app.startRecording();
   assert.equal(recorder.calls.start.length, 0);
@@ -588,7 +593,7 @@ test("playing a thread plays every reply in order", async () => {
   await app.goToThread("th-1");
   const played = await playWholeThread(doc, window);
   assert.equal(played.length, 2);
-  assert.equal(doc.getElementById("play").textContent, "Play bonfire");
+  assert.equal(doc.getElementById("play").textContent, "▶");
   assert.equal(doc.getElementById("playing").textContent, "");
 });
 
@@ -608,7 +613,7 @@ test("stopping playback part way through stops it", async () => {
   await new Promise((resolve) => setImmediate(resolve));
   click(doc, "play");
   assert.equal(paused, 1);
-  assert.equal(doc.getElementById("play").textContent, "Play bonfire");
+  assert.equal(doc.getElementById("play").textContent, "▶");
   stage.dispatchEvent(new window.Event("ended"));
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(doc.getElementById("playing").textContent, "");
@@ -700,7 +705,7 @@ test("walking out of a thread mid-playback clears how far it got", async () => {
   await app.goToExample("listen");
   // the line belongs to the thread that was playing, not to this one
   assert.equal(doc.getElementById("playing").textContent, "");
-  assert.equal(doc.getElementById("play").textContent, "Play bonfire");
+  assert.equal(doc.getElementById("play").textContent, "▶");
   assert.equal(app.state.playing, false);
 });
 
@@ -747,14 +752,15 @@ test("a thread that is gone falls back to the list", async () => {
   assert.equal(doc.getElementById("threads-view").hidden, false);
 });
 
-test("going back to the list clears the hash", async () => {
+test("the corner shows the list of your own bonfires", async () => {
   const { app, doc, window } = setup();
   await app.start();
   await app.newThread();
-  click(doc, "back");
+  click(doc, "own-threads");
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(window.location.hash, "#/");
+  assert.equal(window.location.hash, "#/list");
   assert.equal(doc.getElementById("threads-view").hidden, false);
+  assert.equal(doc.getElementById("thread-list").children.length, 1);
 });
 
 test("a hash typed into the address bar opens that thread", async () => {
@@ -834,21 +840,43 @@ test("with nothing injected the page still records, saves and imports", async ()
   assert.equal(store.turns.size, 2);
 });
 
-test("the home shows the examples, marked as generated", async () => {
+test("the home opens on an example, marked as generated", async () => {
   const { app, doc } = setup();
   await app.start();
-  assert.equal(doc.getElementById("examples-wrap").hidden, false);
+  assert.equal(doc.getElementById("thread-view").hidden, false);
+  assert.equal(
+    doc.getElementById("thread-title").textContent,
+    "Baja, Kait and Oceh: the room decides",
+  );
+  assert.match(doc.getElementById("thread-meta").textContent, /generated/);
   assert.equal(doc.getElementById("examples-line").hidden, true);
-  const rows = doc.getElementById("examples-list").children;
-  assert.equal(rows.length, EXAMPLES.length);
-  assert.match(rows[0].textContent, /Baja: moving a call/);
-  assert.match(rows[0].textContent, /Generated example\./);
+  // the example is joinable, so recording is offered; there is nothing of
+  // yours in it to export
+  assert.equal(doc.getElementById("record").hidden, false);
+  assert.equal(doc.getElementById("export").disabled, true);
+});
+
+test("a first visit with no example list falls back to the list", async () => {
+  const { app, doc } = setup({ examples: [] });
+  await app.start();
+  assert.equal(doc.getElementById("threads-view").hidden, false);
+  assert.equal(doc.getElementById("thread-view").hidden, true);
+});
+
+test("an example list without the landing one opens on the first", async () => {
+  const { app, doc } = setup({ examples: [EXAMPLES[0]] });
+  await app.start();
+  assert.equal(
+    doc.getElementById("thread-title").textContent,
+    "Baja: moving a call",
+  );
 });
 
 test("an example opens at its own address, with nothing that would make it yours", async () => {
   const { app, doc, window } = setup();
   await app.start();
-  doc.querySelector("#examples-list [data-action='example']").click();
+  await app.goToList();
+  doc.querySelector("#examples-links [data-action='example']").click();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(window.location.hash, "#/e/baja");
   assert.equal(doc.getElementById("thread-view").hidden, false);
@@ -857,9 +885,9 @@ test("an example opens at its own address, with nothing that would make it yours
     "Baja: moving a call",
   );
   assert.match(doc.getElementById("thread-meta").textContent, /generated/);
-  assert.equal(doc.getElementById("example-note").hidden, false);
-  assert.equal(doc.getElementById("record").hidden, true);
-  assert.equal(doc.getElementById("export").hidden, true);
+
+  assert.equal(doc.getElementById("record").hidden, false);
+  assert.equal(doc.getElementById("export").disabled, true);
   assert.equal(doc.getElementById("turns").children.length, 2);
   assert.match(doc.getElementById("turns").textContent, /generated/);
 });
@@ -892,7 +920,6 @@ test("clicking one reply of an example plays that clip", async () => {
 test("with no example list the compact line is not rendered at all", async () => {
   const { app, doc } = setup({ examples: [] });
   await app.start();
-  assert.equal(doc.getElementById("examples-wrap").hidden, true);
   assert.equal(doc.getElementById("examples-line").hidden, true);
   assert.equal(doc.getElementById("examples-links").childElementCount, 0);
 });
@@ -906,7 +933,7 @@ test("with threads of your own and no example list, nothing says Examples:", asy
 test("with threads of your own the examples step aside", async () => {
   const { app, doc } = setup({ store: await seededStore() });
   await app.start();
-  assert.equal(doc.getElementById("examples-wrap").hidden, true);
+  await app.goToList();
   assert.equal(doc.getElementById("examples-line").hidden, false);
 });
 
@@ -925,7 +952,7 @@ test("leaving a thread stops the playback that was running in it", async () => {
   await app.goToExample("baja");
   assert.equal(paused, 1);
   assert.equal(app.state.playing, false);
-  assert.equal(doc.getElementById("play").textContent, "Play bonfire");
+  assert.equal(doc.getElementById("play").textContent, "▶");
 
   click(doc, "play");
   await new Promise((resolve) => setImmediate(resolve));
@@ -1203,4 +1230,253 @@ test("a thread of four says how many people are in it", async () => {
     [...doc.querySelectorAll("#turns .side")].map((span) => span.textContent),
     ["Baja", "Kait", "Oceh", "Anon"],
   );
+});
+
+function stageBox(doc, width, height) {
+  doc.getElementById("stage-wrap").getBoundingClientRect = () => ({
+    width,
+    height,
+    top: 0,
+    left: 0,
+    right: width,
+    bottom: height,
+  });
+}
+
+function clipFetcher() {
+  const asked = [];
+  const fetch = async (src) => {
+    asked.push(src);
+    return {
+      ok: true,
+      blob: async () => new Blob([src], { type: "video/webm" }),
+    };
+  };
+  fetch.asked = asked;
+  return fetch;
+}
+
+test("the stage is sized from the box it is given, not from fixed numbers", async () => {
+  const { app, doc } = setup();
+  await app.start();
+  stageBox(doc, 383, 621);
+  app.render();
+  const strip = doc.getElementById("strip");
+  assert.equal(strip.style.height, "92px");
+  const tiles = [...strip.children];
+  assert.equal(tiles.length, 3);
+  assert.equal(tiles[0].style.width, "122px");
+  assert.equal(tiles[0].style.height, "92px");
+  // a tile this wide can say the whole word
+  assert.equal(tiles[0].querySelector(".gen").textContent, "generated");
+  // the person in focus is not in the strip with themselves
+  assert.deepEqual(
+    tiles.map((tile) => tile.querySelector(".who").textContent),
+    ["Kait", "Oceh", "Anon"],
+  );
+});
+
+test("a small tile shortens the tag to a letter", async () => {
+  const { app, doc } = setup();
+  await app.start();
+  stageBox(doc, 300, 700);
+  app.render();
+  const tile = doc.querySelector("#strip .tile");
+  assert.equal(tile.querySelector(".gen").textContent, "g");
+});
+
+test("a clip that says how tall it is changes the strip it gets", async () => {
+  const { app, doc, window } = setup();
+  await app.start();
+  const stage = doc.getElementById("stage");
+  Object.defineProperty(stage, "videoWidth", {
+    value: 100,
+    configurable: true,
+  });
+  Object.defineProperty(stage, "videoHeight", {
+    value: 100,
+    configurable: true,
+  });
+  stage.dispatchEvent(new window.Event("loadedmetadata"));
+  assert.equal(app.state.ratios.get("s:Baja"), 1);
+  // a video that does not know its own size yet changes nothing
+  const before = app.state.ratios.size;
+  Object.defineProperty(stage, "videoHeight", { value: 0, configurable: true });
+  stage.dispatchEvent(new window.Event("loadedmetadata"));
+  assert.equal(app.state.ratios.size, before);
+});
+
+test("tapping a face in the strip brings that person into focus and plays them", async () => {
+  const { app, doc } = setup();
+  await app.start();
+  const stage = doc.getElementById("stage");
+  const played = [];
+  stage.play = () => {
+    played.push(stage.src);
+    return Promise.resolve();
+  };
+  const tile = [...doc.querySelectorAll("#strip .tile")].find(
+    (one) => one.querySelector(".who").textContent === "Kait",
+  );
+  tile.click();
+  assert.equal(app.state.focused, "s:Kait");
+  assert.equal(played.length, 1);
+  assert.match(played[0], /examples\/kait-3\.webm$/);
+  assert.equal(
+    doc.getElementById("stage").src.endsWith("examples/kait-3.webm"),
+    true,
+  );
+});
+
+test("the person in focus follows the reply that is playing", async () => {
+  const { app, doc, window } = setup();
+  await app.start();
+  const stage = doc.getElementById("stage");
+  const expected = {
+    "s:Baja": "examples/baja-3.webm",
+    "s:Kait": "examples/kait-3.webm",
+  };
+  stage.play = () => {
+    assert.equal(stage.src.endsWith(expected[app.state.focused]), true);
+    return Promise.resolve();
+  };
+  const playing = app.togglePlay();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("playing").textContent, "Playing 1 of 6");
+  assert.equal(app.state.focused, "s:Baja");
+  stage.dispatchEvent(new window.Event("ended"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("playing").textContent, "Playing 2 of 6");
+  assert.equal(app.state.focused, "s:Kait");
+  // stopped part way through, the rest is not played
+  app.state.playing = false;
+  stage.dispatchEvent(new window.Event("ended"));
+  await playing;
+});
+
+test("recording into an example forks it, and the example stays as it was", async () => {
+  const fetch = clipFetcher();
+  const { app, doc, store } = setup({ fetch });
+  await app.start();
+  click(doc, "record");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("record-view").hidden, false);
+  click(doc, "stop");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.threads.size, 1);
+  const thread = [...store.threads.values()][0];
+  assert.equal(thread.title, "From the fire of Baja, Kait and Oceh");
+  assert.deepEqual(
+    thread.people.map((person) => person.name),
+    ["Baja", "Kait", "Oceh"],
+  );
+  const turns = [...store.turns.values()];
+  // the example's five replies from the others, plus yours; its own stand-in
+  // for your side is not carried over
+  assert.equal(turns.length, 6);
+  assert.equal(fetch.asked.length, 5);
+  const copied = turns.filter((turn) => turn.author === "them");
+  assert.equal(copied.length, 5);
+  assert.ok(copied.every((turn) => turn.generated === true));
+  assert.equal(turns.filter((turn) => turn.author === "me").length, 1);
+  // the example itself is untouched
+  assert.equal(EXAMPLES.find((one) => one.id === "room").turns.length, 6);
+});
+
+test("a forked fire says its generated replies are generated", async () => {
+  const { app, doc } = setup({ fetch: clipFetcher() });
+  await app.start();
+  const thread = await app.forkExample(
+    EXAMPLES.find((one) => one.id === "room"),
+  );
+  assert.equal(app.state.openId, thread.id);
+  const tags = [...doc.querySelectorAll("#strip .gen")].map(
+    (tag) => tag.hidden === false,
+  );
+  // Baja is in focus, so Kait and Oceh are the strip, both still tagged
+  assert.deepEqual(tags, [true, true]);
+  assert.match(
+    doc.querySelector("#strip .tile").getAttribute("aria-label"),
+    /generated example/,
+  );
+});
+
+test("an example that cannot be copied says so and starts with yours", async () => {
+  const cases = [
+    undefined,
+    async () => ({ ok: false }),
+    async () => {
+      throw new Error("offline");
+    },
+  ];
+  for (const fetch of cases) {
+    const { app, doc, store } = setup({ fetch });
+    await app.start();
+    await app.forkExample(EXAMPLES.find((one) => one.id === "room"));
+    assert.equal(store.threads.size, 1);
+    assert.equal(store.turns.size, 0);
+    assert.match(
+      doc.getElementById("notice-text").textContent,
+      /could not be copied/,
+    );
+  }
+});
+
+test("a recording whose bonfire went away in the meantime is not saved", async () => {
+  const { app, doc, window, store } = setup({ fetch: clipFetcher() });
+  await app.start();
+  click(doc, "record");
+  await new Promise((resolve) => setImmediate(resolve));
+  // the visitor leaves the example while the camera is still running
+  window.location.hash = "#/list";
+  window.dispatchEvent(new window.Event("hashchange"));
+  await new Promise((resolve) => setImmediate(resolve));
+  click(doc, "stop");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.turns.size, 0);
+  assert.equal(doc.getElementById("threads-view").hidden, false);
+});
+
+test("a long press on a symbol says in words what it does", async () => {
+  const { app, doc, window } = setup();
+  await app.start();
+  const record = doc.getElementById("record");
+  // a leave with nothing pressed has nothing to cancel
+  record.dispatchEvent(new window.Event("pointerleave"));
+  assert.equal(doc.getElementById("notice").hidden, true);
+  record.dispatchEvent(new window.Event("pointerdown"));
+  assert.equal(
+    doc.getElementById("notice-text").textContent,
+    "Record a reply.",
+  );
+  record.dispatchEvent(new window.Event("pointerup"));
+});
+
+test("a click on the strip itself, or on a face that is gone, does nothing", async () => {
+  const { app, doc, window } = setup();
+  await app.start();
+  const strip = doc.getElementById("strip");
+  strip.dispatchEvent(new window.Event("click", { bubbles: true }));
+  const gone = doc.createElement("button");
+  gone.dataset.focus = "s:Nobody";
+  strip.append(gone);
+  const stage = doc.getElementById("stage");
+  const before = stage.src;
+  gone.click();
+  assert.equal(stage.src, before);
+  assert.equal(app.state.focused, "s:Baja");
+});
+
+test("a two-sided example forks with its side named", async () => {
+  const { app, store } = setup({ fetch: clipFetcher() });
+  await app.start();
+  const thread = await app.forkExample(
+    EXAMPLES.find((one) => one.id === "baja"),
+  );
+  // the example names no speaker per turn, so its side is the name it carries
+  assert.deepEqual(
+    thread.people.map((person) => person.name),
+    ["Baja"],
+  );
+  assert.equal(store.turns.size, 1);
 });

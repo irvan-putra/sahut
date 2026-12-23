@@ -22,7 +22,8 @@ test("boot opens the device database and starts the page on it", async () => {
     }
   };
   const app = await boot(window.document, window, new IDBFactory());
-  assert.equal(window.document.getElementById("threads-view").hidden, false);
+  // the home page opens on an example bonfire, not on a list
+  assert.equal(window.document.getElementById("thread-view").hidden, false);
   assert.equal(window.document.getElementById("threads-empty").hidden, false);
   app.state.threads.length = 0;
 });

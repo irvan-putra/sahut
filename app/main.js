@@ -17,6 +17,17 @@ import {
 } from "./capabilities.js";
 import { Recorder } from "./recorder.js";
 import { playInOrder } from "./player.js";
+import { layoutStage, stagePeople } from "./stage.js";
+
+/** The example the home page opens on: four people, so the strip shows what a
+ * bonfire with more than two sides looks like before anyone has one. */
+const LANDING_EXAMPLE = "room";
+/** The address of the list of your own bonfires. */
+const LIST_HASH = "#/list";
+/** A strip tile this wide can say the whole word "generated" instead of "g". */
+const TAG_WIDE = 110;
+/** How tall a clip is taken to be until it says otherwise. */
+const DEFAULT_RATIO = 4 / 3;
 
 const CONSTRAINTS = {
   video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
@@ -51,6 +62,7 @@ export function createApp(deps) {
   const download =
     deps.download ?? ((name, text) => saveFile(win, name, new Blob([text])));
   const readText = deps.readText ?? ((file) => file.text());
+  const fetchClip = deps.fetch ?? win.fetch;
   const timers = deps.timers ?? {
     setTimeout: win.setTimeout.bind(win),
     setInterval: win.setInterval.bind(win),
@@ -90,7 +102,12 @@ export function createApp(deps) {
     clock: null,
     playing: false,
     playingKey: "",
-    stageKey: "",
+    routeKey: "",
+    focused: "",
+    people: [],
+    ratios: new Map(),
+    tiles: new Map(),
+    recordBack: "thread",
   };
 
   /**
@@ -256,21 +273,51 @@ export function createApp(deps) {
       state.openId === null ? [] : await store.turnsFor(state.openId);
   }
 
+  /**
+   * @returns {any} the example the home page opens on, or null when there are
+   *   no examples to open on
+   */
+  function landingExample() {
+    return (
+      examples.find((item) => item.id === LANDING_EXAMPLE) ??
+      examples[0] ??
+      null
+    );
+  }
+
   function route() {
-    const example = /^#\/e\/(.+)$/.exec(win.location.hash);
-    const thread = /^#\/t\/(.+)$/.exec(win.location.hash);
-    state.example =
-      example === null ? null : exampleById(decodeURIComponent(example[1]));
-    state.openId = thread === null ? null : decodeURIComponent(thread[1]);
-    if (state.example !== null) {
-      state.view = "example";
-    } else if (state.openId === null) {
+    const hash = win.location.hash;
+    const example = /^#\/e\/(.+)$/.exec(hash);
+    const thread = /^#\/t\/(.+)$/.exec(hash);
+    const before = routeKey();
+    if (thread !== null) {
+      state.openId = decodeURIComponent(thread[1]);
+      state.example = null;
+      if (state.view !== "record") {
+        state.view = "thread";
+      }
+    } else if (example !== null) {
+      state.openId = null;
+      state.example = exampleById(decodeURIComponent(example[1]));
+      state.view = state.example === null ? "threads" : "example";
+    } else if (hash === LIST_HASH) {
+      state.openId = null;
+      state.example = null;
       state.view = "threads";
-    } else if (state.view !== "record") {
-      state.view = "thread";
+    } else {
+      // The home page opens on an example bonfire: what a bonfire is comes
+      // before any list of them, and the example can be joined.
+      state.openId = null;
+      state.example = landingExample();
+      state.view = state.example === null ? "threads" : "example";
     }
     if (state.playing && state.playingKey !== routeKey()) {
       stopPlaying();
+    }
+    if (before !== routeKey()) {
+      // a different bonfire is on the stage: the first person to speak is the
+      // one in focus, not whoever was in focus in the last one
+      state.focused = "";
     }
   }
 
@@ -298,6 +345,12 @@ export function createApp(deps) {
 
   function goToThread(threadId) {
     win.location.hash = threadId === null ? "#/" : `#/t/${threadId}`;
+    route();
+    return refresh();
+  }
+
+  function goToList() {
+    win.location.hash = LIST_HASH;
     route();
     return refresh();
   }
@@ -349,27 +402,6 @@ export function createApp(deps) {
       list.append(threadRow(thread, state.counts.get(thread.id)));
     }
     byId("threads-empty").hidden = live.length > 0;
-    const examplesList = byId("examples-list");
-    examplesList.replaceChildren();
-    for (const example of examples) {
-      const open = node("button", {
-        type: "button",
-        className: "open",
-        textContent: example.title,
-      });
-      open.dataset.action = "example";
-      open.dataset.id = example.id;
-      examplesList.append(
-        node("li", { className: "thread example" }, [
-          open,
-          node("p", {
-            className: "meta",
-            textContent: `${example.note} Generated example.`,
-          }),
-        ]),
-      );
-    }
-    byId("examples-wrap").hidden = live.length > 0 || examples.length === 0;
     const links = byId("examples-links");
     links.replaceChildren();
     for (const [index, example] of examples.entries()) {
@@ -448,7 +480,7 @@ export function createApp(deps) {
   function renderThread(thread) {
     byId("thread-title").textContent = thread.title;
     byId("thread-meta").textContent = threadMeta(thread, state.turns);
-    byId("play").textContent = state.playing ? "Stop" : "Play bonfire";
+    setPlaySymbol(state.playing);
     renderTurns();
   }
 
@@ -461,8 +493,8 @@ export function createApp(deps) {
       ),
     ).size;
     byId("thread-meta").textContent =
-      `Example bonfire · ${example.turns.length} replies from ${people} people · generated, not a recording of anyone`;
-    byId("play").textContent = state.playing ? "Stop" : "Play bonfire";
+      `Example · ${example.turns.length} replies from ${people} people · generated, not a recording of anyone`;
+    setPlaySymbol(state.playing);
     renderTurns();
   }
 
@@ -475,15 +507,16 @@ export function createApp(deps) {
     const inThread = state.view === "thread" || state.view === "example";
     byId("threads-view").hidden = state.view !== "threads";
     byId("thread-view").hidden = !inThread;
-    byId("record").hidden = state.view === "example";
-    byId("export").hidden = state.view === "example";
-    byId("example-note").hidden = state.view !== "example";
+    // An example has nothing of yours to export, but it can be joined: the
+    // record button forks it instead of being hidden. Export keeps its place in
+    // the row and is only switched off, so the row never moves.
+    byId("export").disabled = state.view === "example";
     byId("record-view").hidden = state.view !== "record";
     byId("notice").hidden = state.notice === "";
     byId("notice-text").textContent = state.notice;
-    if (state.view === "threads") {
-      renderThreads();
-    }
+    // The list is built whether or not it is on screen: it costs nothing and
+    // the count of replies on each row is ready when the corner is pressed.
+    renderThreads();
     if (thread !== null) {
       renderThread(thread);
     }
@@ -491,7 +524,7 @@ export function createApp(deps) {
       renderExample(example);
     }
     if (inThread) {
-      primeStage(currentTurns());
+      renderStage(currentTurns());
     }
   }
 
@@ -608,59 +641,200 @@ export function createApp(deps) {
   }
 
   /**
-   * @param {any} turn
-   * @returns {Promise<void>}
-   */
-  /**
-   * Put one reply on the stage, paused.
+   * Put one reply into one video element, keeping the object URL it already
+   * has: a re-render must not restart the clip that is playing.
+   * @param {any} video
    * @param {any} turn
    */
-  function setStageSource(turn) {
-    const stage = byId("stage");
+  function setSource(video, turn) {
     if (turn.src !== undefined) {
-      stage.src = turn.src;
+      video.src = turn.src;
       return;
     }
-    if (stage.dataset.turnId === turn.id && stage.dataset.url !== undefined) {
+    if (video.dataset.turnId === turn.id && video.dataset.url !== undefined) {
       return;
     }
-    if (stage.dataset.url !== undefined) {
-      win.URL.revokeObjectURL(stage.dataset.url);
+    if (video.dataset.url !== undefined) {
+      win.URL.revokeObjectURL(video.dataset.url);
     }
-    stage.dataset.turnId = turn.id;
-    stage.dataset.url = win.URL.createObjectURL(turn.blob);
-    stage.src = stage.dataset.url;
+    video.dataset.turnId = turn.id;
+    video.dataset.url = win.URL.createObjectURL(turn.blob);
+    video.src = video.dataset.url;
   }
 
   /**
-   * Show the first reply of what is open, before anyone presses play, so the
-   * video has its size from the moment the thread opens and the page below it
-   * does not move on the first play.
+   * What to call the person who recorded one reply, and which person on the
+   * stage it is: the example's speaker when it names one, and otherwise the
+   * person the bonfire says recorded it.
+   * @param {any} turn
+   * @returns {{key: string, name: string}}
+   */
+  function describeTurn(turn) {
+    if (state.view === "example") {
+      const sides = {
+        myName: state.myName,
+        theirName: state.example.theirName,
+      };
+      const name = turn.speaker ?? model.sideLabel(sides, turn.author);
+      return { key: `s:${name}`, name };
+    }
+    const thread = currentThread();
+    if (turn.author === model.ME) {
+      return { key: "me", name: model.sideLabel(thread, model.ME) };
+    }
+    const people = thread.people ?? [];
+    const person =
+      people.find((item) => item.id === turn.personId) ?? people[0] ?? null;
+    const key = person === null ? "them" : `p:${person.id}`;
+    return { key, name: model.speakerName(thread, turn) };
+  }
+
+  /**
+   * @param {any} turn
+   * @returns {boolean} whether this reply is a generated example, which keeps
+   *   its tag even after it has been carried into someone's own bonfire
+   */
+  function isGenerated(turn) {
+    return turn.generated === true || state.view === "example";
+  }
+
+  /**
+   * One face in the strip. The element is kept between renders: the strip
+   * shows the same people from one reply to the next, and rebuilding it would
+   * reload every clip each time the person in focus changed.
+   * @param {{key: string, name: string, turn: any}} person
+   * @returns {any}
+   */
+  function tileFor(person) {
+    let tile = state.tiles.get(person.key);
+    if (tile === undefined) {
+      const video = doc.createElement("video");
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.setAttribute("aria-hidden", "true");
+      tile = {
+        video,
+        who: node("span", { className: "who" }),
+        gen: node("i", { className: "gen", textContent: "g" }),
+        button: node("button", { type: "button", className: "tile" }),
+      };
+      tile.gen.title = "generated example";
+      tile.gen.setAttribute("aria-hidden", "true");
+      tile.button.dataset.focus = person.key;
+      tile.button.append(tile.video, tile.who, tile.gen);
+      video.addEventListener("loadedmetadata", () =>
+        rememberRatio(video, person.key),
+      );
+      state.tiles.set(person.key, tile);
+    }
+    const generated = isGenerated(person.turn);
+    tile.button.setAttribute(
+      "aria-label",
+      `Show ${person.name}${generated ? ", generated example" : ""}`,
+    );
+    tile.who.textContent = person.name;
+    tile.gen.hidden = !generated;
+    setSource(tile.video, person.turn);
+    return tile.button;
+  }
+
+  /**
+   * @param {any} video
+   * @param {string} key
+   */
+  function rememberRatio(video, key) {
+    if (video.videoHeight === 0) {
+      return;
+    }
+    state.ratios.set(key, video.videoWidth / video.videoHeight);
+    layoutNow();
+  }
+
+  /**
+   * Size the stage from the box it was given: the strip is as tall as a row of
+   * faces needs at this width, and the focus takes the rest of it.
+   */
+  function layoutNow() {
+    const people = state.people;
+    const strip = byId("strip");
+    if (people.length === 0) {
+      strip.style.height = "";
+      return;
+    }
+    const box = byId("stage-wrap").getBoundingClientRect();
+    if (box.width <= 0 || box.height <= 0) {
+      return;
+    }
+    const ratios = people.map(
+      (person) => state.ratios.get(person.key) ?? DEFAULT_RATIO,
+    );
+    const focused = Math.max(
+      0,
+      people.findIndex((person) => person.key === state.focused),
+    );
+    const size = layoutStage({
+      width: box.width,
+      height: box.height,
+      ratios,
+      focused,
+    });
+    const stage = byId("stage");
+    stage.style.width = `${Math.round(size.focusWidth)}px`;
+    stage.style.height = `${Math.round(size.focusHeight)}px`;
+    strip.style.height = `${Math.round(size.strip)}px`;
+    const tiles = [...strip.children];
+    for (const [position, tile] of tiles.entries()) {
+      const width = Math.round(size.tiles[position].width);
+      tile.style.width = `${width}px`;
+      tile.style.height = `${Math.round(size.tiles[position].height)}px`;
+      tile.querySelector(".gen").textContent =
+        width >= TAG_WIDE ? "generated" : "g";
+    }
+  }
+
+  /**
+   * Put what is open on the stage: one reply in focus, everyone else in the
+   * strip below it, and nothing at all when the bonfire has no replies.
    * @param {any[]} turns
    */
-  function primeStage(turns) {
-    const stage = byId("stage");
-    const first = model.orderTurns(turns)[0];
-    const key = `${routeKey()}:${first === undefined ? "" : first.id}`;
-    if (state.stageKey === key) {
+  function renderStage(turns) {
+    const people = stagePeople(turns, describeTurn);
+    state.people = people;
+    const keys = people.map((person) => person.key);
+    if (!keys.includes(state.focused)) {
+      state.focused = keys.length === 0 ? "" : keys[0];
+    }
+    const strip = byId("strip");
+    strip.replaceChildren();
+    const focus = people.find((person) => person.key === state.focused);
+    if (focus === undefined) {
+      clearStage();
+      layoutNow();
       return;
     }
-    state.stageKey = key;
-    if (first === undefined) {
-      if (stage.dataset.url !== undefined) {
-        win.URL.revokeObjectURL(stage.dataset.url);
+    setSource(byId("stage"), focus.turn);
+    for (const person of people) {
+      if (person.key !== state.focused) {
+        strip.append(tileFor(person));
       }
-      delete stage.dataset.url;
-      delete stage.dataset.turnId;
-      stage.removeAttribute("src");
-      return;
     }
-    setStageSource(first);
+    layoutNow();
+  }
+
+  function clearStage() {
+    const stage = byId("stage");
+    if (stage.dataset.url !== undefined) {
+      win.URL.revokeObjectURL(stage.dataset.url);
+    }
+    delete stage.dataset.url;
+    delete stage.dataset.turnId;
+    stage.removeAttribute("src");
   }
 
   function playTurn(turn) {
     const stage = byId("stage");
-    setStageSource(turn);
+    setSource(stage, turn);
     return new Promise((resolve) => {
       const done = () => {
         stage.removeEventListener("ended", done);
@@ -677,6 +851,42 @@ export function createApp(deps) {
   }
 
   /**
+   * The play button is a symbol; the words live in its name and its hint.
+   * @param {boolean} playing
+   */
+  function setPlaySymbol(playing) {
+    const play = byId("play");
+    play.textContent = playing ? "■" : "▶";
+    play.setAttribute("aria-label", playing ? "Stop" : "Play bonfire");
+    play.dataset.hint = playing ? "Stop" : "Play bonfire";
+  }
+
+  /**
+   * A long press on a symbol says what it does in words, so a symbol is never
+   * the only thing someone has to guess at.
+   */
+  function bindHints() {
+    for (const button of doc.querySelectorAll("[data-hint]")) {
+      let timer = null;
+      const start = () => {
+        timer = timers.setTimeout(() => {
+          setNotice(`${button.dataset.hint}.`);
+        }, 450);
+      };
+      const stop = () => {
+        if (timer !== null) {
+          timers.clearTimeout(timer);
+          timer = null;
+        }
+      };
+      button.addEventListener("pointerdown", start);
+      button.addEventListener("pointerup", stop);
+      button.addEventListener("pointerleave", stop);
+      button.addEventListener("pointercancel", stop);
+    }
+  }
+
+  /**
    * Stop playback, and clear the line that says how far it got. Every way of
    * stopping goes through here, including walking out of a thread, so the line
    * can never keep saying "Playing 1 of 6" over a different thread.
@@ -685,7 +895,7 @@ export function createApp(deps) {
     state.playing = false;
     byId("stage").pause();
     byId("playing").textContent = "";
-    byId("play").textContent = "Play bonfire";
+    setPlaySymbol(false);
   }
 
   async function togglePlay() {
@@ -701,11 +911,15 @@ export function createApp(deps) {
     }
     state.playing = true;
     state.playingKey = routeKey();
-    byId("play").textContent = "Stop";
+    setPlaySymbol(true);
     const played = await playInOrder(turns, {
       play: playTurn,
       wait: (ms) => new Promise((resolve) => timers.setTimeout(resolve, ms)),
       onTurn: (index) => {
+        // the person speaking comes into focus, and everyone else is in the
+        // strip under them
+        state.focused = describeTurn(turns[index]).key;
+        renderStage(turns);
         byId("playing").textContent = `Playing ${index + 1} of ${turns.length}`;
       },
       stopped: () => !state.playing,
@@ -719,10 +933,10 @@ export function createApp(deps) {
   }
 
   async function startRecording() {
-    const thread = currentThread();
-    if (thread === null) {
+    if (currentThread() === null && state.example === null) {
       return;
     }
+    state.recordBack = state.view;
     const recorder = recorderFor({});
     try {
       const stream = await recorder.start(CONSTRAINTS);
@@ -741,6 +955,101 @@ export function createApp(deps) {
     }
   }
 
+  /**
+   * Where the reply goes: the bonfire on screen, or a new one forked from the
+   * example on screen. An example is never written into.
+   * @returns {Promise<any>} the thread the reply belongs to, or null when there
+   *   is nowhere to put it
+   */
+  async function threadToRecordInto() {
+    const thread = currentThread();
+    if (thread !== null) {
+      return thread;
+    }
+    if (state.example === null) {
+      return null;
+    }
+    return forkExample(state.example);
+  }
+
+  /**
+   * Fetch one of the example's clips, so it can live in a bonfire of your own.
+   * @param {string} src
+   * @returns {Promise<any>} the clip, or null when it cannot be read
+   */
+  async function copyClip(src) {
+    if (fetchClip === undefined) {
+      return null;
+    }
+    try {
+      const response = await fetchClip(src);
+      if (response.ok !== true) {
+        return null;
+      }
+      return await response.blob();
+    } catch {
+      // a clip that cannot be read is simply not carried over
+      return null;
+    }
+  }
+
+  /**
+   * Recording into an example forks it: the example stays exactly as it was,
+   * and you get your own bonfire carrying the replies you were answering. The
+   * generated replies keep their tag, so nobody mistakes them for recordings.
+   * @param {any} example
+   * @returns {Promise<any>} the new thread
+   */
+  async function forkExample(example) {
+    const at = now();
+    const base = model.createThread(at, random, state.myName);
+    const thread = {
+      ...base,
+      title: `From the fire of ${example.theirName}`,
+      theirName: example.theirName,
+    };
+    const theirs = model
+      .orderTurns(example.turns)
+      .filter((turn) => turn.author === model.THEM);
+    const people = new Map();
+    const copied = [];
+    for (const [position, turn] of theirs.entries()) {
+      const name = turn.speaker ?? example.theirName;
+      if (!people.has(name)) {
+        people.set(name, {
+          id: `${thread.id}-p${people.size + 1}`,
+          name,
+        });
+      }
+      const blob = await copyClip(turn.src);
+      if (blob === null) {
+        continue;
+      }
+      copied.push({
+        id: `${thread.id}-${turn.id}`,
+        threadId: thread.id,
+        author: model.THEM,
+        personId: people.get(name).id,
+        mimeType: "video/webm",
+        durationMs: turn.durationMs,
+        sizeBytes: blob.size,
+        createdAt: at + position + 1,
+        generated: true,
+        blob,
+      });
+    }
+    const forked = { ...thread, people: [...people.values()] };
+    await store.putThread(forked);
+    await store.putTurns(copied);
+    await goToThread(forked.id);
+    if (copied.length === 0) {
+      setNotice(
+        "The example's replies could not be copied, so this bonfire starts with yours.",
+      );
+    }
+    return forked;
+  }
+
   async function stopRecording() {
     const recorder = state.recording;
     if (recorder === null) {
@@ -748,11 +1057,19 @@ export function createApp(deps) {
     }
     timers.clearInterval(state.clock);
     state.recording = null;
-    state.view = "thread";
+    state.view = state.recordBack;
     const result = await recorder.stop();
     byId("preview").srcObject = null;
+    const thread = await threadToRecordInto();
+    if (thread === null) {
+      // the bonfire this was recorded into is gone: the list is the only
+      // place left to stand
+      state.view = "threads";
+      render();
+      return;
+    }
     const turn = model.createTurn({
-      threadId: state.openId,
+      threadId: thread.id,
       author: model.ME,
       mimeType: result.mimeType,
       durationMs: result.durationMs,
@@ -761,10 +1078,7 @@ export function createApp(deps) {
       random,
     });
     await store.putTurns([{ ...turn, blob: result.blob }]);
-    const thread = currentThread();
-    if (thread !== null) {
-      await store.putThread({ ...thread, updatedAt: now() });
-    }
+    await store.putThread({ ...thread, updatedAt: now() });
     await refresh();
     setNotice("");
   }
@@ -776,7 +1090,7 @@ export function createApp(deps) {
       state.recording = null;
     }
     byId("preview").srcObject = null;
-    state.view = "thread";
+    state.view = state.recordBack;
     render();
   }
 
@@ -809,7 +1123,30 @@ export function createApp(deps) {
     }
     const turn = currentTurns().find((item) => item.id === target.dataset.turn);
     if (turn !== undefined) {
-      playTurn(turn);
+      focusTurn(turn);
+    }
+  }
+
+  /**
+   * Bring one person into focus and play their reply.
+   * @param {any} turn
+   */
+  function focusTurn(turn) {
+    state.focused = describeTurn(turn).key;
+    renderStage(model.orderTurns(currentTurns()));
+    return playTurn(turn);
+  }
+
+  function onStripClick(event) {
+    const target = event.target.closest("[data-focus]");
+    if (target === null) {
+      return;
+    }
+    const person = state.people.find(
+      (item) => item.key === target.dataset.focus,
+    );
+    if (person !== undefined) {
+      focusTurn(person.turn);
     }
   }
 
@@ -825,19 +1162,24 @@ export function createApp(deps) {
 
   function bind() {
     byId("new-thread").addEventListener("click", newThread);
+    byId("own-threads").addEventListener("click", goToList);
     byId("import-button").addEventListener("click", () =>
       byId("import-file").click(),
     );
     byId("import-file").addEventListener("change", onImportChange);
     byId("thread-list").addEventListener("click", onThreadListClick);
-    byId("examples-list").addEventListener("click", onThreadListClick);
-    byId("back").addEventListener("click", () => goToThread(null));
+    byId("examples-links").addEventListener("click", onThreadListClick);
     byId("record").addEventListener("click", startRecording);
     byId("stop").addEventListener("click", stopRecording);
     byId("cancel").addEventListener("click", cancelRecording);
     byId("play").addEventListener("click", togglePlay);
     byId("export").addEventListener("click", () => exportThread(state.openId));
     byId("turns").addEventListener("click", onTurnsClick);
+    byId("strip").addEventListener("click", onStripClick);
+    byId("stage").addEventListener("loadedmetadata", () =>
+      rememberRatio(byId("stage"), state.focused),
+    );
+    win.addEventListener("resize", layoutNow);
     byId("my-name").addEventListener("change", () =>
       saveName(byId("my-name").value),
     );
@@ -861,6 +1203,7 @@ export function createApp(deps) {
       setNotice(missing.join(" "));
     }
     bind();
+    bindHints();
     route();
     await refresh();
   }
@@ -878,6 +1221,8 @@ export function createApp(deps) {
     answerName,
     exportThread,
     goToExample,
+    goToList,
+    forkExample,
     startRecording,
     stopRecording,
     cancelRecording,

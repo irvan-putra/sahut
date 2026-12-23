@@ -13,28 +13,33 @@
   </head>
   <body>
     <header>
-      <h1>sahut</h1>
-      <p class="lede">
-        A bonfire for people who are not online at the same time. Record a short
-        reply; the bonfire plays back as call and response, everyone who added a
-        voice still round the fire.
-      </p>
+      <div class="top">
+        <div>
+          <h1>sahut</h1>
+          <p class="lede">
+            A bonfire for people who are not online at the same time.
+          </p>
+        </div>
+        <div class="corner">
+          <button
+            id="new-thread"
+            type="button"
+            aria-label="New bonfire"
+            data-hint="New bonfire"
+          >
+            +
+          </button>
+          <button
+            id="own-threads"
+            type="button"
+            aria-label="Your bonfires"
+            data-hint="Your bonfires"
+          >
+            ▤
+          </button>
+        </div>
+      </div>
     </header>
-
-    <div class="names">
-      <label for="my-name">Your name</label>
-      <input
-        id="my-name"
-        type="text"
-        maxlength="40"
-        autocomplete="off"
-        placeholder="Anon"
-      />
-      <p class="mut">
-        A label on this device only: not an account, and nothing is uploaded.
-        Your replies carry it, and it travels in the file you export.
-      </p>
-    </div>
 
     <div id="name-ask" class="notice" hidden>
       <p>Whose replies are these? The file came without a name for its side.</p>
@@ -56,11 +61,10 @@
     </p>
 
     <main>
-      <section id="threads-view" aria-labelledby="threads-heading">
+      <section id="threads-view" hidden aria-labelledby="threads-heading">
         <div class="row">
           <h2 id="threads-heading">Your bonfires</h2>
           <span class="row-actions">
-            <button id="new-thread" type="button">New bonfire</button>
             <button id="import-button" type="button">Import a file</button>
           </span>
         </div>
@@ -72,40 +76,60 @@
         />
         <ul id="thread-list" class="threads"></ul>
         <p id="threads-empty" class="mut" hidden>
-          No bonfires yet. Press "New bonfire" to start one.
+          No bonfires of your own yet. Press + to start one.
         </p>
-
-        <section id="examples-wrap" aria-labelledby="examples-heading">
-          <h2 id="examples-heading">Examples</h2>
-          <p class="mut">
-            Generated examples, not recordings of anyone. Press one to see what
-            a bonfire is; the play button runs it as call and response. Baja,
-            Kait and Oceh are original characters made up for these examples,
-            and are not affiliated with anyone.
-          </p>
-          <ul id="examples-list" class="threads"></ul>
-        </section>
         <p id="examples-line" class="mut" hidden>
           Examples: <span id="examples-links"></span>
         </p>
+        <div class="names">
+          <label for="my-name">Your name</label>
+          <input
+            id="my-name"
+            type="text"
+            maxlength="40"
+            autocomplete="off"
+            placeholder="Anon"
+          />
+        </div>
       </section>
 
       <section id="thread-view" hidden aria-labelledby="thread-title">
-        <button id="back" type="button">All bonfires</button>
         <h2 id="thread-title">Bonfire</h2>
         <p id="thread-meta" class="mut"></p>
-        <p id="example-note" class="notice" hidden>
-          This is a generated example bonfire: the replies are drawn, not
-          recorded by anyone. Record your own reply to start a bonfire of yours.
-        </p>
-        <video id="stage" playsinline controls></video>
+        <div id="stage-wrap" class="stage">
+          <div id="focus" class="focus">
+            <video id="stage" playsinline controls preload="auto"></video>
+          </div>
+          <div id="strip" class="strip"></div>
+        </div>
         <p id="playing" class="mut"></p>
         <div class="controls">
-          <button id="record" type="button">Record a reply</button>
-          <button id="play" type="button">Play bonfire</button>
-          <button id="export" type="button">Export bonfire</button>
+          <button
+            id="record"
+            type="button"
+            aria-label="Record a reply"
+            data-hint="Record a reply"
+          >
+            ●
+          </button>
+          <button
+            id="play"
+            type="button"
+            aria-label="Play bonfire"
+            data-hint="Play bonfire"
+          >
+            ▶
+          </button>
+          <button
+            id="export"
+            type="button"
+            aria-label="Export bonfire"
+            data-hint="Export bonfire"
+          >
+            ⇪
+          </button>
         </div>
-        <ol id="turns" class="turns"></ol>
+        <ol id="turns" class="turns" hidden></ol>
         <p id="turns-empty" class="mut" hidden>
           No replies yet. Record the first one.
         </p>
@@ -113,26 +137,41 @@
 
       <section id="record-view" hidden aria-labelledby="record-heading">
         <h2 id="record-heading">Record a reply</h2>
-        <video id="preview" playsinline muted></video>
+        <div class="preview-wrap">
+          <video id="preview" playsinline muted></video>
+        </div>
         <p id="record-clock" class="mut">0:00</p>
         <div class="controls">
-          <button id="stop" type="button">Stop and keep</button>
-          <button id="cancel" type="button">Cancel</button>
+          <button
+            id="stop"
+            type="button"
+            aria-label="Stop and keep the reply"
+            data-hint="Stop and keep"
+          >
+            ■
+          </button>
+          <button
+            id="cancel"
+            type="button"
+            aria-label="Cancel this reply"
+            data-hint="Cancel"
+          >
+            ✕
+          </button>
         </div>
       </section>
     </main>
 
     <footer>
       <p>
-        Threads stay on this device. Nothing you record is uploaded; the only
-        thing the page ever loads is its own example clips.
-      </p>
-      <p>
         sahut is
         <a href="https://github.com/irvan-putra/sahut">open source</a> under the
         AGPL-3.0
       </p>
-      <p class="mut">
+      <p>
+        Stays on this device. Nothing is uploaded; the examples are generated.
+      </p>
+      <p>
         Built with AI assistance (Instinct). Not everything has been reviewed by
         Irvan.
       </p>

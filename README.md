@@ -18,12 +18,19 @@ and everything else still works: you can read, play back, export and import.
 
 ## What works today
 
-- five generated example bonfires on the home (Baja, Kait and Oceh, original
-  characters made up for the examples and affiliated with nobody), playable
-  before you record anything: the replies are drawn and spoken by local
-  text-to-speech voices, not recorded from a person. Two of them have more than
-  two people in the bonfire, one of those a bonfire that arrived without you, so
-  the examples show a group passing a bonfire round instead of a pair talking
+- the home page opens on a generated example bonfire (Baja, Kait and Oceh,
+  original characters made up for the examples and affiliated with nobody), so
+  what a bonfire is comes before any list of them: the replies are drawn and
+  spoken by local text-to-speech voices, not recorded from a person. One of the
+  five examples has four people in it and one arrived without you, so the
+  examples show a group passing a bonfire round instead of a pair talking
+- the stage: the person speaking fills the frame, everyone else is a face in a
+  strip below it. The sizes are worked out from the screen, so the strip and the
+  frame fit a phone held upright and a laptop without scrolling or cropping, and
+  tapping a face brings that person into focus
+- recording into an example forks it: the example stays as it was, and you get
+  your own bonfire carrying the replies you were answering, still tagged as
+  generated. Press + for a new bonfire and ▤ for the ones you have
 - names on both sides: your own, typed once and kept on this device, and the
   other person's, which comes in with the file you import; with no name at all
   the sides are labelled Anon
@@ -45,7 +52,8 @@ people's replies line up in one bonfire instead of both claiming to be you.
 ## What it does not do
 
 - no accounts, no server, no sync: the file is the transport
-- the examples are fixed: you cannot record into one or export one
+- the examples are fixed: recording into one forks it instead of changing
+  it, and an example has nothing of yours to export
 - no archiving: it left the page on 23 Dec 2026 by Irvan's call (issue 12)
 - no Android app yet (issue 3)
 - no way to rename, search or delete a bonfire from the page yet (issue 2)
