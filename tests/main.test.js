@@ -898,7 +898,9 @@ test("an example opens at its own address, with nothing that would make it yours
   assert.equal(doc.getElementById("record").hidden, false);
   assert.equal(doc.getElementById("export").disabled, false);
   assert.equal(doc.getElementById("turns").children.length, 2);
-  assert.match(doc.getElementById("turns").textContent, /generated/);
+  // the whole fire is generated, and the sheet says so once at the top
+  assert.equal(doc.getElementById("replies-note").hidden, false);
+  assert.doesNotMatch(doc.getElementById("turns").textContent, /generated/);
 });
 
 test("playing an example plays its clips in order", async () => {

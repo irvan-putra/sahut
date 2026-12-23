@@ -272,6 +272,29 @@ video {
   flex: 0 0 auto;
 }
 
+/* A reply's face in a sheet, and a fire's faces in the list. */
+.turn-face {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.faces {
+  display: flex;
+  gap: 4px;
+  padding-top: 6px;
+}
+
+.face {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
 /* A sheet opens over the fire, which stays where it was behind a dim scrim:
    opening one never moves the stage or the strip. */
 .sheet {
@@ -398,6 +421,7 @@ video {
 
 .turns .turn {
   display: flex;
+  align-items: center;
   gap: 10px;
   width: 100%;
   text-align: left;

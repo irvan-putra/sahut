@@ -385,6 +385,10 @@ export function createApp(deps) {
    * @returns {any}
    */
   function threadRow(thread, turns) {
+    const faces = node("div", { className: "faces" });
+    for (const turn of model.orderTurns(turns).slice(-3).reverse()) {
+      faces.append(thumb(turn, "face"));
+    }
     const open = node("button", {
       type: "button",
       className: "open",
@@ -409,6 +413,7 @@ export function createApp(deps) {
       }),
     ]);
     return node("li", { className: "thread", dataset: { open: thread.id } }, [
+      faces,
       open,
       meta,
       actions,
@@ -477,10 +482,11 @@ export function createApp(deps) {
       });
       row.dataset.turn = turn.id;
       row.append(
+        thumb(turn, "turn-face"),
         node("span", {
           className: "side",
-          // A thread with more than two people names the speaker on the reply;
-          // a thread of two is just the two sides.
+          // A thread with more than one other person names the speaker on the
+          // reply; a thread of two is just the two sides.
           textContent: speakerOf(turn),
         }),
         node("span", {
@@ -489,13 +495,16 @@ export function createApp(deps) {
         }),
         node("span", {
           className: "when",
+          // an example's replies were never recorded, so they carry no time;
+          // the sheet says once that the whole fire is generated
           textContent:
-            state.view === "example" ? "generated" : stamp(turn.createdAt),
+            typeof turn.createdAt === "number" ? stamp(turn.createdAt) : "",
         }),
       );
       list.append(node("li", {}, [row]));
     }
     byId("turns-empty").hidden = turns.length > 0;
+    byId("replies-note").hidden = state.view !== "example";
   }
 
   function renderThread(thread) {
@@ -693,6 +702,25 @@ export function createApp(deps) {
     video.dataset.turnId = turn.id;
     video.dataset.url = win.URL.createObjectURL(turn.blob);
     video.src = video.dataset.url;
+  }
+
+  /**
+   * A face for a reply: the clip itself, small, muted and silent. A visitor's
+   * own reply gets its own face this way, with nothing to transcribe.
+   * @param {any} turn
+   * @param {string} className
+   * @returns {any}
+   */
+  function thumb(turn, className) {
+    const video = doc.createElement("video");
+    video.className = className;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    video.disableRemotePlayback = true;
+    video.setAttribute("aria-hidden", "true");
+    setSource(video, turn);
+    return video;
   }
 
   /**
