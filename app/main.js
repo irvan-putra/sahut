@@ -682,6 +682,10 @@ export function createApp(deps) {
     if (thread === null) {
       return;
     }
+    // the result lands on home: a sheet left open would put its scrim over it
+    if (state.view === "threads") {
+      await goBack();
+    }
     const turns = await store.turnsFor(thread.id);
     if (turns.length === 0) {
       setNotice(
@@ -763,6 +767,7 @@ export function createApp(deps) {
    */
   async function copyEverything() {
     if (state.threads.length === 0) {
+      closeClear();
       setNotice("There is nothing here to copy yet.");
       return;
     }
@@ -773,6 +778,7 @@ export function createApp(deps) {
     const copy = await toCopy(entries, now());
     const name = `sahut-copy-${new Date(now()).toISOString().slice(0, 10).replace(/-/g, "")}.json`;
     download(name, JSON.stringify(copy));
+    closeClear();
     setNotice(`Saved ${name}. Import it in sahut to bring every bonfire back.`);
   }
 

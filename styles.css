@@ -176,6 +176,10 @@ video {
 /* the notice slot keeps its height whatever the notice says, so nothing below
    it moves; the words sit in the middle of the slot instead of at its top */
 #notice {
+  /* above every sheet: a notice is the result of what was just done, so no
+     scrim may cover it or blur it */
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: center;
   min-height: 66px;
