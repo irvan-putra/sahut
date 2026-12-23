@@ -866,27 +866,26 @@ export function createApp(deps) {
    * the only thing someone has to guess at.
    */
   function bindHints() {
+    let timer = null;
+    const stop = () => {
+      if (timer !== null) {
+        timers.clearTimeout(timer);
+        timer = null;
+      }
+    };
     for (const button of doc.querySelectorAll("[data-hint]")) {
-      let timer = null;
-      const start = () => {
+      button.addEventListener("pointerdown", () => {
+        stop();
         timer = timers.setTimeout(() => {
           setNotice(`${button.dataset.hint}.`);
         }, 450);
-      };
-      const stop = () => {
-        if (timer !== null) {
-          timers.clearTimeout(timer);
-          timer = null;
-        }
-      };
-      button.addEventListener("pointerdown", start);
-      button.addEventListener("pointerup", stop);
+      });
       button.addEventListener("pointerleave", stop);
-      button.addEventListener("pointercancel", stop);
-      // a tap that changes the view takes the button off screen before the
-      // pointer comes up, so the click is what ends the press here
-      button.addEventListener("click", stop);
     }
+    // the pointer coming up anywhere ends the press: a tap that changes the
+    // view takes the button off screen before its own pointerup can arrive
+    doc.addEventListener("pointerup", stop);
+    doc.addEventListener("pointercancel", stop);
   }
 
   /**

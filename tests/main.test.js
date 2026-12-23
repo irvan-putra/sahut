@@ -1449,7 +1449,11 @@ test("a long press on a symbol says in words what it does", async () => {
     doc.getElementById("notice-text").textContent,
     "Record a reply.",
   );
-  record.dispatchEvent(new window.Event("pointerup"));
+  // the pointer coming up ends the press even when it comes up elsewhere,
+  // which is what happens when a tap changes the view under the finger
+  doc.dispatchEvent(new window.Event("pointerup"));
+  record.dispatchEvent(new window.Event("pointerdown"));
+  doc.dispatchEvent(new window.Event("pointercancel"));
 });
 
 test("a click on the strip itself, or on a face that is gone, does nothing", async () => {
