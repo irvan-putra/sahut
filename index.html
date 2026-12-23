@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="sahut: a video reply thread for people who are not online at the same time. Record a short reply, pass the thread file around, nothing uploaded."
+      content="sahut: a bonfire for people who are not online at the same time. Record a short reply, pass the bonfire file around, nothing uploaded."
     />
     <title>sahut: video replies, in order</title>
     <link rel="stylesheet" href="styles.css" />
@@ -15,8 +15,9 @@
     <header>
       <h1>sahut</h1>
       <p class="lede">
-        A video reply thread for people who are not online at the same time.
-        Record a short reply; the thread plays back as call and response.
+        A bonfire for people who are not online at the same time. Record a short
+        reply; the bonfire plays back as call and response, everyone who added a
+        voice still round the fire.
       </p>
     </header>
 
@@ -57,9 +58,9 @@
     <main>
       <section id="threads-view" aria-labelledby="threads-heading">
         <div class="row">
-          <h2 id="threads-heading">Your threads</h2>
+          <h2 id="threads-heading">Your bonfires</h2>
           <span class="row-actions">
-            <button id="new-thread" type="button">New thread</button>
+            <button id="new-thread" type="button">New bonfire</button>
             <button id="import-button" type="button">Import a file</button>
           </span>
         </div>
@@ -71,14 +72,14 @@
         />
         <ul id="thread-list" class="threads"></ul>
         <p id="threads-empty" class="mut" hidden>
-          No threads yet. Press "New thread" to start one.
+          No bonfires yet. Press "New bonfire" to start one.
         </p>
 
         <section id="examples-wrap" aria-labelledby="examples-heading">
           <h2 id="examples-heading">Examples</h2>
           <p class="mut">
             Generated examples, not recordings of anyone. Press one to see what
-            a thread is; the play button runs it as call and response. Baja,
+            a bonfire is; the play button runs it as call and response. Baja,
             Kait and Oceh are original characters made up for these examples,
             and are not affiliated with anyone.
           </p>
@@ -90,19 +91,19 @@
       </section>
 
       <section id="thread-view" hidden aria-labelledby="thread-title">
-        <button id="back" type="button">All threads</button>
-        <h2 id="thread-title">Thread</h2>
+        <button id="back" type="button">All bonfires</button>
+        <h2 id="thread-title">Bonfire</h2>
         <p id="thread-meta" class="mut"></p>
         <p id="example-note" class="notice" hidden>
-          This is a generated example thread: the replies are drawn, not
-          recorded by anyone. Record your own reply to start a thread of yours.
+          This is a generated example bonfire: the replies are drawn, not
+          recorded by anyone. Record your own reply to start a bonfire of yours.
         </p>
         <video id="stage" playsinline controls></video>
         <p id="playing" class="mut"></p>
         <div class="controls">
           <button id="record" type="button">Record a reply</button>
-          <button id="play" type="button">Play thread</button>
-          <button id="export" type="button">Export thread</button>
+          <button id="play" type="button">Play bonfire</button>
+          <button id="export" type="button">Export bonfire</button>
         </div>
         <ol id="turns" class="turns"></ol>
         <p id="turns-empty" class="mut" hidden>

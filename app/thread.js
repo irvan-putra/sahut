@@ -42,7 +42,7 @@ export function defaultTitle(now, options = {}) {
     hour12: false,
     timeZone: options.timeZone,
   }).format(new Date(now));
-  return `Thread ${stamp}`;
+  return `Bonfire ${stamp}`;
 }
 
 /**

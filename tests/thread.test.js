@@ -46,13 +46,13 @@ test("makeId uses Math.random when none is given", () => {
 test("defaultTitle is the day and minute the thread was made", () => {
   assert.equal(
     defaultTitle(T0, { locale: "en-GB", timeZone: "Asia/Jakarta" }),
-    "Thread 23 Dec 2026, 09:00",
+    "Bonfire 23 Dec 2026, 09:00",
   );
 });
 
 test("createThread starts live, with a title and one timestamp", () => {
   const thread = createThread(T0, () => 0.5);
-  assert.equal(thread.title.startsWith("Thread "), true);
+  assert.equal(thread.title.startsWith("Bonfire "), true);
   assert.equal(thread.createdAt, T0);
   assert.equal(thread.updatedAt, T0);
   assert.equal(thread.archived, false);

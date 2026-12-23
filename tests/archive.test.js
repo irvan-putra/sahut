@@ -140,14 +140,14 @@ test("parseArchive fills what a file leaves out", () => {
 test("parseArchive says what is wrong with a file, in words", () => {
   const cases = [
     ["not json at all", /not JSON/],
-    [JSON.stringify([]), /not a sahut thread/],
-    [JSON.stringify({ format: "something-else" }), /not a sahut thread/],
+    [JSON.stringify([]), /not a sahut bonfire/],
+    [JSON.stringify({ format: "something-else" }), /not a sahut bonfire/],
     [JSON.stringify(archiveOf({ version: "1" })), /no version/],
     [JSON.stringify(archiveOf({ version: 0 })), /no version/],
     [JSON.stringify(archiveOf({ version: VERSION + 1 })), /newer sahut/],
-    [JSON.stringify(archiveOf({ thread: null })), /no thread in it/],
-    [JSON.stringify(archiveOf({ thread: { id: "th-1" } })), /no thread in it/],
-    [JSON.stringify(archiveOf({ turns: "no" })), /no list of turns/],
+    [JSON.stringify(archiveOf({ thread: null })), /no bonfire in it/],
+    [JSON.stringify(archiveOf({ thread: { id: "th-1" } })), /no bonfire in it/],
+    [JSON.stringify(archiveOf({ turns: "no" })), /no list of replies/],
   ];
   for (const [text, pattern] of cases) {
     const read = parseArchive(text);
@@ -179,8 +179,8 @@ test("parseArchive names the turn it cannot read", () => {
 
 test("archiveFilename carries the title and the export day", () => {
   assert.equal(
-    archiveFilename({ title: "Thread 23 Dec 2026, 09:00" }, T0),
-    "sahut-thread-23-dec-2026-09-00-20261223.json",
+    archiveFilename({ title: "Bonfire 23 Dec 2026, 09:00" }, T0),
+    "sahut-bonfire-23-dec-2026-09-00-20261223.json",
   );
   assert.equal(
     archiveFilename({ title: "!!!" }, T0),

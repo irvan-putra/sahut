@@ -448,7 +448,7 @@ export function createApp(deps) {
   function renderThread(thread) {
     byId("thread-title").textContent = thread.title;
     byId("thread-meta").textContent = threadMeta(thread, state.turns);
-    byId("play").textContent = state.playing ? "Stop" : "Play thread";
+    byId("play").textContent = state.playing ? "Stop" : "Play bonfire";
     renderTurns();
   }
 
@@ -461,8 +461,8 @@ export function createApp(deps) {
       ),
     ).size;
     byId("thread-meta").textContent =
-      `Example thread · ${example.turns.length} replies from ${people} people · generated, not a recording of anyone`;
-    byId("play").textContent = state.playing ? "Stop" : "Play thread";
+      `Example bonfire · ${example.turns.length} replies from ${people} people · generated, not a recording of anyone`;
+    byId("play").textContent = state.playing ? "Stop" : "Play bonfire";
     renderTurns();
   }
 
@@ -531,7 +531,7 @@ export function createApp(deps) {
     const turns = await store.turnsFor(thread.id);
     if (turns.length === 0) {
       setNotice(
-        "This thread has no replies in it yet, so there is nothing to export.",
+        "This bonfire has no replies in it yet, so there is nothing to export.",
       );
       return;
     }
@@ -685,7 +685,7 @@ export function createApp(deps) {
     state.playing = false;
     byId("stage").pause();
     byId("playing").textContent = "";
-    byId("play").textContent = "Play thread";
+    byId("play").textContent = "Play bonfire";
   }
 
   async function togglePlay() {
@@ -696,7 +696,7 @@ export function createApp(deps) {
     }
     const turns = model.orderTurns(currentTurns());
     if (turns.length === 0) {
-      setNotice("This thread has no replies in it yet. Record one first.");
+      setNotice("This bonfire has no replies in it yet. Record one first.");
       return;
     }
     state.playing = true;

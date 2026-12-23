@@ -194,17 +194,17 @@ export function parseArchive(text) {
   try {
     data = JSON.parse(text);
   } catch {
-    return bad("This file is not JSON, so it is not a sahut thread.");
+    return bad("This file is not JSON, so it is not a sahut bonfire.");
   }
   if (data === null || typeof data !== "object" || data.format !== FORMAT) {
-    return bad("This file is not a sahut thread.");
+    return bad("This file is not a sahut bonfire.");
   }
   if (typeof data.version !== "number" || data.version < 1) {
-    return bad("This thread file has no version.");
+    return bad("This bonfire file has no version.");
   }
   if (data.version > VERSION) {
     return bad(
-      `This thread was written by a newer sahut (file version ${data.version}; this page reads up to ${VERSION}). Update the page and try again.`,
+      `This bonfire was written by a newer sahut (file version ${data.version}; this page reads up to ${VERSION}). Update the page and try again.`,
     );
   }
   const thread = data.thread;
@@ -214,10 +214,10 @@ export function parseArchive(text) {
     typeof thread.id !== "string" ||
     typeof thread.title !== "string"
   ) {
-    return bad("This thread file has no thread in it.");
+    return bad("This bonfire file has no bonfire in it.");
   }
   if (!Array.isArray(data.turns)) {
-    return bad("This thread file has no list of turns.");
+    return bad("This bonfire file has no list of replies.");
   }
   const turns = [];
   for (let index = 0; index < data.turns.length; index += 1) {

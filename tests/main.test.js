@@ -467,7 +467,7 @@ test("importing a file that is not a thread says what is wrong with it", async (
   await app.importText("{}", "notes.json");
   assert.match(
     doc.getElementById("notice-text").textContent,
-    /^notes\.json: This file is not a sahut thread\./,
+    /^notes\.json: This file is not a sahut bonfire\./,
   );
 });
 
@@ -588,7 +588,7 @@ test("playing a thread plays every reply in order", async () => {
   await app.goToThread("th-1");
   const played = await playWholeThread(doc, window);
   assert.equal(played.length, 2);
-  assert.equal(doc.getElementById("play").textContent, "Play thread");
+  assert.equal(doc.getElementById("play").textContent, "Play bonfire");
   assert.equal(doc.getElementById("playing").textContent, "");
 });
 
@@ -608,7 +608,7 @@ test("stopping playback part way through stops it", async () => {
   await new Promise((resolve) => setImmediate(resolve));
   click(doc, "play");
   assert.equal(paused, 1);
-  assert.equal(doc.getElementById("play").textContent, "Play thread");
+  assert.equal(doc.getElementById("play").textContent, "Play bonfire");
   stage.dispatchEvent(new window.Event("ended"));
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(doc.getElementById("playing").textContent, "");
@@ -700,7 +700,7 @@ test("walking out of a thread mid-playback clears how far it got", async () => {
   await app.goToExample("listen");
   // the line belongs to the thread that was playing, not to this one
   assert.equal(doc.getElementById("playing").textContent, "");
-  assert.equal(doc.getElementById("play").textContent, "Play thread");
+  assert.equal(doc.getElementById("play").textContent, "Play bonfire");
   assert.equal(app.state.playing, false);
 });
 
@@ -818,7 +818,7 @@ test("with nothing injected the page still records, saves and imports", async ()
   window.document.getElementById("export").click();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(saved.length, 1);
-  assert.match(saved[0], /^sahut-thread-.*\.json$/);
+  assert.match(saved[0], /^sahut-bonfire-.*\.json$/);
 
   const nameField = window.document.getElementById("my-name");
   nameField.value = "Irvan";
@@ -925,7 +925,7 @@ test("leaving a thread stops the playback that was running in it", async () => {
   await app.goToExample("baja");
   assert.equal(paused, 1);
   assert.equal(app.state.playing, false);
-  assert.equal(doc.getElementById("play").textContent, "Play thread");
+  assert.equal(doc.getElementById("play").textContent, "Play bonfire");
 
   click(doc, "play");
   await new Promise((resolve) => setImmediate(resolve));
