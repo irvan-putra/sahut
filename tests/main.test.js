@@ -300,7 +300,19 @@ test("one reply reads in the singular", async () => {
   await app.start();
   assert.match(
     doc.getElementById("thread-list").textContent,
-    /1 reply · 0 from Anon 1 · 1 from Anon 2 · 0:01 long · Anon 1 to reply/,
+    /1 reply · 1 from Anon 2 · 0:01 long · Anon 1 to reply/,
+  );
+});
+
+test("a thread with only your replies does not count the empty side", async () => {
+  const store = fakeStore();
+  await store.putThread(threadFixture());
+  await store.putTurns([turnFixture()]);
+  const { app, doc } = setup({ store });
+  await app.start();
+  assert.match(
+    doc.getElementById("thread-list").textContent,
+    /1 reply · 1 from Anon 1 · 0:01 long · Anon 2 to reply/,
   );
 });
 

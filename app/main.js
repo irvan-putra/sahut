@@ -206,7 +206,17 @@ export function createApp(deps) {
     const mine = model.sideLabel(thread, model.ME);
     const theirs = model.sideLabel(thread, model.THEM);
     const next = model.nextAuthor(turns) === model.ME ? mine : theirs;
-    return `${summary.turns} ${summary.turns === 1 ? "reply" : "replies"} · ${summary.mine} from ${mine} · ${summary.theirs} from ${theirs} · ${model.clock(summary.totalMs)} long · ${next} to reply`;
+    const parts = [
+      `${summary.turns} ${summary.turns === 1 ? "reply" : "replies"}`,
+    ];
+    if (summary.mine > 0) {
+      parts.push(`${summary.mine} from ${mine}`);
+    }
+    if (summary.theirs > 0) {
+      parts.push(`${summary.theirs} from ${theirs}`);
+    }
+    parts.push(`${model.clock(summary.totalMs)} long`, `${next} to reply`);
+    return parts.join(" · ");
   }
 
   async function reload() {
