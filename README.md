@@ -70,6 +70,7 @@ One line per item, each pointing at its issue. Detail lives in the issue.
 - [Record size: choose a size, and show the file size before export](https://github.com/irvan-putra/sahut/issues/4)
 - [Phone pass: 411x891 layout and screen-reader labels](https://github.com/irvan-putra/sahut/issues/5)
 - [Checks: a11y, actionlint and a browser smoke test in CI, coverage on the check scripts, a mutation check](https://github.com/irvan-putra/sahut/issues/6)
+- [A bonfire as a round: which of these people were never there](https://github.com/irvan-putra/sahut/issues/17)
 
 ## The bonfire file
 
