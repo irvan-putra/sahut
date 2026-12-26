@@ -72,6 +72,14 @@ One line per item, each pointing at its issue. Detail lives in the issue.
 - [Checks: a11y, actionlint and a browser smoke test in CI, coverage on the check scripts, a mutation check](https://github.com/irvan-putra/sahut/issues/6)
 - [A bonfire as a round: which of these people were never there](https://github.com/irvan-putra/sahut/issues/17)
 
+- [#2 thread library: rename, search, and a real delete next to archive](https://github.com/irvan-putra/sahut/issues/2)
+- [#3 android app: com.vanipy.sahut, opening and writing the same thread file](https://github.com/irvan-putra/sahut/issues/3)
+- [#6 checks: a11y and actionlint in CI, coverage on the check scripts, a mutation check](https://github.com/irvan-putra/sahut/issues/6)
+- [#12 Archive a thread: out of the page for now, and what it needs to come back](https://github.com/irvan-putra/sahut/issues/12)
+- [#15 Group threads: more than two people in one thread](https://github.com/irvan-putra/sahut/issues/15)
+- [#16 Text for a reply: on-device transcription, so a bonfire can be read](https://github.com/irvan-putra/sahut/issues/16)
+- [#18 Collect coverage from a real browser: the camera path cannot be faked](https://github.com/irvan-putra/sahut/issues/18)
+
 ## The bonfire file
 
 One JSON object. Version 3 carries every person in the bonfire, and each reply
