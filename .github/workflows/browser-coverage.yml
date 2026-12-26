@@ -1,0 +1,42 @@
+name: browser coverage
+
+# The real-browser harness, run. tools/browser-coverage.cjs measures what only a browser
+# does on this page: getUserMedia and the permission decision, the MediaStream lifecycle,
+# the device-gone path, MediaRecorder, and the real layout. The Node tests under jsdom stay
+# where they are - they cover the logic with fakes, and this covers the parts that have no
+# fake to stand in for them.
+#
+# It was checked in and nothing ran it, so the figure it reports was only ever a number
+# someone typed into a terminal. This is the job that makes it a number the repository
+# reports about itself.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: The page in a real browser
+        # Chrome is on the runner image and the harness finds it; the CDP client is Node's
+        # own WebSocket, so there is nothing to install.
+        run: node tools/browser-coverage.cjs
+      - name: Keep the figure this run measured
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sahut-browser-coverage
+          path: coverage-browser.json
+          if-no-files-found: warn
+          retention-days: 14
