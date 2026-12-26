@@ -2,3 +2,6 @@ node_modules/
 coverage/
 package-lock.json
 LICENSE
+
+# Written by the coverage appender on every run (one point per run), not by hand
+coverage-history.json
