@@ -1,7 +1,6 @@
 {
   "all": true,
   "include": ["app/**/*.js"],
-  "exclude": ["app/**/*.test.js"],
   "check-coverage": true,
   "lines": 100,
   "functions": 100,
