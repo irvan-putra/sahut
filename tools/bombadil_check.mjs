@@ -28,7 +28,8 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const VERSION = "0.9.0";
 const URL_BASE = `https://github.com/antithesishq/bombadil/releases/download/v${VERSION}/bombadil-x86_64-linux`;
-const SHA256 = "8c5d4a2963a2856931f3251630c5627b8b5e84cd1c5f02f0198f6db23c00b7a4";
+const SHA256 =
+  "8c5d4a2963a2856931f3251630c5627b8b5e84cd1c5f02f0198f6db23c00b7a4";
 const BASE = "_site";
 const BIN = path.join(ROOT, ".tools", "bin", "bombadil");
 const TRACE = path.join(ROOT, ".tools", "bombadil", "trace.bin");
@@ -66,12 +67,17 @@ async function binary() {
   fs.mkdirSync(path.dirname(BIN), { recursive: true });
   process.stdout.write(`bombadil: fetching ${VERSION}\n`);
   const response = await fetch(URL_BASE);
-  if (!response.ok) throw new Error(`fetching bombadil: ${response.status} ${response.statusText}`);
+  if (!response.ok)
+    throw new Error(
+      `fetching bombadil: ${response.status} ${response.statusText}`,
+    );
   fs.writeFileSync(BIN, Buffer.from(await response.arrayBuffer()));
   const got = digest(BIN);
   if (got !== SHA256) {
     fs.rmSync(BIN, { force: true });
-    throw new Error(`the file fetched is sha256 ${got}, not the ${SHA256} this file pins`);
+    throw new Error(
+      `the file fetched is sha256 ${got}, not the ${SHA256} this file pins`,
+    );
   }
   fs.chmodSync(BIN, 0o755);
   return BIN;
@@ -94,7 +100,8 @@ function serve(base, port) {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       let urlPath = (req.url || "/").split("?")[0].split("#")[0];
-      if (urlPath.startsWith(PREFIX)) urlPath = "/" + urlPath.slice(PREFIX.length);
+      if (urlPath.startsWith(PREFIX))
+        urlPath = "/" + urlPath.slice(PREFIX.length);
       const file = fileFor(base, urlPath);
       if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
         const body = `not found: ${urlPath}\n`;
@@ -104,7 +111,8 @@ function serve(base, port) {
       }
       const body = fs.readFileSync(file);
       res.writeHead(200, {
-        "content-type": TYPES[path.extname(file).toLowerCase()] || "application/octet-stream",
+        "content-type":
+          TYPES[path.extname(file).toLowerCase()] || "application/octet-stream",
         "content-length": body.length,
       });
       res.end(body);
@@ -121,17 +129,29 @@ function serve(base, port) {
 
 function run(bin, url, seconds) {
   const args = [
-    "browser", "test", "--headless", "--no-sandbox", "--exit-on-violation",
-    "--time-limit", `${seconds}s`, "--output-path", TRACE, "--output-path-overwrite", url,
+    "browser",
+    "test",
+    "--headless",
+    "--no-sandbox",
+    "--exit-on-violation",
+    "--time-limit",
+    `${seconds}s`,
+    "--output-path",
+    TRACE,
+    "--output-path-overwrite",
+    url,
   ];
   return new Promise((resolve) => {
     const child = spawn(bin, args, { cwd: ROOT });
     const out = [];
     let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill("SIGKILL");
-    }, (seconds + GRACE_SECONDS) * 1000);
+    const timer = setTimeout(
+      () => {
+        timedOut = true;
+        child.kill("SIGKILL");
+      },
+      (seconds + GRACE_SECONDS) * 1000,
+    );
     child.stdout.on("data", (d) => out.push(String(d)));
     child.stderr.on("data", (d) => out.push(String(d)));
     child.on("error", (e) => {
@@ -147,7 +167,10 @@ function run(bin, url, seconds) {
 
 function readTrace(bin) {
   try {
-    return execFileSync(bin, ["trace", "--json", TRACE], { cwd: ROOT, maxBuffer: 64 << 20 }).toString();
+    return execFileSync(bin, ["trace", "--json", TRACE], {
+      cwd: ROOT,
+      maxBuffer: 64 << 20,
+    }).toString();
   } catch {
     return "";
   }
@@ -162,12 +185,16 @@ function explored(json) {
     const state = JSON.parse(line);
     states += 1;
     const action = state.metadata && state.metadata.action;
-    const names = typeof action === "string" ? [action] : action ? Object.keys(action) : [];
+    const names =
+      typeof action === "string" ? [action] : action ? Object.keys(action) : [];
     for (const name of names) actions.set(name, (actions.get(name) || 0) + 1);
-    const url = state.metadata && state.metadata.state && state.metadata.state.url;
+    const url =
+      state.metadata && state.metadata.state && state.metadata.state.url;
     if (url) locations.add(url);
   }
-  const counted = [...actions.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const counted = [...actions.entries()].sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  );
   return { states, actions: counted, locations: [...locations].sort() };
 }
 
@@ -177,7 +204,10 @@ function violations(json) {
     if (!line.trim()) continue;
     const state = JSON.parse(line);
     for (const one of (state.metadata && state.metadata.violations) || [])
-      out.push({ property: one.name, url: (state.metadata.state && state.metadata.state.url) || "" });
+      out.push({
+        property: one.name,
+        url: (state.metadata.state && state.metadata.state.url) || "",
+      });
   }
   return out;
 }
@@ -192,16 +222,23 @@ async function main(argv) {
   const site = path.join(ROOT, BASE);
   if (argv.includes("--serve")) {
     const served = await serve(site, flag(argv, "--port", 0));
-    process.stdout.write(`serving ${BASE} at ${served.url} - replay a trace against it, then stop this with ctrl-c\n`);
-    for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(0));
+    process.stdout.write(
+      `serving ${BASE} at ${served.url} - replay a trace against it, then stop this with ctrl-c\n`,
+    );
+    for (const signal of ["SIGINT", "SIGTERM"])
+      process.on(signal, () => process.exit(0));
     return 0;
   }
   if (!fs.existsSync(site)) {
-    process.stdout.write(`bombadil check: no ${BASE}/ directory, so this check has nothing to drive; it is only for a repository that builds a site\n`);
+    process.stdout.write(
+      `bombadil check: no ${BASE}/ directory, so this check has nothing to drive; it is only for a repository that builds a site\n`,
+    );
     return 1;
   }
   if (!fs.readdirSync(site).length) {
-    process.stdout.write(`bombadil check: ${BASE}/ is empty, so there is no page to drive and a pass would say nothing\n`);
+    process.stdout.write(
+      `bombadil check: ${BASE}/ is empty, so there is no page to drive and a pass would say nothing\n`,
+    );
     return 1;
   }
   const seconds = flag(argv, "--seconds", DEFAULT_SECONDS);
@@ -217,7 +254,9 @@ async function main(argv) {
   try {
     served = await serve(site, 0);
   } catch (e) {
-    process.stdout.write(`bombadil check: could not serve ${BASE}/ on 127.0.0.1: ${e.message}\n`);
+    process.stdout.write(
+      `bombadil check: could not serve ${BASE}/ on 127.0.0.1: ${e.message}\n`,
+    );
     return 1;
   }
   let ran;
@@ -230,24 +269,36 @@ async function main(argv) {
   const broken = violations(json);
   if (broken.length) {
     for (const one of broken)
-      process.stdout.write(`bombadil check: ${one.url || served.url}: ${one.property}\n`);
+      process.stdout.write(
+        `bombadil check: ${one.url || served.url}: ${one.property}\n`,
+      );
     const port = new URL(served.url).port;
-    process.stdout.write(`bombadil check: replay it: .tools/bin/bombadil browser test '${served.url}' --headless --no-sandbox --reproduce ${path.relative(ROOT, TRACE)}\n`);
-    process.stdout.write(`bombadil check: serve the site on that port first: node tools/bombadil_check.mjs --serve --port ${port}\n`);
+    process.stdout.write(
+      `bombadil check: replay it: .tools/bin/bombadil browser test '${served.url}' --headless --no-sandbox --reproduce ${path.relative(ROOT, TRACE)}\n`,
+    );
+    process.stdout.write(
+      `bombadil check: serve the site on that port first: node tools/bombadil_check.mjs --serve --port ${port}\n`,
+    );
     return 1;
   }
   if (ran.timedOut || (ran.code !== 0 && ran.code !== null)) {
-    process.stdout.write(`bombadil check: the run ended with ${ran.code}${ran.timedOut ? " (timed out)" : ""}\n`);
+    process.stdout.write(
+      `bombadil check: the run ended with ${ran.code}${ran.timedOut ? " (timed out)" : ""}\n`,
+    );
     if (ran.output.trim()) process.stdout.write(ran.output.trimEnd() + "\n");
     return 1;
   }
   const seen = explored(json);
   if (!seen.states || !seen.actions.length) {
-    process.stdout.write(`bombadil check: the run drove nothing: ${seen.states} states, ${seen.actions.length} kinds of action, so a pass here would say nothing about the site\n`);
+    process.stdout.write(
+      `bombadil check: the run drove nothing: ${seen.states} states, ${seen.actions.length} kinds of action, so a pass here would say nothing about the site\n`,
+    );
     if (ran.output.trim()) process.stdout.write(ran.output.trimEnd() + "\n");
     return 1;
   }
-  const kinds = seen.actions.map(([name, count]) => `${count} ${name}`).join(", ");
+  const kinds = seen.actions
+    .map(([name, count]) => `${count} ${name}`)
+    .join(", ");
   process.stdout.write(
     `bombadil check: ${seen.states} states, ${seen.locations.length} ${seen.locations.length === 1 ? "location" : "locations"}, ${kinds}, in ${seconds}s\n`,
   );
