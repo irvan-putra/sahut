@@ -12,41 +12,46 @@
 // Usage: node tools/browser-coverage.cjs [--out coverage-browser.json]
 // Chrome is launched with a fake camera device and a pre-granted permission, so
 // the camera path runs for real without a device.
-'use strict';
+"use strict";
 
-const http = require('node:http');
-const fs = require('node:fs');
-const path = require('node:path');
-const { collect } = require('./v8-coverage.cjs');
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { collect } = require("./v8-coverage.cjs");
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, "..");
 const TYPES = {
-  '.js': 'text/javascript',
-  '.mjs': 'text/javascript',
-  '.css': 'text/css',
-  '.html': 'text/html',
-  '.json': 'application/json',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-  '.woff2': 'font/woff2',
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".css": "text/css",
+  ".html": "text/html",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
 };
 
 function serve(root) {
   const server = http.createServer((req, res) => {
-    const url = decodeURIComponent(req.url.split('?')[0]);
-    let file = path.join(root, url === '/' ? 'index.html' : url);
+    const url = decodeURIComponent(req.url.split("?")[0]);
+    let file = path.join(root, url === "/" ? "index.html" : url);
     if (!file.startsWith(root)) {
       res.statusCode = 403;
-      return res.end('no');
+      return res.end("no");
     }
     if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       res.statusCode = 404;
-      return res.end('not found');
+      return res.end("not found");
     }
-    res.setHeader('content-type', TYPES[path.extname(file)] || 'application/octet-stream');
+    res.setHeader(
+      "content-type",
+      TYPES[path.extname(file)] || "application/octet-stream",
+    );
     res.end(fs.readFileSync(file));
   });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
+  return new Promise((resolve) =>
+    server.listen(0, "127.0.0.1", () => resolve(server)),
+  );
 }
 
 // The camera steps the page offers, driven from the page itself so the harness
@@ -54,7 +59,7 @@ function serve(root) {
 // device disappear.
 async function drive({ cdp, sessionId, sleep }) {
   const evaluate = (expression) =>
-    cdp.send('Runtime.evaluate', { expression, awaitPromise: true }, sessionId);
+    cdp.send("Runtime.evaluate", { expression, awaitPromise: true }, sessionId);
   await sleep(1500);
   await evaluate(`(() => {
     const buttons = [...document.querySelectorAll('button')];
@@ -74,8 +79,11 @@ async function drive({ cdp, sessionId, sleep }) {
 }
 
 async function main() {
-  const outIndex = process.argv.indexOf('--out');
-  const outFile = outIndex > -1 ? process.argv[outIndex + 1] : path.join(ROOT, 'coverage-browser.json');
+  const outIndex = process.argv.indexOf("--out");
+  const outFile =
+    outIndex > -1
+      ? process.argv[outIndex + 1]
+      : path.join(ROOT, "coverage-browser.json");
   const server = await serve(ROOT);
   const origin = `http://127.0.0.1:${server.address().port}`;
   try {
@@ -85,13 +93,15 @@ async function main() {
       settleMs: 2000,
       setup: drive,
       chromeArgs: [
-        '--use-fake-device-for-media-stream',
-        '--use-fake-ui-for-media-stream',
-        '--autoplay-policy=no-user-gesture-required',
+        "--use-fake-device-for-media-stream",
+        "--use-fake-ui-for-media-stream",
+        "--autoplay-policy=no-user-gesture-required",
       ],
     });
 
-    const appScripts = result.scripts.filter((s) => new URL(s.url).pathname.startsWith('/app/'));
+    const appScripts = result.scripts.filter((s) =>
+      new URL(s.url).pathname.startsWith("/app/"),
+    );
     const files = [];
     for (const script of appScripts) {
       const file = path.join(ROOT, new URL(script.url).pathname);
@@ -110,11 +120,18 @@ async function main() {
     const covered = files.reduce((n, f) => n + f.covered, 0);
     const total = files.reduce((n, f) => n + f.total, 0);
 
-    fs.writeFileSync(outFile, JSON.stringify({ scripts: appScripts, files }, null, 1));
-    console.log(`browser coverage: ${files.length} page files, ranges ${covered}/${total}`);
+    fs.writeFileSync(
+      outFile,
+      JSON.stringify({ scripts: appScripts, files }, null, 1),
+    );
+    console.log(
+      `browser coverage: ${files.length} page files, ranges ${covered}/${total}`,
+    );
     for (const f of files) console.log(`  ${f.file} ${f.covered}/${f.total}`);
     if (result.consoleErrors.length) {
-      console.log(`  page errors: ${result.consoleErrors.slice(0, 3).join(' | ')}`);
+      console.log(
+        `  page errors: ${result.consoleErrors.slice(0, 3).join(" | ")}`,
+      );
     }
     console.log(`  written to ${outFile}`);
     return 0;
@@ -130,5 +147,5 @@ main().then(
   (err) => {
     console.error(`browser coverage failed: ${err.stack || err.message}`);
     process.exitCode = 1;
-  }
+  },
 );
