@@ -464,6 +464,25 @@ async function drive({ cdp, sessionId, sleep }) {
   // want to hear one answer again.
   await click("replies");
   await sleep(600);
+  // A tap on the sheet itself, not on a reply: nothing happens, and the sheet stays open. Both click
+  // handlers start by looking for the thing that was tapped, and this is the arm where there is none.
+  await value(`(() => {
+    const turns = document.getElementById("turns");
+    if (!turns) return 'no turns list';
+    turns.click();
+    return 'clicked';
+  })()`);
+  await sleep(400);
+  const sheetStillUp = await value(`!document.getElementById("replies-sheet").hidden`);
+  if (!sheetStillUp)
+    throw new Error("sahut coverage: a tap on the turns list itself closed the sheet");
+  const stripTap = await value(`(() => {
+    const strip = document.getElementById("strip");
+    if (!strip) return 'no strip';
+    strip.click();
+    return 'clicked';
+  })()`);
+  if (stripTap !== "clicked") throw new Error("sahut coverage: " + stripTap);
   const sheetUp = await value(`!document.getElementById("replies-sheet").hidden`);
   if (!sheetUp) throw new Error("sahut coverage: the replies sheet did not open");
   const picked = await value(`(() => {
@@ -479,6 +498,8 @@ async function drive({ cdp, sessionId, sleep }) {
   const pickedLine = await value(`document.getElementById("playing").textContent.trim()`);
   if (!pickedLine)
     throw new Error("sahut coverage: picking a reply did not start the fire from it");
+  // While the fire is already playing, picking a face stops it first and starts again from that
+  // reply rather than layering a second playback on the first.
   await click("play");
   await sleep(500);
   const facePicked = await value(`(() => {
