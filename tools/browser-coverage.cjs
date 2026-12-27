@@ -96,6 +96,11 @@ async function drive({ cdp, sessionId, sleep }) {
     throw new Error(
       `sahut coverage: on a browser with nothing in it the clear sheet said ${JSON.stringify(emptyClearSaid)}`
     );
+  // The two words the sheet asks for are picked at random, so the label has to carry a phrase of two
+  // words from the list - the sentence a person reads and then types.
+  const clearLabel = await value(`document.getElementById("clear-label").textContent.trim()`);
+  if (!/^Type \S+ \S+ to confirm$/.test(clearLabel))
+    throw new Error("sahut coverage: the clear sheet asked for " + JSON.stringify(clearLabel));
   await click("clear-copy");
   await sleep(600);
   const nothingToCopy = await value(`document.getElementById("notice-text").textContent.trim()`);
