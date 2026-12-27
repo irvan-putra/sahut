@@ -305,6 +305,15 @@ async function drive({ cdp, sessionId, sleep }) {
     if (!canRecord) await sleep(250);
   }
   if (!canRecord) throw new Error("sahut coverage: Record never became clickable on an example");
+  // Exporting an example: there is nothing of yours in it yet, and the page says how to make it
+  // yours rather than writing an empty file.
+  await click("export");
+  await sleep(700);
+  const exampleExport = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (!exampleExport.includes("becomes your own fire"))
+    throw new Error(
+      `sahut coverage: exporting an example said ${JSON.stringify(exampleExport)}`
+    );
   await click("record");
   await sleep(2200);
   await click("stop");
@@ -331,6 +340,23 @@ async function drive({ cdp, sessionId, sleep }) {
   const repliesNow = await value(`document.querySelectorAll("[data-turn]").length`);
   if (repliesNow < 2)
     throw new Error(`sahut coverage: the bonfire has ${repliesNow} replies, so a stop has no gap to land in`);
+
+  // Swap sides, declined: the page asks, the answer is no, and nothing changes.
+  const declineClick = click("swap-sides").catch(() => null);
+  let declined = false;
+  for (let attempt = 0; attempt < 40 && !declined; attempt += 1) {
+    const seen = cdp.events.find((event) => event.method === "Page.javascriptDialogOpening");
+    if (seen) {
+      cdp.events.splice(cdp.events.indexOf(seen), 1);
+      await cdp.send("Page.handleJavaScriptDialog", { accept: false }, sessionId);
+      declined = true;
+    } else {
+      await sleep(100);
+    }
+  }
+  if (!declined) throw new Error("sahut coverage: Swap sides asked nothing the second time");
+  await declineClick;
+  await sleep(600);
 
   // Who else is here?: one more person in this bonfire, and the page says so.
   const personSaid = await value(`(() => {
@@ -478,6 +504,21 @@ async function drive({ cdp, sessionId, sleep }) {
   );
   if (titleNow !== "Renamed bonfire")
     throw new Error(`sahut coverage: after renaming the first row reads ${JSON.stringify(titleNow)}`);
+
+  // Renaming to the title it already has changes nothing and says nothing.
+  const sameName = await value(`(() => {
+    const row = document.querySelector("#thread-list [data-open]");
+    const rename = [...row.querySelectorAll("[data-action]")].find(
+      (button) => button.dataset.action === "rename"
+    );
+    rename.click();
+    const field = document.querySelector("#thread-list input.rename");
+    if (!field) return "no rename field";
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    return "kept";
+  })()`);
+  if (sameName !== "kept") throw new Error(`sahut coverage: renaming to the same title found ${sameName}`);
+  await sleep(800);
 
   const archiveSaid = await value(`(() => {
     const row = document.querySelector("#thread-list [data-open]");
