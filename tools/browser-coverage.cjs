@@ -501,7 +501,15 @@ async function drive({ cdp, sessionId, sleep }) {
   // While the fire is already playing, picking a face stops it first and starts again from that
   // reply rather than layering a second playback on the first.
   await click("play");
-  await sleep(500);
+  // The fire has to be playing when the face is picked, or focusTurn's "stop what is playing first"
+  // arm never runs: the clips are short, so this waits for the playing line rather than sleeping.
+  let playingNow = false;
+  for (let attempt = 0; attempt < 20 && !playingNow; attempt += 1) {
+    playingNow = await value(`document.getElementById("playing").textContent.trim() !== ""`);
+    if (!playingNow) await sleep(50);
+  }
+  if (!playingNow)
+    throw new Error("sahut coverage: the fire never started, so a face could not be picked mid-play");
   const facePicked = await value(`(() => {
     const face = document.querySelector('#strip [data-focus]');
     if (!face) return 'no face in the strip';
