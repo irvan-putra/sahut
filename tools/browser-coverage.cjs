@@ -503,12 +503,12 @@ async function drive({ cdp, sessionId, sleep }) {
   await click("play");
   // The fire has to be playing when the face is picked, or focusTurn's "stop what is playing first"
   // arm never runs: the clips are short, so this waits for the playing line rather than sleeping.
-  let playingNow = false;
-  for (let attempt = 0; attempt < 20 && !playingNow; attempt += 1) {
-    playingNow = await value(`document.getElementById("playing").textContent.trim() !== ""`);
-    if (!playingNow) await sleep(50);
+  let facePlaying = false;
+  for (let attempt = 0; attempt < 20 && !facePlaying; attempt += 1) {
+    facePlaying = await value(`document.getElementById("playing").textContent.trim() !== ""`);
+    if (!facePlaying) await sleep(50);
   }
-  if (!playingNow)
+  if (!facePlaying)
     throw new Error("sahut coverage: the fire never started, so a face could not be picked mid-play");
   const facePicked = await value(`(() => {
     const face = document.querySelector('#strip [data-focus]');
