@@ -203,8 +203,16 @@ async function drive({ cdp, sessionId, sleep }) {
     await sleep(700);
     return value(`document.getElementById("notice-text").textContent.trim()`);
   };
+  // The base file has to pass every check before the one being tested: a thread with no title is
+  // rejected as "no bonfire in it" and the reply checks never run.
   const threadFile = (extra) =>
-    JSON.stringify({ format: "sahut-thread", version: 3, thread: { id: "t-1", createdAt: 1 }, turns: [], ...extra });
+    JSON.stringify({
+      format: "sahut-thread",
+      version: 3,
+      thread: { id: "t-1", title: "A file", createdAt: 1 },
+      turns: [],
+      ...extra,
+    });
   const broken = [
     ["not-json", "{ this is not json"],
     ["wrong-format", JSON.stringify({ format: "not-sahut", version: 3, thread: {}, turns: [] })],
@@ -218,6 +226,10 @@ async function drive({ cdp, sessionId, sleep }) {
     ["turn-bad-base64", threadFile({ turns: [{ author: "me", mimeType: "video/webm", data: "!!!!" }] })],
     ["turn-empty-bytes", threadFile({ turns: [{ author: "me", mimeType: "video/webm", data: "" }] })],
     ["people-not-objects", threadFile({ thread: { id: "t-1", people: [null, 7] } })],
+    ["people-empty", threadFile({ thread: { id: "t-1", people: [] } })],
+    ["turn-null", threadFile({ turns: [null] })],
+    ["turn-no-id", threadFile({ turns: [{ author: "me", mimeType: "video/webm", data: "AAAA" }] })],
+    ["person-no-id", threadFile({ thread: { id: "t-1", people: [{ name: "Ada" }] }, turns: [{ author: "them", mimeType: "video/webm", data: "AAAA", personId: "pp-1" }] })],
   ];
   for (const [name, text] of broken) {
     const said = await importText(`${name}.json`, text);
