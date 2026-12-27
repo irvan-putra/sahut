@@ -79,6 +79,7 @@ One line per item, each pointing at its issue. Detail lives in the issue.
 - [#15 Group threads: more than two people in one thread](https://github.com/irvan-putra/sahut/issues/15)
 - [#16 Text for a reply: on-device transcription, so a bonfire can be read](https://github.com/irvan-putra/sahut/issues/16)
 - [#18 Collect coverage from a real browser: the camera path cannot be faked](https://github.com/irvan-putra/sahut/issues/18)
+- [#21 Mutation testing: the gate, the weekly run and the first measurement](https://github.com/irvan-putra/sahut/issues/21)
 
 ## The bonfire file
 
