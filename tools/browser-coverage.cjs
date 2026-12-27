@@ -116,6 +116,24 @@ async function drive({ cdp, sessionId, sleep }) {
   })()`);
   await sleep(500);
 
+  // Back to the list with the bonfire still empty: a row for a bonfire nobody has replied in reads
+  // "0 replies" and asks the model whose turn it is with nothing to go on.
+  await click("own-threads");
+  await sleep(800);
+  const emptyRow = await value(`(() => {
+    const row = document.querySelector("#thread-list [data-open]");
+    if (!row) return "no row for the empty bonfire";
+    return row.querySelector(".meta").textContent.trim();
+  })()`);
+  if (!emptyRow.includes("No replies yet"))
+    throw new Error(`sahut coverage: an empty bonfire's row reads ${JSON.stringify(emptyRow)}`);
+  await evaluate(`(() => {
+    const row = document.querySelector("#thread-list [data-open]");
+    row.querySelector("button.open").click();
+    return true;
+  })()`);
+  await sleep(800);
+
   // Export with no replies in it first: the page refuses and says why, which is the guard a person
   // sees when they press Export on an empty bonfire.
   await click("export");
@@ -378,9 +396,67 @@ async function drive({ cdp, sessionId, sleep }) {
   if (!finished) throw new Error("sahut coverage: the fire never played to its end");
 
 
+  // Exporting a bonfire that carries names and people: the file has to say who is in it, which is
+  // what the other side needs to read the replies back.
+  const peopleExport = path.join(downloads, "with-people.json");
+  const beforePeople = fs.readdirSync(downloads).length;
+  await click("export");
+  let peopleFile = null;
+  for (let attempt = 0; attempt < 40 && !peopleFile; attempt += 1) {
+    const written = fs
+      .readdirSync(downloads)
+      .filter((name) => !name.endsWith(".crdownload") && path.join(downloads, name) !== peopleExport);
+    if (written.length > beforePeople - 1 && written.length > 0) {
+      const newest = written
+        .map((name) => path.join(downloads, name))
+        .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
+      if (fs.statSync(newest).size > 0) peopleFile = newest;
+    }
+    if (!peopleFile) await sleep(250);
+  }
+  if (!peopleFile) throw new Error("sahut coverage: exporting a bonfire with people wrote no file");
+  const peopleJson = JSON.parse(fs.readFileSync(peopleFile, "utf8"));
+  const peopleOut = peopleJson.thread && peopleJson.thread.people;
+  if (!Array.isArray(peopleOut) || peopleOut.length === 0)
+    throw new Error(
+      `sahut coverage: the exported file carries ${JSON.stringify(peopleOut)} for its people`
+    );
+
   // Back to the list, where a row can be renamed, archived and restored.
   await click("own-threads");
   await sleep(900);
+  // A name field left empty adds nobody, and Escape leaves the title as it was: both are things a
+  // person does without meaning anything by it.
+  const emptyAdd = await value(`(() => {
+    const field = document.getElementById("person-name");
+    field.value = "   ";
+    const add = document.getElementById("add-person");
+    add.click();
+    return document.getElementById("notice-text").textContent.trim();
+  })()`);
+  if (emptyAdd.includes("is in this bonfire"))
+    throw new Error("sahut coverage: an empty name added a person");
+
+  const escapeSaid = await value(`(() => {
+    const row = document.querySelector("#thread-list [data-open]");
+    const rename = [...row.querySelectorAll("[data-action]")].find(
+      (button) => button.dataset.action === "rename"
+    );
+    rename.click();
+    const field = document.querySelector("#thread-list input.rename");
+    if (!field) return "no rename field";
+    const before = field.value;
+    field.value = "A title nobody asked for";
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    return before;
+  })()`);
+  await sleep(800);
+  const titleAfterEscape = await value(
+    `document.querySelector("#thread-list button.open").textContent.trim()`
+  );
+  if (titleAfterEscape === "A title nobody asked for")
+    throw new Error("sahut coverage: Escape kept a title it should have thrown away");
+
   const renameSaid = await value(`(() => {
     const row = document.querySelector("#thread-list [data-open]");
     if (!row) return "no row";
@@ -437,6 +513,31 @@ async function drive({ cdp, sessionId, sleep }) {
   );
   if (headingsAfter !== 0)
     throw new Error(`sahut coverage: after restoring, ${headingsAfter} archived headings remain`);
+
+  // A file that names nobody: the page has to ask whose replies these are before it files them
+  // under a name it invented.
+  const namelessFile = path.join(downloads, "nameless.json");
+  fs.writeFileSync(
+    namelessFile,
+    threadFile({
+      thread: { id: "t-nameless", title: "A file with no names", createdAt: 5 },
+      turns: [{ author: "them", mimeType: "video/webm", data: "AAAA" }],
+    })
+  );
+  await importFile(namelessFile);
+  await sleep(1000);
+  const askedName = await value(`!document.getElementById("name-ask").hidden`);
+  if (!askedName)
+    throw new Error("sahut coverage: a file that names nobody did not ask whose replies they are");
+  await evaluate(`(() => {
+    const input = document.getElementById("name-ask-input");
+    input.value = "Ada";
+    document.getElementById("name-ask-save").click();
+    return true;
+  })()`);
+  await sleep(1200);
+  const nameSheetClosed = await value(`document.getElementById("name-ask").hidden`);
+  if (!nameSheetClosed) throw new Error("sahut coverage: the name sheet stayed open after saving");
 
   // Clearing asks for a copy first, which writes every bonfire into one file.
   await evaluate(`(() => {
