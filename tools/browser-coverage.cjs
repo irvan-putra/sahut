@@ -642,6 +642,40 @@ async function drive({ cdp, sessionId, sleep }) {
 // thing a person hits on a first visit - a browser that will not give the page a camera - never
 // happens there. This run asks for it: the permission is set to denied before the page loads, and
 // the page has to say what to do about it.
+// A browser nobody has set a name in. The first reply there has no names to use, so both sides fall
+// back to "Anon 1" and "Anon 2" - the only state that reaches those labels, and one a person meets
+// the first time they use the page. It needs a browser of its own: any other run has named the
+// person by the time it would get here.
+async function driveUnnamed({ cdp, sessionId, sleep }) {
+  const value = (expression) =>
+    cdp
+      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .then((r) => r.result.value);
+  const click = async (id) => {
+    const ok = await value(`(() => {
+      const el = document.getElementById(${JSON.stringify(id)});
+      if (!el) return false;
+      el.click();
+      return true;
+    })()`);
+    if (!ok) throw new Error(`sahut coverage: the page has no #${id} to click`);
+  };
+  await sleep(1500);
+  await click("own-threads");
+  await sleep(700);
+  await click("new-thread");
+  await sleep(900);
+  await click("record");
+  await sleep(2500);
+  await click("stop");
+  await sleep(2000);
+  const meta = await value(`document.getElementById("thread-meta").textContent`);
+  if (!/Anon 1/.test(meta) || !/Anon 2/.test(meta))
+    throw new Error(
+      `sahut coverage: a bonfire nobody has named themselves in reads ${JSON.stringify(meta)}`
+    );
+}
+
 async function driveDeniedCamera({ cdp, sessionId, sleep }) {
   const value = (expression) =>
     cdp
@@ -708,13 +742,25 @@ async function main() {
       },
     });
 
+    const unnamed = await collect({
+      url: `${origin}/`,
+      origin,
+      settleMs: 1500,
+      setup: driveUnnamed,
+      chromeArgs: [
+        "--use-fake-device-for-media-stream",
+        "--use-fake-ui-for-media-stream",
+        "--autoplay-policy=no-user-gesture-required",
+      ],
+    });
+
     const appScripts = result.scripts.filter((s) =>
       new URL(s.url).pathname.startsWith("/app/"),
     );
     // Both runs, merged by script: the main drive and the refused camera are two page loads, and
     // V8 reports each separately.
     const byUrl = new Map();
-    for (const script of [...appScripts, ...refused.scripts]) {
+    for (const script of [...appScripts, ...refused.scripts, ...unnamed.scripts]) {
       if (!new URL(script.url).pathname.startsWith("/app/")) continue;
       const previous = byUrl.get(script.url);
       if (!previous) {
