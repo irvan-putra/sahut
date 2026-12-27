@@ -121,6 +121,19 @@ async function drive({ cdp, sessionId, sleep }) {
   })()`);
   await sleep(1500);
 
+  // A link to an example that is not there any more: a stale share, and the page has to land on the
+  // list rather than a blank screen.
+  await evaluate(`(() => { location.hash = "#/e/nosuch"; return true; })()`);
+  await sleep(900);
+  const staleExample = await value(`({
+    list: !document.getElementById("threads-view").hidden,
+    blank: document.body.innerText.trim().length === 0,
+  })`);
+  if (!staleExample.list || staleExample.blank)
+    throw new Error(
+      "sahut coverage: an example id that does not exist landed on " + JSON.stringify(staleExample)
+    );
+
   // A bonfire of our own, exported to a file and imported back: the thread model and the thread
   // file both run, which is what a person does when they pass one on.
   await click("new-thread");
@@ -678,6 +691,20 @@ async function drive({ cdp, sessionId, sleep }) {
 // thing a person hits on a first visit - a browser that will not give the page a camera - never
 // happens there. This run asks for it: the permission is set to denied before the page loads, and
 // the page has to say what to do about it.
+// The page picks things at random - the two words the clear sheet asks for, the order of an example's
+// people - so a figure taken once is one sample of a distribution: two runs of the same tree read
+// 520/664 and 522/665. A gate whose number depends on which words a sheet picked stops meaning
+// anything between heads, so the run gives the page a seeded generator before its scripts load.
+const SEEDED_RANDOM = `
+  (() => {
+    let seed = 0x2f6e2b1;
+    Math.random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+  })();
+`;
+
 // A build that did not ship the example clips. Forking an example fetches its clips to carry them
 // into a fire of your own, and one that cannot be read is simply not carried over - the state a
 // person meets when a deploy is missing a file, and one the main run cannot reach because its clips
@@ -745,6 +772,27 @@ async function driveUnnamed({ cdp, sessionId, sleep }) {
   await sleep(700);
   await click("new-thread");
   await sleep(900);
+  // A bonfire with nothing in it yet: play and swap sides both have something to say about that
+  // rather than doing nothing or opening a dialog.
+  await click("play");
+  await sleep(600);
+  const emptyPlay = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (!/no replies in it yet/.test(emptyPlay))
+    throw new Error("sahut coverage: play on an empty fire said " + JSON.stringify(emptyPlay));
+  // The notice from the play is still up and covers the controls, so it is closed first: otherwise
+  // the click lands on the notice and the sentence read afterwards is the one about playing.
+  await click("notice-close");
+  await sleep(300);
+  const emptyMeta = await value(`document.getElementById("thread-meta").textContent.trim()`);
+  if (!/No replies yet/.test(emptyMeta))
+    throw new Error(
+      "sahut coverage: the new bonfire is not the one on screen before swapping: " + JSON.stringify(emptyMeta)
+    );
+  await click("swap-sides");
+  await sleep(600);
+  const emptySwap = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (!/no replies to swap/.test(emptySwap))
+    throw new Error("sahut coverage: swap sides on an empty fire said " + JSON.stringify(emptySwap));
   await click("record");
   await sleep(2500);
   await click("stop");
@@ -792,6 +840,9 @@ async function main() {
       origin,
       settleMs: 2000,
       setup: drive,
+      beforeNavigate: async ({ cdp, sessionId }) => {
+        await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: SEEDED_RANDOM }, sessionId);
+      },
       chromeArgs: [
         "--use-fake-device-for-media-stream",
         "--use-fake-ui-for-media-stream",
@@ -808,7 +859,10 @@ async function main() {
         "--use-fake-device-for-media-stream",
         "--autoplay-policy=no-user-gesture-required",
       ],
-      beforeNavigate: async ({ cdp }) => {
+      // One hook, because an object literal keeps only the last beforeNavigate: the seed has to go in
+      // here as well as the refused permissions, or this pass is the one pass that is not seeded.
+      beforeNavigate: async ({ cdp, sessionId }) => {
+        await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: SEEDED_RANDOM }, sessionId);
         await cdp.send("Browser.setPermission", {
           permission: { name: "videoCapture" },
           setting: "denied",
@@ -827,6 +881,9 @@ async function main() {
       origin,
       settleMs: 1500,
       setup: driveMissingClips,
+      beforeNavigate: async ({ cdp, sessionId }) => {
+        await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: SEEDED_RANDOM }, sessionId);
+      },
       chromeArgs: [
         "--use-fake-device-for-media-stream",
         "--use-fake-ui-for-media-stream",
@@ -839,6 +896,9 @@ async function main() {
       origin,
       settleMs: 1500,
       setup: driveUnnamed,
+      beforeNavigate: async ({ cdp, sessionId }) => {
+        await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: SEEDED_RANDOM }, sessionId);
+      },
       chromeArgs: [
         "--use-fake-device-for-media-stream",
         "--use-fake-ui-for-media-stream",
