@@ -280,22 +280,22 @@ export function importInto(input) {
     people.push(person);
     return person;
   };
-  const turns = [];
+  const incomingTurns = [];
   for (const turn of incoming.turns) {
     const speaker = fileSpeaker(incoming.thread, turn);
     if (speaker !== "" && speaker === mine) {
-      turns.push({ ...turn, author: ME, personId: undefined });
+      incomingTurns.push({ ...turn, author: ME, personId: undefined });
       continue;
     }
     if (speaker !== "") {
-      turns.push({ ...turn, author: THEM, personId: personFor(speaker).id });
+      incomingTurns.push({ ...turn, author: THEM, personId: personFor(speaker).id });
       continue;
     }
     // nobody in the file has a name: the two sides swap, as they always did
     if (turn.author === ME) {
-      turns.push({ ...turn, author: THEM, personId: personFor("").id });
+      incomingTurns.push({ ...turn, author: THEM, personId: personFor("").id });
     } else {
-      turns.push({ ...turn, author: ME, personId: undefined });
+      incomingTurns.push({ ...turn, author: ME, personId: undefined });
     }
   }
   const thread = {
@@ -314,7 +314,10 @@ export function importInto(input) {
     theirName: people[0] === undefined ? "" : people[0].name,
     people,
   };
-  return { thread, turns };
+  // The union with what is already here, by reply id, keeping the copy on this device and in order:
+  // importing the same file twice adds nothing, and a file that carries replies this device has
+  // never seen adds exactly those.
+  return { thread, turns: mergeTurns(input.localTurns ?? [], incomingTurns) };
 }
 
 /**

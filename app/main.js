@@ -1011,16 +1011,20 @@ export function createApp(deps) {
       ...incoming.thread,
       myName: theirName ?? incoming.thread.myName,
     };
+    const localTurns = await store.turnsFor(incoming.thread.id);
     const merged = model.importInto({
       local: existing,
+      localTurns,
       incoming: { thread: fromFile, turns: incoming.turns },
       myName: existing === null ? state.myName : existing.myName,
       now: now(),
       random,
     });
     const thread = merged.thread;
-    const localTurns = await store.turnsFor(thread.id);
-    const stored = merged.turns.map((turn) => {
+    const added = merged.turns.filter(
+      (turn) => !localTurns.some((local) => local.id === turn.id),
+    );
+    const stored = added.map((turn) => {
       const record = {
         id: turn.id,
         threadId: thread.id,
@@ -1036,9 +1040,6 @@ export function createApp(deps) {
       }
       return record;
     });
-    const added = stored.filter(
-      (turn) => !localTurns.some((local) => local.id === turn.id),
-    );
     await store.putThread(thread);
     await store.putTurns(added);
     await refresh();

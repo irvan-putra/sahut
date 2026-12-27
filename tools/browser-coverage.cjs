@@ -229,10 +229,18 @@ async function drive({ cdp, sessionId, sleep }) {
   // here at all, which the list has to grow by.
   const threadsBefore = await value(`document.querySelectorAll("#thread-list [data-open]").length`);
   const fromThem = JSON.parse(exportedText);
-  fromThem.thread = { ...fromThem.thread, theirName: "Ada", title: "A bonfire from Ada" };
+  // A file that names its people the way a group bonfire does: their name on the thread, a person
+  // for each of their replies.
+  fromThem.thread = {
+    ...fromThem.thread,
+    theirName: "Ada",
+    title: "A bonfire from Ada",
+    people: [{ id: "pp-ada", name: "Ada" }],
+  };
   fromThem.turns = (fromThem.turns || []).map((turn) => ({
     ...turn,
     author: turn.author === "me" ? "them" : "me",
+    personId: turn.author === "me" ? "pp-ada" : undefined,
   }));
   const saidThem = await importText("from-them.json", JSON.stringify(fromThem));
   if (!saidThem) throw new Error("sahut coverage: importing the other side's file said nothing");
@@ -294,6 +302,44 @@ async function drive({ cdp, sessionId, sleep }) {
   if (repliesNow < 2)
     throw new Error(`sahut coverage: the bonfire has ${repliesNow} replies, so a stop has no gap to land in`);
 
+  // Who else is here?: one more person in this bonfire, and the page says so.
+  const personSaid = await value(`(() => {
+    const field = document.getElementById("person-name");
+    if (!field) return "no person field";
+    field.value = "Ada";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    const add = document.getElementById("add-person");
+    if (!add) return "no add control";
+    add.click();
+    return "clicked";
+  })()`);
+  if (personSaid !== "clicked") throw new Error(`sahut coverage: adding a person found ${personSaid}`);
+  await sleep(900);
+  const addedSaid = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (!addedSaid.includes("Ada"))
+    throw new Error(`sahut coverage: adding a person said ${JSON.stringify(addedSaid)}`);
+
+  // Swap sides asks first, so the dialog is answered the way a person would: yes. The click cannot
+  // be awaited while the dialog is open - the page is waiting on the answer - so it runs beside the
+  // answer and is collected after.
+  const swapClick = click("swap-sides").catch(() => null);
+  let asked = false;
+  for (let attempt = 0; attempt < 40 && !asked; attempt += 1) {
+    const seen = cdp.events.find((event) => event.method === "Page.javascriptDialogOpening");
+    if (seen) {
+      await cdp.send("Page.handleJavaScriptDialog", { accept: true }, sessionId);
+      asked = true;
+    } else {
+      await sleep(100);
+    }
+  }
+  if (!asked) throw new Error("sahut coverage: Swap sides asked nothing before changing who said what");
+  await swapClick;
+  await sleep(900);
+  const swapSaid = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (!swapSaid.includes("swapped"))
+    throw new Error(`sahut coverage: swapping sides said ${JSON.stringify(swapSaid)}`);
+
   // Play it and stop it part-way: the player's stopped() guard is the only way back out of a fire
   // that is already playing, and it is only reached when a second reply follows the first.
   const playingBefore = await value(`document.getElementById("playing").textContent.trim()`);
@@ -319,6 +365,66 @@ async function drive({ cdp, sessionId, sleep }) {
   }
   if (!finished) throw new Error("sahut coverage: the fire never played to its end");
 
+
+  // Back to the list, where a row can be renamed, archived and restored.
+  await click("own-threads");
+  await sleep(900);
+  const renameSaid = await value(`(() => {
+    const row = document.querySelector("#thread-list [data-open]");
+    if (!row) return "no row";
+    const rename = [...row.querySelectorAll("[data-action]")].find(
+      (button) => button.dataset.action === "rename"
+    );
+    if (!rename) return "no rename control";
+    rename.click();
+    const field = document.querySelector("#thread-list input.rename");
+    if (!field) return "no rename field";
+    field.value = "Renamed bonfire";
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    return "renamed";
+  })()`);
+  if (renameSaid !== "renamed") throw new Error(`sahut coverage: renaming found ${renameSaid}`);
+  await sleep(1000);
+  const titleNow = await value(
+    `document.querySelector("#thread-list button.open").textContent.trim()`
+  );
+  if (titleNow !== "Renamed bonfire")
+    throw new Error(`sahut coverage: after renaming the first row reads ${JSON.stringify(titleNow)}`);
+
+  const archiveSaid = await value(`(() => {
+    const row = document.querySelector("#thread-list [data-open]");
+    const archive = [...row.querySelectorAll("[data-action]")].find(
+      (button) => button.dataset.action === "archive"
+    );
+    if (!archive) return "no archive control";
+    archive.click();
+    return "archived";
+  })()`);
+  if (archiveSaid !== "archived") throw new Error(`sahut coverage: archiving found ${archiveSaid}`);
+  await sleep(1000);
+  const headings = await value(
+    `[...document.querySelectorAll("#thread-list .thread-heading")].map((node) => node.textContent.trim()).join(",")`
+  );
+  if (!headings.includes("Archived"))
+    throw new Error(`sahut coverage: after archiving the list headings read ${JSON.stringify(headings)}`);
+
+  const restoreSaid = await value(`(() => {
+    const heading = document.querySelector("#thread-list .thread-heading");
+    const row = heading && heading.nextElementSibling;
+    const restore = row && [...row.querySelectorAll("[data-action]")].find(
+      (button) => button.dataset.action === "restore"
+    );
+    if (!restore) return "no restore control";
+    restore.click();
+    return "restored";
+  })()`);
+  if (restoreSaid !== "restored") throw new Error(`sahut coverage: restoring found ${restoreSaid}`);
+  await sleep(1000);
+  const headingsAfter = await value(
+    `document.querySelectorAll("#thread-list .thread-heading").length`
+  );
+  if (headingsAfter !== 0)
+    throw new Error(`sahut coverage: after restoring, ${headingsAfter} archived headings remain`);
 
   // Clearing asks for a copy first, which writes every bonfire into one file.
   await evaluate(`(() => {
