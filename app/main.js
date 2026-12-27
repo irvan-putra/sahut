@@ -333,15 +333,23 @@ export function createApp(deps) {
     const stored = await store.allThreads();
     state.threads = [];
     for (const thread of stored) {
-      const live = model.withPeople(thread, random);
-      if (live !== thread) {
-        // a thread stored before threads had people: give it the list it
-        // should have had, so every thread reads the same way
+      if (thread.archived === true) {
+        // Archive left the page on 23 Dec 2026 (issue 12). A thread archived on
+        // a device before that comes back into the list instead of sitting in a
+        // state nothing can open any more. Its own timestamp is left alone, so
+        // it keeps its place.
+        const live = { ...thread, archived: false };
         await store.putThread(live);
+        state.threads.push(model.withPeople(live, random));
+      } else {
+        const live = model.withPeople(thread, random);
+        if (live !== thread) {
+          // a thread stored before threads had people: give it the list it
+          // should have had, so every thread reads the same way
+          await store.putThread(live);
+        }
+        state.threads.push(live);
       }
-      // upsertThread puts it in the list, or replaces it, most recently touched
-      // first, which is the order the list is read in
-      state.threads = model.upsertThread(state.threads, live);
     }
     state.turns =
       state.openId === null ? [] : await store.turnsFor(state.openId);
@@ -480,19 +488,6 @@ export function createApp(deps) {
         textContent: "Export",
         dataset: { action: "export", id: thread.id },
       }),
-      node("button", {
-        type: "button",
-        textContent: "Rename",
-        dataset: { action: "rename", id: thread.id },
-      }),
-      node("button", {
-        type: "button",
-        textContent: thread.archived === true ? "Restore" : "Archive",
-        dataset: {
-          action: thread.archived === true ? "restore" : "archive",
-          id: thread.id,
-        },
-      }),
     ]);
     return node("li", { className: "thread", dataset: { open: thread.id } }, [
       faces,
@@ -503,22 +498,13 @@ export function createApp(deps) {
   }
 
   function renderThreads() {
-    const live = state.threads.filter((thread) => thread.archived !== true);
-    const archived = state.threads.filter((thread) => thread.archived === true);
+    const live = state.threads;
     const list = byId("thread-list");
     list.replaceChildren();
     for (const thread of live) {
       list.append(threadRow(thread, state.counts.get(thread.id)));
     }
-    if (archived.length > 0) {
-      list.append(
-        node("li", { className: "thread-heading", textContent: "Archived" }),
-      );
-      for (const thread of archived) {
-        list.append(threadRow(thread, state.counts.get(thread.id)));
-      }
-    }
-    byId("threads-empty").hidden = live.length + archived.length > 0;
+    byId("threads-empty").hidden = live.length > 0;
     const links = byId("examples-links");
     links.replaceChildren();
     for (const [index, example] of examples.entries()) {
@@ -669,136 +655,6 @@ export function createApp(deps) {
     await reload();
     await countTurns();
     render();
-  }
-
-  /**
-   * Out of the list without being deleted: an archived bonfire keeps its replies, its file and its
-   * place under the Archived heading.
-   * @param {string} id
-   */
-  async function archiveOne(id) {
-    const thread = state.threads.find((item) => item.id === id);
-    if (thread === undefined) {
-      return;
-    }
-    const archived = model.archiveThread(thread, now());
-    await store.putThread(archived);
-    await refresh();
-    setNotice(`"${archived.title}" is archived. It is still here, under Archived.`);
-  }
-
-  /**
-   * @param {string} id
-   */
-  async function restoreOne(id) {
-    const thread = state.threads.find((item) => item.id === id);
-    if (thread === undefined) {
-      return;
-    }
-    const restored = model.restoreThread(thread, now());
-    await store.putThread(restored);
-    await refresh();
-    setNotice(`"${restored.title}" is back in the list.`);
-  }
-
-  /**
-   * The title becomes a field: Enter or leaving it saves, Escape leaves it as it was. A blank name
-   * keeps the old one, because a bonfire with no name cannot be found again.
-   * @param {string} id
-   */
-  function beginRename(id) {
-    const row = document.querySelector(`#thread-list [data-open="${id}"]`);
-    const open = row === null ? null : row.querySelector("button.open");
-    if (open === null) {
-      return;
-    }
-    const field = node("input", {
-      type: "text",
-      className: "rename",
-      maxLength: 80,
-    });
-    field.value = open.textContent;
-    open.replaceWith(field);
-    field.focus();
-    field.select();
-    let done = false;
-    /** @param {boolean} save */
-    const finish = async (save) => {
-      if (done) {
-        return;
-      }
-      done = true;
-      field.replaceWith(open);
-      if (!save) {
-        return;
-      }
-      const thread = state.threads.find((item) => item.id === id);
-      if (thread === undefined) {
-        return;
-      }
-      const renamed = model.renameThread(thread, field.value, now());
-      if (renamed.title === thread.title) {
-        return;
-      }
-      await store.putThread(renamed);
-      await refresh();
-      setNotice(`Renamed to "${renamed.title}".`);
-    };
-    field.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        finish(true);
-      }
-      if (event.key === "Escape") {
-        event.preventDefault();
-        finish(false);
-      }
-    });
-    field.addEventListener("blur", () => finish(true));
-  }
-
-  /**
-   * One more person in this bonfire, so a reply can belong to someone other than the two sides.
-   * The side label stays as it is: the first person in the list is the other side's name, and
-   * adding someone does not rename them.
-   */
-  async function addPersonFromField() {
-    const field = byId("person-name");
-    const name = field.value.trim();
-    if (name === "") {
-      return;
-    }
-    const thread = currentThread();
-    if (thread === null) {
-      return;
-    }
-    const withPerson = model.addPerson(thread, name, now(), random);
-    await store.putThread(withPerson);
-    field.value = "";
-    await refresh();
-    setNotice(`${name} is in this bonfire now.`);
-  }
-
-  /**
-   * Every reply to the other side, for a file that came from someone else and landed the wrong way
-   * round. It asks first, because it changes who said what.
-   */
-  async function swapSides() {
-    const thread = currentThread();
-    if (thread === null) {
-      return;
-    }
-    const turns = await store.turnsFor(thread.id);
-    if (turns.length === 0) {
-      setNotice("This bonfire has no replies to swap.");
-      return;
-    }
-    if (!win.confirm("Swap every reply to the other side? This changes who said what.")) {
-      return;
-    }
-    await store.putTurns(model.flipAuthors(turns));
-    await refresh();
-    setNotice("The sides are swapped.");
   }
 
   async function newThread() {
@@ -1620,18 +1476,6 @@ export function createApp(deps) {
     if (action === "example") {
       goToExample(id);
     }
-    if (action === "archive") {
-      archiveOne(id);
-      return;
-    }
-    if (action === "restore") {
-      restoreOne(id);
-      return;
-    }
-    if (action === "rename") {
-      beginRename(id);
-      return;
-    }
     if (action === "export") {
       exportThread(id);
     }
@@ -1711,8 +1555,6 @@ export function createApp(deps) {
     byId("play").addEventListener("click", togglePlay);
     byId("export").addEventListener("click", () => exportThread(state.openId));
     byId("upload").addEventListener("click", () => byId("import-file").click());
-    byId("add-person").addEventListener("click", addPersonFromField);
-    byId("swap-sides").addEventListener("click", swapSides);
     byId("notice-close").addEventListener("click", () => setNotice(""));
     byId("notice-action").addEventListener("click", () => {
       setNotice("");
