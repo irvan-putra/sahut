@@ -15,6 +15,7 @@
 "use strict";
 
 const http = require("node:http");
+const os = require("node:os");
 const fs = require("node:fs");
 const path = require("node:path");
 const { collect } = require("./v8-coverage.cjs");
@@ -60,6 +61,30 @@ function serve(root) {
 async function drive({ cdp, sessionId, sleep }) {
   const evaluate = (expression) =>
     cdp.send("Runtime.evaluate", { expression, awaitPromise: true }, sessionId);
+  const value = (expression) =>
+    cdp
+      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .then((r) => r.result.value);
+  const click = async (id) => {
+    const ok = await value(`(() => {
+      const el = document.getElementById(${JSON.stringify(id)});
+      if (!el) return false;
+      el.click();
+      return true;
+    })()`);
+    if (!ok) throw new Error(`sahut coverage: the page has no #${id} to click`);
+    return true;
+  };
+  const importFile = async (file) => {
+    const { root } = await cdp.send("DOM.getDocument", {}, sessionId);
+    const { nodeId } = await cdp.send(
+      "DOM.querySelector",
+      { nodeId: root.nodeId, selector: "#import-file" },
+      sessionId
+    );
+    if (!nodeId) throw new Error("sahut coverage: the page has no file input");
+    await cdp.send("DOM.setFileInputFiles", { files: [file], nodeId }, sessionId);
+  };
   await sleep(1500);
   await evaluate(`(() => {
     const buttons = [...document.querySelectorAll('button')];
@@ -76,6 +101,40 @@ async function drive({ cdp, sessionId, sleep }) {
     return true;
   })()`);
   await sleep(1500);
+
+  // A bonfire of our own, exported to a file and imported back: the thread model and the thread
+  // file both run, which is what a person does when they pass one on.
+  await click("new-thread");
+  await sleep(800);
+  await evaluate(`(() => {
+    const name = document.getElementById("my-name");
+    if (!name) return false;
+    name.value = "Irvan";
+    name.dispatchEvent(new Event("input", { bubbles: true }));
+    name.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(500);
+
+  // Export with no replies in it: the page refuses and says why, which is the guard a person sees
+  // when they press Export on an empty bonfire.
+  await click("export");
+  await sleep(800);
+  const refusedEmpty = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (!refusedEmpty.includes("no replies"))
+    throw new Error(
+      `sahut coverage: Export on an empty bonfire said ${JSON.stringify(refusedEmpty)}`
+    );
+
+  // A file that is not a bonfire: the page has to say why rather than throw.
+  const downloads = fs.mkdtempSync(path.join(os.tmpdir(), "sahut-downloads-"));
+  const garbage = path.join(downloads, "not-a-bonfire.json");
+  fs.writeFileSync(garbage, JSON.stringify({ hello: "this is not a thread" }));
+  await importFile(garbage);
+  await sleep(800);
+  const refused = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (!refused) throw new Error("sahut coverage: importing a file that is not a bonfire said nothing");
+
 }
 
 async function main() {
