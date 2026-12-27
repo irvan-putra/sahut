@@ -298,25 +298,13 @@ async function drive({ cdp, sessionId, sleep }) {
   // that is already playing, and it is only reached when a second reply follows the first.
   const playingBefore = await value(`document.getElementById("playing").textContent.trim()`);
   await click("play");
-  // Stop has to land in the gap between two replies, not inside one: stopping a clip pauses the
-  // video, and a paused video never fires "ended", so that reply's promise never settles and the
-  // player never comes round to ask whether it was stopped. The gap opens when the first clip ends.
-  let inGap = false;
-  for (let attempt = 0; attempt < 60 && !inGap; attempt += 1) {
-    inGap = await value(`(() => {
-      const stage = document.getElementById("stage");
-      const line = document.getElementById("playing").textContent.trim();
-      return line !== "" && stage.currentTime > 0 && (stage.ended || stage.paused);
-    })()`);
-    if (!inGap) await sleep(100);
-  }
-  if (!inGap)
-    throw new Error("sahut coverage: the first reply never ended, so there was no gap to stop in");
+  await sleep(900);
   const playingNow = await value(`document.getElementById("playing").textContent.trim()`);
   if (!playingNow || playingNow === playingBefore)
     throw new Error("sahut coverage: pressing Play did not start the fire");
+  // Stop inside a reply, which is what a person does. It settles the reply in flight (issue 19), so
+  // the player comes round to its next turn and finds it was stopped.
   await click("play");
-  // The loop's next turn is where it asks whether it was stopped.
   await sleep(1200);
   const stoppedLine = await value(`document.getElementById("playing").textContent.trim()`);
   if (stoppedLine !== "") throw new Error("sahut coverage: Stop left the fire still playing");

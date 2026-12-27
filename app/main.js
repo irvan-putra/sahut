@@ -145,6 +145,7 @@ export function createApp(deps) {
     clock: null,
     playing: false,
     playingKey: "",
+    finishTurn: null,
     routeKey: "",
     hash: "",
     lastFire: "",
@@ -1154,8 +1155,12 @@ export function createApp(deps) {
       const done = () => {
         stage.removeEventListener("ended", done);
         stage.removeEventListener("error", done);
+        state.finishTurn = null;
         resolve();
       };
+      // Stop settles the reply that is in flight. A paused video never fires "ended", so without
+      // this the promise and its listeners outlive the fire (issue 19).
+      state.finishTurn = done;
       stage.addEventListener("ended", done);
       stage.addEventListener("error", done);
       const started = stage.play();
@@ -1215,6 +1220,9 @@ export function createApp(deps) {
    */
   function stopPlaying() {
     state.playing = false;
+    if (state.finishTurn !== null) {
+      state.finishTurn();
+    }
     byId("stage").pause();
     byId("playing").textContent = "";
     setPlaySymbol(false);
