@@ -298,14 +298,38 @@ async function drive({ cdp, sessionId, sleep }) {
   // that is already playing, and it is only reached when a second reply follows the first.
   const playingBefore = await value(`document.getElementById("playing").textContent.trim()`);
   await click("play");
-  await sleep(900);
+  // Stop has to land in the gap between two replies, not inside one: stopping a clip pauses the
+  // video, and a paused video never fires "ended", so that reply's promise never settles and the
+  // player never comes round to ask whether it was stopped. The gap opens when the first clip ends.
+  let inGap = false;
+  for (let attempt = 0; attempt < 60 && !inGap; attempt += 1) {
+    inGap = await value(`(() => {
+      const stage = document.getElementById("stage");
+      const line = document.getElementById("playing").textContent.trim();
+      return line !== "" && stage.currentTime > 0 && (stage.ended || stage.paused);
+    })()`);
+    if (!inGap) await sleep(100);
+  }
+  if (!inGap)
+    throw new Error("sahut coverage: the first reply never ended, so there was no gap to stop in");
   const playingNow = await value(`document.getElementById("playing").textContent.trim()`);
   if (!playingNow || playingNow === playingBefore)
     throw new Error("sahut coverage: pressing Play did not start the fire");
   await click("play");
-  // The clip that is already playing has to end before the loop reaches its next turn, and only
-  // there does it ask whether it was stopped. A recorded reply runs about three seconds.
-  await sleep(4000);
+  // The loop's next turn is where it asks whether it was stopped.
+  await sleep(1200);
+  const stoppedLine = await value(`document.getElementById("playing").textContent.trim()`);
+  if (stoppedLine !== "") throw new Error("sahut coverage: Stop left the fire still playing");
+
+  // And a fire played to its end, which is the player's other way out: it returns how many replies
+  // it played and the page clears the line it was writing on.
+  await click("play");
+  let finished = false;
+  for (let attempt = 0; attempt < 120 && !finished; attempt += 1) {
+    finished = await value(`document.getElementById("playing").textContent.trim() === ""`);
+    if (!finished) await sleep(250);
+  }
+  if (!finished) throw new Error("sahut coverage: the fire never played to its end");
 
 
   // Clearing asks for a copy first, which writes every bonfire into one file.
