@@ -15,7 +15,7 @@ the functions a page entered, so a drive that opens one more view moves every de
 
 ## As it stands, 27 December 2026
 
-Ranges **513/657**: main.js 303/376, thread.js 81/110, archive.js 70/79, storage.js 16/22,
+Ranges **521/663**: main.js 311/382, thread.js 81/110, archive.js 70/79, storage.js 16/22,
 recorder.js 8/17, stage.js 14/17, capabilities.js 6/16, player.js 10/14, examples.js 3/4, boot.js 2/2.
 
 The harness drives: recording and stopping, the camera refused, exporting and importing a bonfire,

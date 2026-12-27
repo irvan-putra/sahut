@@ -441,6 +441,42 @@ async function drive({ cdp, sessionId, sleep }) {
   if (!finished) throw new Error("sahut coverage: the fire never played to its end");
 
 
+  // A reply picked out of the list, and a face picked out of the strip: both bring that reply into
+  // focus and start the fire from it rather than from the top, which is what a person does when they
+  // want to hear one answer again.
+  await click("replies");
+  await sleep(600);
+  const sheetUp = await value(`!document.getElementById("replies-sheet").hidden`);
+  if (!sheetUp) throw new Error("sahut coverage: the replies sheet did not open");
+  const picked = await value(`(() => {
+    const row = document.querySelector('#replies-sheet [data-turn]');
+    if (!row) return 'no reply to pick';
+    row.click();
+    return 'clicked';
+  })()`);
+  if (picked !== "clicked") throw new Error(`sahut coverage: ${picked}`);
+  await sleep(900);
+  const sheetDown = await value(`document.getElementById("replies-sheet").hidden`);
+  if (!sheetDown) throw new Error("sahut coverage: picking a reply left the replies sheet open");
+  const pickedLine = await value(`document.getElementById("playing").textContent.trim()`);
+  if (!pickedLine)
+    throw new Error("sahut coverage: picking a reply did not start the fire from it");
+  await click("play");
+  await sleep(500);
+  const facePicked = await value(`(() => {
+    const face = document.querySelector('#strip [data-focus]');
+    if (!face) return 'no face in the strip';
+    face.click();
+    return 'clicked';
+  })()`);
+  if (facePicked !== "clicked") throw new Error(`sahut coverage: ${facePicked}`);
+  await sleep(900);
+  const faceLine = await value(`document.getElementById("playing").textContent.trim()`);
+  if (!faceLine)
+    throw new Error("sahut coverage: picking a face in the strip did not start the fire from it");
+  await click("play");
+  await sleep(600);
+
   // Exporting a bonfire that carries names and people: the file has to say who is in it, which is
   // what the other side needs to read the replies back.
   const peopleExport = path.join(downloads, "with-people.json");
