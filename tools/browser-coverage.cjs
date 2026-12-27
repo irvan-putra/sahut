@@ -116,8 +116,8 @@ async function drive({ cdp, sessionId, sleep }) {
   })()`);
   await sleep(500);
 
-  // Export with no replies in it: the page refuses and says why, which is the guard a person sees
-  // when they press Export on an empty bonfire.
+  // Export with no replies in it first: the page refuses and says why, which is the guard a person
+  // sees when they press Export on an empty bonfire.
   await click("export");
   await sleep(800);
   const refusedEmpty = await value(`document.getElementById("notice-text").textContent.trim()`);
@@ -126,8 +126,55 @@ async function drive({ cdp, sessionId, sleep }) {
       `sahut coverage: Export on an empty bonfire said ${JSON.stringify(refusedEmpty)}`
     );
 
-  // A file that is not a bonfire: the page has to say why rather than throw.
+  // A reply in it, then the file it writes: the thread model, the archive writer and the download.
+  let ready = false;
+  for (let attempt = 0; attempt < 20 && !ready; attempt += 1) {
+    ready = await value(`(() => {
+      const b = document.getElementById("record");
+      return !!b && !b.disabled;
+    })()`);
+    if (!ready) await sleep(250);
+  }
+  if (!ready) throw new Error("sahut coverage: the Record button never became clickable");
+  await click("record");
+  await sleep(2500);
+  await click("stop");
+  await sleep(1500);
+  const replies = await value(`document.querySelectorAll("[data-turn]").length`);
+  if (!replies) throw new Error("sahut coverage: the reply did not land in the new bonfire");
+
   const downloads = fs.mkdtempSync(path.join(os.tmpdir(), "sahut-downloads-"));
+  await cdp.send("Browser.setDownloadBehavior", {
+    behavior: "allow",
+    downloadPath: downloads,
+    eventsEnabled: true,
+  });
+  await click("export");
+  let exported = null;
+  for (let attempt = 0; attempt < 40 && !exported; attempt += 1) {
+    const written = fs.readdirSync(downloads).filter((name) => !name.endsWith(".crdownload"));
+    if (written.length) exported = path.join(downloads, written[0]);
+    else await sleep(250);
+  }
+  if (!exported)
+    throw new Error(
+      `sahut coverage: Export wrote no file (the download directory holds ${JSON.stringify(
+        fs.readdirSync(downloads)
+      )})`
+    );
+  const exportedText = fs.readFileSync(exported, "utf8");
+  let exportedJson = null;
+  try {
+    exportedJson = JSON.parse(exportedText);
+  } catch {
+    throw new Error(
+      `sahut coverage: Export wrote something that is not JSON: ${exportedText.slice(0, 80)}`
+    );
+  }
+  if (exportedJson.format !== "sahut-thread")
+    throw new Error(`sahut coverage: Export wrote format ${JSON.stringify(exportedJson.format)}`);
+
+  // A file that is not a bonfire: the page has to say why rather than throw.
   const garbage = path.join(downloads, "not-a-bonfire.json");
   fs.writeFileSync(garbage, JSON.stringify({ hello: "this is not a thread" }));
   await importFile(garbage);
@@ -135,6 +182,178 @@ async function drive({ cdp, sessionId, sleep }) {
   const refused = await value(`document.getElementById("notice-text").textContent.trim()`);
   if (!refused) throw new Error("sahut coverage: importing a file that is not a bonfire said nothing");
 
+  // The file it exported, back in: the archive reader and the merge both run.
+  await importFile(exported);
+  await sleep(1200);
+  const imported = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (!imported) throw new Error("sahut coverage: importing its own file said nothing");
+
+  // Files broken in each way the reader has a message for. A file a person passes on can be old, cut
+  // short, or not a bonfire at all, and each one has to come back as a sentence rather than a throw.
+  const importText = async (name, text) => {
+    const file = path.join(downloads, name);
+    fs.writeFileSync(file, text);
+    await evaluate(`(() => {
+      const close = document.getElementById("notice-close");
+      if (close && !document.getElementById("notice").hidden) close.click();
+      return true;
+    })()`);
+    await sleep(200);
+    await importFile(file);
+    await sleep(700);
+    return value(`document.getElementById("notice-text").textContent.trim()`);
+  };
+  const threadFile = (extra) =>
+    JSON.stringify({ format: "sahut-thread", version: 3, thread: { id: "t-1", createdAt: 1 }, turns: [], ...extra });
+  const broken = [
+    ["not-json", "{ this is not json"],
+    ["wrong-format", JSON.stringify({ format: "not-sahut", version: 3, thread: {}, turns: [] })],
+    ["bad-version", JSON.stringify({ format: "sahut-thread", version: 0, thread: {}, turns: [] })],
+    ["newer-version", JSON.stringify({ format: "sahut-thread", version: 99, thread: {}, turns: [] })],
+    ["no-thread", JSON.stringify({ format: "sahut-thread", version: 3, turns: [] })],
+    ["turns-not-a-list", threadFile({ turns: "nope" })],
+    ["turn-no-author", threadFile({ turns: [{ mimeType: "video/webm", data: "AAAA" }] })],
+    ["turn-no-mime", threadFile({ turns: [{ author: "me", data: "AAAA" }] })],
+    ["turn-no-data", threadFile({ turns: [{ author: "me", mimeType: "video/webm" }] })],
+    ["turn-bad-base64", threadFile({ turns: [{ author: "me", mimeType: "video/webm", data: "!!!!" }] })],
+    ["turn-empty-bytes", threadFile({ turns: [{ author: "me", mimeType: "video/webm", data: "" }] })],
+    ["people-not-objects", threadFile({ thread: { id: "t-1", people: [null, 7] } })],
+  ];
+  for (const [name, text] of broken) {
+    const said = await importText(`${name}.json`, text);
+    if (!said) throw new Error(`sahut coverage: importing ${name} said nothing`);
+  }
+
+  // The same file as the other side would send it back: every reply flipped, a name for them, and
+  // the same thread id so it merges into the one on screen. Then a file for a bonfire that is not
+  // here at all, which the list has to grow by.
+  const threadsBefore = await value(`document.querySelectorAll("#thread-list [data-open]").length`);
+  const fromThem = JSON.parse(exportedText);
+  fromThem.thread = { ...fromThem.thread, theirName: "Ada", title: "A bonfire from Ada" };
+  fromThem.turns = (fromThem.turns || []).map((turn) => ({
+    ...turn,
+    author: turn.author === "me" ? "them" : "me",
+  }));
+  const saidThem = await importText("from-them.json", JSON.stringify(fromThem));
+  if (!saidThem) throw new Error("sahut coverage: importing the other side's file said nothing");
+
+  const other = JSON.parse(exportedText);
+  other.thread = { ...other.thread, id: "t-other", title: "Another bonfire" };
+  const saidOther = await importText("other-thread.json", JSON.stringify(other));
+  if (!saidOther) throw new Error("sahut coverage: importing a second bonfire said nothing");
+  const threadsAfter = await value(`document.querySelectorAll("#thread-list [data-open]").length`);
+  if (!(threadsAfter > threadsBefore))
+    throw new Error(
+      `sahut coverage: importing a second bonfire left the list at ${threadsAfter} from ${threadsBefore}`
+    );
+
+  // An example forked by recording into it: an example is never written into, so the reply makes a
+  // bonfire of its own, which is the path that gives a thread its people.
+  await evaluate(`(() => {
+    const link = document.querySelector("#examples-links a, #examples-links button");
+    if (!link) return false;
+    link.click();
+    return true;
+  })()`);
+  await sleep(900);
+  const onExample = await value(`!document.getElementById("thread-view").hidden`);
+  if (!onExample) throw new Error("sahut coverage: an example did not open");
+  let canRecord = false;
+  for (let attempt = 0; attempt < 20 && !canRecord; attempt += 1) {
+    canRecord = await value(`(() => {
+      const b = document.getElementById("record");
+      return !!b && !b.disabled;
+    })()`);
+    if (!canRecord) await sleep(250);
+  }
+  if (!canRecord) throw new Error("sahut coverage: Record never became clickable on an example");
+  await click("record");
+  await sleep(2200);
+  await click("stop");
+  await sleep(1500);
+  const forked = await value(`document.querySelectorAll("#thread-list [data-open]").length`);
+  if (!(forked > threadsAfter))
+    throw new Error(`sahut coverage: recording into an example left the list at ${forked}`);
+
+  // A second reply in the same bonfire, so there is a gap between two replies to stop inside.
+  await sleep(500);
+  let again = false;
+  for (let attempt = 0; attempt < 20 && !again; attempt += 1) {
+    again = await value(`(() => {
+      const b = document.getElementById("record");
+      return !!b && !b.disabled && document.getElementById("thread-view").hidden === false;
+    })()`);
+    if (!again) await sleep(250);
+  }
+  if (!again) throw new Error("sahut coverage: the forked bonfire is not open to record into");
+  await click("record");
+  await sleep(2000);
+  await click("stop");
+  await sleep(1200);
+  const repliesNow = await value(`document.querySelectorAll("[data-turn]").length`);
+  if (repliesNow < 2)
+    throw new Error(`sahut coverage: the bonfire has ${repliesNow} replies, so a stop has no gap to land in`);
+
+  // Play it and stop it part-way: the player's stopped() guard is the only way back out of a fire
+  // that is already playing, and it is only reached when a second reply follows the first.
+  const playingBefore = await value(`document.getElementById("playing").textContent.trim()`);
+  await click("play");
+  await sleep(900);
+  const playingNow = await value(`document.getElementById("playing").textContent.trim()`);
+  if (!playingNow || playingNow === playingBefore)
+    throw new Error("sahut coverage: pressing Play did not start the fire");
+  await click("play");
+  // The clip that is already playing has to end before the loop reaches its next turn, and only
+  // there does it ask whether it was stopped. A recorded reply runs about three seconds.
+  await sleep(4000);
+
+
+  // Clearing asks for a copy first, which writes every bonfire into one file.
+  await evaluate(`(() => {
+    const close = document.getElementById("notice-close");
+    if (close && !document.getElementById("notice").hidden) close.click();
+    return true;
+  })()`);
+  await click("clear-open");
+  await sleep(400);
+  const beforeCopy = fs.readdirSync(downloads).length;
+  await click("clear-copy");
+  let copied = false;
+  for (let attempt = 0; attempt < 40 && !copied; attempt += 1) {
+    if (fs.readdirSync(downloads).filter((n) => !n.endsWith(".crdownload")).length > beforeCopy)
+      copied = true;
+    else await sleep(250);
+  }
+  if (!copied) throw new Error("sahut coverage: Download a copy wrote no file");
+  await click("clear-close");
+  await sleep(300);
+
+}
+
+// The camera refused. The main run launches Chrome with the permission auto-granted, so the one
+// thing a person hits on a first visit - a browser that will not give the page a camera - never
+// happens there. This run asks for it: the permission is set to denied before the page loads, and
+// the page has to say what to do about it.
+async function driveDeniedCamera({ cdp, sessionId, sleep }) {
+  const value = (expression) =>
+    cdp
+      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .then((r) => r.result.value);
+  await sleep(1500);
+  const clicked = await value(`(() => {
+    const b = document.getElementById("record");
+    if (!b) return "no record control";
+    if (b.disabled) return "record is disabled";
+    b.click();
+    return "clicked";
+  })()`);
+  if (clicked !== "clicked") throw new Error(`sahut coverage: the refused-camera run found ${clicked}`);
+  await sleep(1500);
+  const said = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (!said.includes("permission was refused"))
+    throw new Error(
+      `sahut coverage: with the camera refused the page said ${JSON.stringify(said)}`
+    );
 }
 
 async function main() {
@@ -158,11 +377,61 @@ async function main() {
       ],
     });
 
+    const refused = await collect({
+      url: `${origin}/`,
+      origin,
+      settleMs: 1500,
+      setup: driveDeniedCamera,
+      chromeArgs: [
+        "--use-fake-device-for-media-stream",
+        "--autoplay-policy=no-user-gesture-required",
+      ],
+      beforeNavigate: async ({ cdp }) => {
+        await cdp.send("Browser.setPermission", {
+          permission: { name: "videoCapture" },
+          setting: "denied",
+          origin,
+        });
+        await cdp.send("Browser.setPermission", {
+          permission: { name: "audioCapture" },
+          setting: "denied",
+          origin,
+        });
+      },
+    });
+
     const appScripts = result.scripts.filter((s) =>
       new URL(s.url).pathname.startsWith("/app/"),
     );
+    // Both runs, merged by script: the main drive and the refused camera are two page loads, and
+    // V8 reports each separately.
+    const byUrl = new Map();
+    for (const script of [...appScripts, ...refused.scripts]) {
+      if (!new URL(script.url).pathname.startsWith("/app/")) continue;
+      const previous = byUrl.get(script.url);
+      if (!previous) {
+        byUrl.set(script.url, script);
+        continue;
+      }
+      for (const fn of script.functions) {
+        const key = (f) => `${f.functionName}@${f.ranges.length ? f.ranges[0].startOffset : -1}`;
+        const target = previous.functions.find((f) => key(f) === key(fn));
+        if (!target) {
+          previous.functions.push(fn);
+          continue;
+        }
+        for (const range of fn.ranges) {
+          const seen = target.ranges.find(
+            (r) => r.startOffset === range.startOffset && r.endOffset === range.endOffset
+          );
+          if (seen) seen.count = Math.max(seen.count, range.count);
+          else target.ranges.push(range);
+        }
+      }
+    }
+    const merged = [...byUrl.values()];
     const files = [];
-    for (const script of appScripts) {
+    for (const script of merged) {
       const file = path.join(ROOT, new URL(script.url).pathname);
       if (!fs.existsSync(file)) continue;
       let covered = 0;
@@ -181,7 +450,7 @@ async function main() {
 
     fs.writeFileSync(
       outFile,
-      JSON.stringify({ scripts: appScripts, files }, null, 1),
+      JSON.stringify({ scripts: merged, files }, null, 1),
     );
     console.log(
       `browser coverage: ${files.length} page files, ranges ${covered}/${total}`,
