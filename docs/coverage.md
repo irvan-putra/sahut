@@ -45,7 +45,6 @@ Two runs of the same tree read 520/664 and 522/665. Part of it was the clear she
 confirmation words at random; the run now seeds `Math.random` before the page's scripts load, which
 took that out. The band is still two ranges, because what is left is timing - how long a recording
 runs, how much of a clip has played - so a figure from this harness is a sample, not a constant.
-Compare per function between two runs rather than two totals.
 
 ## Where the labels live
 
