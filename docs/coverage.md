@@ -31,6 +31,14 @@ name in, and a build missing the example clips - the last one because the unname
 and any run that has named the person cannot reach them. The passes merge by script and range, so a
 range counts if any of them ran it.
 
+## The per-function table is a hint
+
+The gate reads the total. A per-function table from this harness is a hint, not proof: a zero can
+mean the line never ran, or that the compilation which ran it was not kept by the collector. In
+sahut, one of five zeros checked by hand was the second kind - the drive asserted the sentence the
+line produces, and the report still read zero. Read a zero as a question to answer, never as a gap
+to fill, and compare per function between two runs rather than two totals.
+
 ## The number moves by two ranges
 
 Two runs of the same tree read 520/664 and 522/665. Part of it was the clear sheet picking its two
