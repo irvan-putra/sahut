@@ -642,6 +642,50 @@ async function drive({ cdp, sessionId, sleep }) {
 // thing a person hits on a first visit - a browser that will not give the page a camera - never
 // happens there. This run asks for it: the permission is set to denied before the page loads, and
 // the page has to say what to do about it.
+// A build that did not ship the example clips. Forking an example fetches its clips to carry them
+// into a fire of your own, and one that cannot be read is simply not carried over - the state a
+// person meets when a deploy is missing a file, and one the main run cannot reach because its clips
+// are there. Its own browser, so nothing else in the run sees the blocked requests.
+async function driveMissingClips({ cdp, sessionId, sleep }) {
+  const value = (expression) =>
+    cdp
+      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .then((r) => r.result.value);
+  await sleep(1500);
+  await cdp.send("Network.enable", {}, sessionId);
+  await cdp.send("Network.setBlockedURLs", { urls: ["*baja-1.webm", "*baja-2.webm"] }, sessionId);
+  const opened = await value(`(() => {
+    const link = document.querySelector("#examples-links a, #examples-links button");
+    if (!link) return 'no example link';
+    link.click();
+    return 'clicked';
+  })()`);
+  if (opened !== "clicked") throw new Error(`sahut coverage: ${opened}`);
+  await sleep(1200);
+  const before = await value(`document.querySelectorAll("#thread-list [data-open]").length`);
+  const recorded = await value(`(() => {
+    const b = document.getElementById("record");
+    if (!b) return 'no record control';
+    b.click();
+    return 'clicked';
+  })()`);
+  if (recorded !== "clicked") throw new Error(`sahut coverage: ${recorded}`);
+  await sleep(2200);
+  await value(`(() => {
+    const b = document.getElementById("stop");
+    if (!b) return 'no stop control';
+    b.click();
+    return 'clicked';
+  })()`);
+  await sleep(1800);
+  await cdp.send("Network.setBlockedURLs", { urls: [] }, sessionId);
+  const after = await value(`document.querySelectorAll("#thread-list [data-open]").length`);
+  if (!(after > before))
+    throw new Error(
+      `sahut coverage: forking an example with its clips missing left the list at ${after} from ${before}`
+    );
+}
+
 // A browser nobody has set a name in. The first reply there has no names to use, so both sides fall
 // back to "Anon 1" and "Anon 2" - the only state that reaches those labels, and one a person meets
 // the first time they use the page. It needs a browser of its own: any other run has named the
@@ -742,6 +786,18 @@ async function main() {
       },
     });
 
+    const missingClips = await collect({
+      url: `${origin}/`,
+      origin,
+      settleMs: 1500,
+      setup: driveMissingClips,
+      chromeArgs: [
+        "--use-fake-device-for-media-stream",
+        "--use-fake-ui-for-media-stream",
+        "--autoplay-policy=no-user-gesture-required",
+      ],
+    });
+
     const unnamed = await collect({
       url: `${origin}/`,
       origin,
@@ -760,7 +816,7 @@ async function main() {
     // Both runs, merged by script: the main drive and the refused camera are two page loads, and
     // V8 reports each separately.
     const byUrl = new Map();
-    for (const script of [...appScripts, ...refused.scripts, ...unnamed.scripts]) {
+    for (const script of [...appScripts, ...refused.scripts, ...unnamed.scripts, ...missingClips.scripts]) {
       if (!new URL(script.url).pathname.startsWith("/app/")) continue;
       const previous = byUrl.get(script.url);
       if (!previous) {

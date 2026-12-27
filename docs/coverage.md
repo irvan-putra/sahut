@@ -15,7 +15,7 @@ the functions a page entered, so a drive that opens one more view moves every de
 
 ## As it stands, 27 December 2026
 
-Ranges **512/654**: main.js 304/375, thread.js 80/109, archive.js 70/79, storage.js 15/21,
+Ranges **513/657**: main.js 303/376, thread.js 81/110, archive.js 70/79, storage.js 16/22,
 recorder.js 8/17, stage.js 14/17, capabilities.js 6/16, player.js 10/14, examples.js 3/4, boot.js 2/2.
 
 The harness drives: recording and stopping, the camera refused, exporting and importing a bonfire,
@@ -24,10 +24,10 @@ export, the guards (a file that is not a bonfire, one cut short, one with no tit
 answered both ways, play to the end and play then stop, renaming to the same title, the clear sheet
 on a browser nobody has used, the list closed over a playing fire, the archive and restore.
 
-Three passes, each its own browser: the main drive, the camera refused, and a browser nobody has set
-a name in - the last one because the unnamed "Anon 1" / "Anon 2" labels only exist on a first use,
+Four passes, each its own browser: the main drive, the camera refused, a browser nobody has set a
+name in, and a build missing the example clips - the last one because the unnamed "Anon 1" / "Anon 2" labels only exist on a first use,
 and any run that has named the person cannot reach them. The passes merge by script and range, so a
-range counts if any of the three ran it.
+range counts if any of them ran it.
 
 ## Where the labels live
 
