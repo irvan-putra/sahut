@@ -467,6 +467,23 @@ async function drive({ cdp, sessionId, sleep }) {
       `sahut coverage: the exported file carries ${JSON.stringify(peopleOut)} for its people`
     );
 
+  // The list is a sheet over the fire: closing it puts you back on the bonfire you came from, and
+  // doing that while the fire is playing stops it, because the stage is no longer showing it.
+  await click("play");
+  await sleep(600);
+  await click("own-threads");
+  await sleep(500);
+  await click("list-close");
+  await sleep(800);
+  const backOnFire = await value(`document.getElementById("thread-view").hidden`);
+  if (backOnFire)
+    throw new Error("sahut coverage: closing the list did not put the bonfire back on screen");
+  const playingAfterBack = await value(`document.getElementById("playing").textContent.trim()`);
+  if (playingAfterBack !== "")
+    throw new Error(
+      `sahut coverage: the fire was still playing after the list closed over it: ${JSON.stringify(playingAfterBack)}`
+    );
+
   // Back to the list, where a row can be renamed, archived and restored.
   await click("own-threads");
   await sleep(900);
