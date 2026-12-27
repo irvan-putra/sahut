@@ -1,0 +1,44 @@
+# Coverage
+
+The gate is `tools/coverage-gate.py` over `coverage-browser.json`, written by
+`tools/browser-coverage.cjs`: it drives the page in headless Chrome and keeps the coverage the
+browser reports, with `tools/v8-coverage.cjs` taking snapshots between phases so a reload does not
+throw away what ran before it.
+
+```sh
+node tools/browser-coverage.cjs      # writes coverage-browser.json
+python3 tools/coverage-gate.py coverage-browser.json
+```
+
+Read the figure per file. The total is not comparable across changes: V8 records coverage only for
+the functions a page entered, so a drive that opens one more view moves every denominator in the run.
+
+## As it stands, 27 December 2026
+
+Ranges **507/645**: main.js 302/371, thread.js 78/105, archive.js 70/79, storage.js 15/21,
+recorder.js 8/17, stage.js 14/17, capabilities.js 6/16, player.js 9/13, examples.js 3/4, boot.js 2/2.
+
+The harness drives: recording and stopping, the camera refused, exporting and importing a bonfire,
+a file that names nobody and the name sheet, a file for a bonfire that is not here, the people
+export, the guards (a file that is not a bonfire, one cut short, one with no title), swap sides
+answered both ways, play to the end and play then stop, renaming to the same title, the clear sheet
+on a browser nobody has used, the list closed over a playing fire, the archive and restore.
+
+## Where the labels live
+
+A note that cost two attempts: `#stage` is the `<video>` element and its `textContent` is always
+empty. What a person reads as who is speaking comes from `#thread-meta` (which calls `sideLabel`
+for both sides) and from the stage's people row. An assertion about names or about the unnamed
+"Anon 1" / "Anon 2" fallback belongs on those, not on `#stage`.
+
+## What is left
+
+main.js: `describeTurn`'s arms (5), `startRecording`'s failure arm (3), `route`'s
+stop-on-navigation (3), `copyClip` (3), `togglePlay` (2), `swapSides` declined (2), `setSource` (2),
+`onThreadListClick` (2), `onImportChange` (2).
+
+thread.js: `sideLabel`'s unnamed arms (5), `importInto` (4), `fileSpeaker`'s fallbacks (4),
+`withPeople` (3), `speakerName` (3), `createTurn` (2).
+
+The recorder's and storage's error paths are the same class as the rest: a person meets them when a
+device or a database refuses, and they need the browser put in that state rather than a fake.
