@@ -86,6 +86,25 @@ async function drive({ cdp, sessionId, sleep }) {
     await cdp.send("DOM.setFileInputFiles", { files: [file], nodeId }, sessionId);
   };
   await sleep(1500);
+  // A browser nobody has used yet: the clear control has to say there is nothing to remove, name
+  // the name it would take with it, and Download a copy has to say there is nothing to copy rather
+  // than write an empty file. That is the first visit, before any bonfire exists.
+  await click("clear-open");
+  await sleep(400);
+  const emptyClearSaid = await value(`document.getElementById("clear-what").textContent`);
+  if (!emptyClearSaid.includes("0 bonfires, 0 replies and the name Anon"))
+    throw new Error(
+      `sahut coverage: on a browser with nothing in it the clear sheet said ${JSON.stringify(emptyClearSaid)}`
+    );
+  await click("clear-copy");
+  await sleep(600);
+  const nothingToCopy = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (!nothingToCopy.includes("nothing here to copy"))
+    throw new Error(
+      `sahut coverage: Download a copy on an empty browser said ${JSON.stringify(nothingToCopy)}`
+    );
+  await click("clear-close");
+  await sleep(300);
   await evaluate(`(() => {
     const buttons = [...document.querySelectorAll('button')];
     const byText = (text) => buttons.find((b) => b.textContent.trim().toLowerCase().includes(text));
