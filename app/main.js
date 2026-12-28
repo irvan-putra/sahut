@@ -1041,7 +1041,9 @@ export function createApp(deps) {
       return record;
     });
     await store.putThread(thread);
-    await store.putTurns(added);
+    // The stored records, not the model's turns: a row is played from its blob, and the model's
+    // turn carries bytes. Passing the turns here stored replies this device could not play.
+    await store.putTurns(stored);
     await refresh();
     if (navigate) {
       await goToThread(thread.id);
