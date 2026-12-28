@@ -10,6 +10,8 @@
 // no bundle and no source map between the browser and the figure.
 //
 // Usage: node tools/browser-coverage.cjs [--out coverage-browser.json]
+//        node tools/browser-coverage.cjs --pass <drive|refused|missing|unnamed> --out <file>
+//        node tools/browser-coverage.cjs --merge <file> <file>... --out coverage-browser.json
 // Chrome is launched with a fake camera device and a pre-granted permission, so
 // the camera path runs for real without a device.
 "use strict";
@@ -1318,43 +1320,52 @@ async function driveImport({ cdp, sessionId, sleep }) {
   await sleep(200);
 }
 
-async function main() {
-  const outIndex = process.argv.indexOf("--out");
-  const outFile =
-    outIndex > -1
-      ? process.argv[outIndex + 1]
-      : path.join(ROOT, "coverage-browser.json");
-  const server = await serve(ROOT);
-  const origin = `http://127.0.0.1:${server.address().port}`;
-  try {
-    const result = await collect({
-      url: `${origin}/`,
-      origin,
+const GRANTED_CAMERA = [
+  "--use-fake-device-for-media-stream",
+  "--use-fake-ui-for-media-stream",
+  "--autoplay-policy=no-user-gesture-required",
+];
+const ASKED_CAMERA = [
+  "--use-fake-device-for-media-stream",
+  "--autoplay-policy=no-user-gesture-required",
+];
+
+const PASS_NAMES = ["drive", "refused", "missing", "unnamed"];
+
+async function seedPage({ cdp, sessionId }) {
+  await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: SEEDED_RANDOM }, sessionId);
+}
+
+/**
+ * One pass: one page load with its own setup. They are separate loads because a
+ * refused camera and a granted one cannot share a page, and they are separate
+ * runs because four loads in one process outlast the time a single command is
+ * given. Each writes a report of its own; `--merge` puts them together.
+ * @param {string} name
+ * @param {string} origin
+ * @returns {Promise<any>}
+ */
+function runPass(name, origin) {
+  const base = { url: `${origin}/`, origin };
+  if (name === "drive") {
+    return collect({
+      ...base,
       settleMs: 2000,
       setup: drive,
-      beforeNavigate: async ({ cdp, sessionId }) => {
-        await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: SEEDED_RANDOM }, sessionId);
-      },
-      chromeArgs: [
-        "--use-fake-device-for-media-stream",
-        "--use-fake-ui-for-media-stream",
-        "--autoplay-policy=no-user-gesture-required",
-      ],
+      beforeNavigate: seedPage,
+      chromeArgs: GRANTED_CAMERA,
     });
-
-    const refused = await collect({
-      url: `${origin}/`,
-      origin,
+  }
+  if (name === "refused") {
+    return collect({
+      ...base,
       settleMs: 1500,
       setup: driveDeniedCamera,
-      chromeArgs: [
-        "--use-fake-device-for-media-stream",
-        "--autoplay-policy=no-user-gesture-required",
-      ],
+      chromeArgs: ASKED_CAMERA,
       // One hook, because an object literal keeps only the last beforeNavigate: the seed has to go in
       // here as well as the refused permissions, or this pass is the one pass that is not seeded.
       beforeNavigate: async ({ cdp, sessionId }) => {
-        await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: SEEDED_RANDOM }, sessionId);
+        await seedPage({ cdp, sessionId });
         await cdp.send("Browser.setPermission", {
           permission: { name: "videoCapture" },
           setting: "denied",
@@ -1367,44 +1378,39 @@ async function main() {
         });
       },
     });
-
-    const missingClips = await collect({
-      url: `${origin}/`,
-      origin,
+  }
+  if (name === "missing") {
+    return collect({
+      ...base,
       settleMs: 1500,
       setup: driveMissingClips,
-      beforeNavigate: async ({ cdp, sessionId }) => {
-        await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: SEEDED_RANDOM }, sessionId);
-      },
-      chromeArgs: [
-        "--use-fake-device-for-media-stream",
-        "--use-fake-ui-for-media-stream",
-        "--autoplay-policy=no-user-gesture-required",
-      ],
+      beforeNavigate: seedPage,
+      chromeArgs: GRANTED_CAMERA,
     });
-
-    const unnamed = await collect({
-      url: `${origin}/`,
-      origin,
+  }
+  if (name === "unnamed") {
+    return collect({
+      ...base,
       settleMs: 1500,
       setup: driveUnnamed,
-      beforeNavigate: async ({ cdp, sessionId }) => {
-        await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: SEEDED_RANDOM }, sessionId);
-      },
-      chromeArgs: [
-        "--use-fake-device-for-media-stream",
-        "--use-fake-ui-for-media-stream",
-        "--autoplay-policy=no-user-gesture-required",
-      ],
+      beforeNavigate: seedPage,
+      chromeArgs: GRANTED_CAMERA,
     });
+  }
+  throw new Error(`sahut coverage: there is no pass called ${name}`);
+}
 
-    const appScripts = result.scripts.filter((s) =>
-      new URL(s.url).pathname.startsWith("/app/"),
-    );
-    // Both runs, merged by script: the main drive and the refused camera are two page loads, and
-    // V8 reports each separately.
-    const byUrl = new Map();
-    for (const script of [...appScripts, ...refused.scripts, ...unnamed.scripts, ...missingClips.scripts]) {
+/**
+ * Every pass measures the same page from a different start, so a script's
+ * ranges are the same script's ranges: merge them by offset, keeping the higher
+ * count.
+ * @param {any[]} reports
+ * @returns {any[]}
+ */
+function mergeScripts(reports) {
+  const byUrl = new Map();
+  for (const report of reports) {
+    for (const script of report.scripts) {
       if (!new URL(script.url).pathname.startsWith("/app/")) continue;
       const previous = byUrl.get(script.url);
       if (!previous) {
@@ -1427,39 +1433,74 @@ async function main() {
         }
       }
     }
-    const merged = [...byUrl.values()];
-    const files = [];
-    for (const script of merged) {
-      const file = path.join(ROOT, new URL(script.url).pathname);
-      if (!fs.existsSync(file)) continue;
-      let covered = 0;
-      let total = 0;
-      for (const fn of script.functions) {
-        for (const range of fn.ranges) {
-          total += 1;
-          if (range.count > 0) covered += 1;
-        }
-      }
-      files.push({ file: path.relative(ROOT, file), covered, total });
-    }
-    files.sort((a, b) => a.file.localeCompare(b.file));
-    const covered = files.reduce((n, f) => n + f.covered, 0);
-    const total = files.reduce((n, f) => n + f.total, 0);
+  }
+  return [...byUrl.values()];
+}
 
-    fs.writeFileSync(
-      outFile,
-      JSON.stringify({ scripts: merged, files }, null, 1),
-    );
-    console.log(
-      `browser coverage: ${files.length} page files, ranges ${covered}/${total}`,
-    );
-    for (const f of files) console.log(`  ${f.file} ${f.covered}/${f.total}`);
-    if (result.consoleErrors.length) {
-      console.log(
-        `  page errors: ${result.consoleErrors.slice(0, 3).join(" | ")}`,
-      );
+/**
+ * @param {any[]} merged
+ * @param {string} outFile
+ * @returns {number} the covered ranges
+ */
+function writeReport(merged, outFile) {
+  const files = [];
+  for (const script of merged) {
+    const file = path.join(ROOT, new URL(script.url).pathname);
+    if (!fs.existsSync(file)) continue;
+    let covered = 0;
+    let total = 0;
+    for (const fn of script.functions) {
+      for (const range of fn.ranges) {
+        total += 1;
+        if (range.count > 0) covered += 1;
+      }
     }
-    console.log(`  written to ${outFile}`);
+    files.push({ file: path.relative(ROOT, file), covered, total });
+  }
+  files.sort((a, b) => a.file.localeCompare(b.file));
+  const covered = files.reduce((n, f) => n + f.covered, 0);
+  const total = files.reduce((n, f) => n + f.total, 0);
+
+  fs.writeFileSync(outFile, JSON.stringify({ scripts: merged, files }, null, 1));
+  console.log(`browser coverage: ${files.length} page files, ranges ${covered}/${total}`);
+  for (const f of files) console.log(`  ${f.file} ${f.covered}/${f.total}`);
+  console.log(`  written to ${outFile}`);
+  return covered;
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const flag = (name) => {
+    const at = args.indexOf(name);
+    return at > -1 ? args[at + 1] : null;
+  };
+  const outFile = flag("--out") ?? path.join(ROOT, "coverage-browser.json");
+  const mergeAt = args.indexOf("--merge");
+  if (mergeAt > -1) {
+    const partials = args.slice(mergeAt + 1).filter((arg) => !arg.startsWith("--"));
+    if (partials.length === 0) {
+      console.error("browser coverage: --merge needs the reports to merge");
+      return 2;
+    }
+    const reports = partials.map((file) => JSON.parse(fs.readFileSync(file, "utf8")));
+    writeReport(mergeScripts(reports), outFile);
+    return 0;
+  }
+
+  const only = flag("--pass");
+  const names = only === null ? PASS_NAMES : [only];
+  const server = await serve(ROOT);
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const reports = [];
+    const errors = [];
+    for (const name of names) {
+      const report = await runPass(name, origin);
+      reports.push(report);
+      errors.push(...report.consoleErrors);
+    }
+    writeReport(mergeScripts(reports), outFile);
+    if (errors.length) console.log(`  page errors: ${errors.slice(0, 3).join(" | ")}`);
     return 0;
   } finally {
     server.close();
