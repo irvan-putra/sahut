@@ -475,3 +475,46 @@ test("a file with no names at all still imports, and leaves the thread nameless"
     ["me"],
   );
 });
+
+test("withPeople gives a record that has neither name the two empty ones", () => {
+  const fixed = withPeople({ id: "th-1", createdAt: T0 }, () => 0.5);
+  assert.equal(fixed.myName, "");
+  assert.equal(fixed.theirName, "");
+  assert.equal(fixed.people.length, 1);
+  assert.equal(fixed.people[0].name, "");
+});
+
+test("withPeople keeps the name a record has and still gives it the one person", () => {
+  const fixed = withPeople(
+    { id: "th-1", createdAt: T0, theirName: "Baja" },
+    () => 0.5,
+  );
+  assert.equal(fixed.myName, "");
+  assert.equal(fixed.theirName, "Baja");
+  assert.equal(fixed.people[0].name, "Baja");
+});
+
+test("withPeople fills the name a record with people left out", () => {
+  const people = [{ id: "pp-1", name: "Baja" }];
+  const fixed = withPeople(
+    { id: "th-1", createdAt: T0, theirName: "Baja", people },
+    () => 0.5,
+  );
+  assert.equal(fixed.myName, "");
+  assert.equal(fixed.theirName, "Baja");
+  assert.deepEqual(fixed.people, people);
+});
+
+test("withPeople hands back the same record when there is nothing to fill", () => {
+  const whole = {
+    id: "th-1",
+    createdAt: T0,
+    myName: "Anon",
+    theirName: "Baja",
+    people: [{ id: "pp-1", name: "Baja" }],
+  };
+  assert.equal(
+    withPeople(whole, () => 0.5),
+    whole,
+  );
+});

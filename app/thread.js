@@ -74,13 +74,25 @@ export function createThread(now, random = Math.random, myName = "") {
  */
 export function withPeople(thread, random = Math.random) {
   const carried = Array.isArray(thread.people) ? thread.people : [];
-  if (carried.length > 0) {
+  const myName = typeof thread.myName === "string" ? thread.myName : "";
+  const theirName =
+    typeof thread.theirName === "string" ? thread.theirName : "";
+  if (
+    carried.length > 0 &&
+    myName === thread.myName &&
+    theirName === thread.theirName
+  ) {
     return thread;
   }
-  const name = thread.theirName ?? "";
+  const fixed = { ...thread, myName, theirName };
+  if (carried.length > 0) {
+    return fixed;
+  }
   return {
-    ...thread,
-    people: [{ id: makeId("pp", thread.createdAt ?? 0, random), name }],
+    ...fixed,
+    people: [
+      { id: makeId("pp", thread.createdAt ?? 0, random), name: theirName },
+    ],
   };
 }
 
