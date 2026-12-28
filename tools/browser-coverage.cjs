@@ -919,6 +919,56 @@ async function drive({ cdp, sessionId, sleep }) {
     throw new Error(`sahut coverage: cancel() on a stopped recorder stopped it again`);
   // Releasing twice: the second call has no stream left to close, and must say so rather than touch
   // the camera it already closed.
+  // The archive module's own defaults and refusals, called from the page's URL. What is checked is
+  // what a person sees: an export of a thread with no names and no people still writes empty fields
+  // rather than crashing, a file whose turn carries no video is refused with that reason, a person
+  // entry that is not an object is skipped while one with no id still gets one, a copy file with no
+  // bonfires says so, and an untitled thread still gets a file name.
+  const archived = await value(`(async () => {
+    const archive = await import("./app/archive.js");
+    const bare = {
+      id: "t1", title: "A bonfire", createdAt: 1, updatedAt: 2,
+    };
+    const written = await archive.toArchive(bare, [], 1700000000000);
+    const nameOfUntitled = archive.archiveFilename({ title: "" }, 1700000000000);
+    const emptyVideo = archive.parseArchive(JSON.stringify({
+      format: "sahut-thread", version: 3,
+      thread: { id: "t1", title: "A bonfire", createdAt: 1, updatedAt: 2 },
+      turns: [{ id: "x", author: "me", mimeType: "video/webm", durationMs: 1, createdAt: 1, data: " " }],
+    }));
+    const withPeople = archive.parseArchive(JSON.stringify({
+      format: "sahut-thread", version: 3,
+      thread: { id: "t1", title: "A bonfire", createdAt: 1, updatedAt: 2, people: [null, { name: "Ada" }] },
+      turns: [],
+    }));
+    const noBonfires = archive.copyOf(JSON.stringify({ format: "sahut-copy", threads: [] }));
+    const badItem = archive.copyOf(JSON.stringify({ format: "sahut-copy", threads: [{ format: "nope" }] }));
+    return {
+      written: { myName: written.thread.myName, theirName: written.thread.theirName, people: written.thread.people, format: written.format },
+      nameOfUntitled,
+      emptyVideo: emptyVideo.ok === false ? emptyVideo.message : "accepted",
+      people: withPeople.ok ? withPeople.thread.people : "refused",
+      noBonfires: noBonfires && noBonfires.ok === false ? noBonfires.message : "accepted",
+      badItem: badItem && badItem.ok === false ? badItem.message : "accepted",
+    };
+  })()`);
+  if (!archived || !archived.written)
+    throw new Error(`sahut coverage: app/archive.js did not answer: ${JSON.stringify(archived)}`);
+  if (archived.written.myName !== "" || archived.written.theirName !== "")
+    throw new Error(`sahut coverage: a thread with no names exported them as ${JSON.stringify(archived.written)}`);
+  if (!Array.isArray(archived.written.people) || archived.written.people.length !== 0)
+    throw new Error(`sahut coverage: a thread with no people exported ${JSON.stringify(archived.written.people)}`);
+  if (archived.nameOfUntitled !== "sahut-thread-20231114.json")
+    throw new Error(`sahut coverage: an untitled thread was named ${JSON.stringify(archived.nameOfUntitled)}`);
+  if (archived.emptyVideo.indexOf("empty video") === -1)
+    throw new Error(`sahut coverage: a turn with no video was answered ${JSON.stringify(archived.emptyVideo)}`);
+  if (!Array.isArray(archived.people) || archived.people.length !== 1 || archived.people[0].id !== "pp-1")
+    throw new Error(`sahut coverage: a people list with a bad entry and one nameless id came back ${JSON.stringify(archived.people)}`);
+  if (archived.noBonfires.indexOf("no bonfires") === -1)
+    throw new Error(`sahut coverage: a copy file with no bonfires was answered ${JSON.stringify(archived.noBonfires)}`);
+  if (archived.badItem === "accepted")
+    throw new Error(`sahut coverage: a copy file carrying a bad item was accepted`);
+
   // A recorder that never started has no stream: release() returns without touching a track, which is
   // the state a page reaches when the camera was refused and the cleanup still runs.
   if (recorded.neverStarted !== 0)
