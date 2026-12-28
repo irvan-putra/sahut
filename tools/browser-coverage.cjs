@@ -783,6 +783,33 @@ async function drive({ cdp, sessionId, sleep }) {
   if (played.waited.length !== 1 || played.waited[0] !== 600)
     throw new Error(`sahut coverage: the default beat between replies was ${JSON.stringify(played.waited)}`);
 
+  // The stage in a box too small for its tiles: the strip has to stop at its shortest rather than
+  // shrink to nothing, and then shrink a pixel at a time until the row fits. Both are the page's own
+  // arithmetic in app/stage.js, called with the box a narrow phone gives it.
+  const staged = await value(`(async () => {
+    const stage = await import("./app/stage.js");
+    const narrow = stage.layoutStage({ width: 120, height: 200, ratios: [1, 1, 1], focused: 0 });
+    const roomy = stage.layoutStage({ width: 900, height: 600, ratios: [1, 1], focused: 0 });
+    const between = stage.layoutStage({ width: 216, height: 400, ratios: [1, 1, 1], focused: 0 });
+    return { narrow, roomy, between, floor: stage.STRIP_FLOOR, min: stage.STRIP_MIN, tap: stage.TAP_MIN };
+  })()`);
+  if (!staged || !staged.narrow)
+    throw new Error(`sahut coverage: app/stage.js did not answer: ${JSON.stringify(staged)}`);
+  if (staged.narrow.strip < staged.floor)
+    throw new Error(`sahut coverage: a narrow box gives a strip of ${staged.narrow.strip}, below the floor`);
+  if (staged.narrow.strip > staged.min)
+    throw new Error(`sahut coverage: a narrow box gives a strip of ${staged.narrow.strip}, above the minimum`);
+  if (!staged.narrow.tiles.every((tile) => tile.width >= staged.tap))
+    throw new Error(`sahut coverage: a tile in the narrow box is narrower than a tap: ${JSON.stringify(staged.narrow.tiles)}`);
+  if (staged.roomy.strip < staged.min || staged.roomy.strip > 140)
+    throw new Error(`sahut coverage: a roomy box gives a strip of ${staged.roomy.strip}, outside its limits`);
+  // A box that asks for something between the two limits: the value is used as it came out, not
+  // pushed to either end.
+  // 216 wide, two tiles beside the focus, one 8px gap: (216 - 8) / 2 = 104, which is between the
+  // minimum and the cap and has to come back as it is.
+  if (staged.between.strip !== 104)
+    throw new Error(`sahut coverage: a box asking for a strip between the limits got ${staged.between.strip}, not 104`);
+
 }
 
 // The camera refused. The main run launches Chrome with the permission auto-granted, so the one
