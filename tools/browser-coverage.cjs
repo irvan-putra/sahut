@@ -722,6 +722,51 @@ async function drive({ cdp, sessionId, sleep }) {
   await click("clear-close");
   await sleep(300);
 
+  // What the page says when the browser lacks a piece, and when the camera will not open. These are
+  // the pure functions in app/capabilities.js, imported from the page's own URL so the module that
+  // runs is the one the page ships, and called with the flags detectSupport reports on a browser
+  // that has none of the three, and with each error name a camera can fail with.
+  const said = await value(`(async () => {
+    const caps = await import("./app/capabilities.js");
+    return {
+      none: caps.missingNotice({ getUserMedia: false, mediaRecorder: false, indexedDb: false }),
+      all: caps.missingNotice({ getUserMedia: true, mediaRecorder: true, indexedDb: true }),
+      notFound: caps.permissionMessage({ name: "NotFoundError" }),
+      over: caps.permissionMessage({ name: "OverconstrainedError" }),
+      unreadable: caps.permissionMessage({ name: "NotReadableError" }),
+      other: caps.permissionMessage({ name: "SomethingElse" }),
+      blank: caps.permissionMessage({}),
+      detected: caps.detectSupport({ navigator: {}, indexedDB: null }),
+    };
+  })()`);
+  if (!said || !Array.isArray(said.none))
+    throw new Error(`sahut coverage: app/capabilities.js did not answer: ${JSON.stringify(said)}`);
+  if (said.none.length !== 3)
+    throw new Error(
+      `sahut coverage: a browser with no camera, no recorder and no database is told ${said.none.length} thing(s), not 3`
+    );
+  if (!said.none[0].includes("mediaDevices.getUserMedia is missing"))
+    throw new Error(`sahut coverage: the missing-camera sentence reads ${JSON.stringify(said.none[0])}`);
+  if (!said.none[1].includes("MediaRecorder is missing"))
+    throw new Error(`sahut coverage: the missing-recorder sentence reads ${JSON.stringify(said.none[1])}`);
+  if (!said.none[2].includes("IndexedDB"))
+    throw new Error(`sahut coverage: the missing-database sentence reads ${JSON.stringify(said.none[2])}`);
+  if (said.all.length !== 0)
+    throw new Error(`sahut coverage: a browser with all three is still told ${JSON.stringify(said.all)}`);
+  if (!said.notFound.startsWith("No camera or microphone was found"))
+    throw new Error(`sahut coverage: a NotFoundError reads ${JSON.stringify(said.notFound)}`);
+  if (said.over !== said.notFound)
+    throw new Error(`sahut coverage: an OverconstrainedError and a NotFoundError say different things`);
+  if (!said.unreadable.startsWith("The camera or microphone is already in use"))
+    throw new Error(`sahut coverage: a NotReadableError reads ${JSON.stringify(said.unreadable)}`);
+  if (!said.other.includes("(SomethingElse)"))
+    throw new Error(`sahut coverage: an unknown error name reads ${JSON.stringify(said.other)}`);
+  if (said.blank.includes("(") )
+    throw new Error(`sahut coverage: an error with no name still names one: ${JSON.stringify(said.blank)}`);
+  if (said.detected.getUserMedia !== false || said.detected.mediaRecorder !== false ||
+      said.detected.indexedDb !== false || said.detected.mimeType !== "")
+    throw new Error(`sahut coverage: detectSupport on an empty browser reports ${JSON.stringify(said.detected)}`);
+
 }
 
 // The camera refused. The main run launches Chrome with the permission auto-granted, so the one
