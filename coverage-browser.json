@@ -2,7 +2,7 @@
  "scripts": [
   {
    "scriptId": "4",
-   "url": "http://127.0.0.1:34829/app/boot.js",
+   "url": "http://127.0.0.1:45257/app/boot.js",
    "functions": [
     {
      "functionName": "",
@@ -30,14 +30,14 @@
   },
   {
    "scriptId": "5",
-   "url": "http://127.0.0.1:34829/app/main.js",
+   "url": "http://127.0.0.1:45257/app/main.js",
    "functions": [
     {
      "functionName": "",
      "ranges": [
       {
        "startOffset": 0,
-       "endOffset": 56117,
+       "endOffset": 56109,
        "count": 1
       }
      ],
@@ -59,7 +59,7 @@
      "ranges": [
       {
        "startOffset": 2585,
-       "endOffset": 56116,
+       "endOffset": 56108,
        "count": 1
       }
      ],
@@ -313,7 +313,7 @@
      "ranges": [
       {
        "startOffset": 7348,
-       "endOffset": 7822,
+       "endOffset": 7814,
        "count": 1
       }
      ],
@@ -324,13 +324,8 @@
      "ranges": [
       {
        "startOffset": 7608,
-       "endOffset": 7654,
+       "endOffset": 7646,
        "count": 1
-      },
-      {
-       "startOffset": 7635,
-       "endOffset": 7640,
-       "count": 0
       }
      ],
      "isBlockCoverage": true
@@ -339,8 +334,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 7667,
-       "endOffset": 7716,
+       "startOffset": 7659,
+       "endOffset": 7708,
        "count": 1
       }
      ],
@@ -350,8 +345,8 @@
      "functionName": "stamp",
      "ranges": [
       {
-       "startOffset": 7885,
-       "endOffset": 8097,
+       "startOffset": 7877,
+       "endOffset": 8089,
        "count": 60
       }
      ],
@@ -361,78 +356,78 @@
      "functionName": "threadMeta",
      "ranges": [
       {
-       "startOffset": 8187,
-       "endOffset": 9186,
+       "startOffset": 8179,
+       "endOffset": 9178,
        "count": 128
       },
       {
-       "startOffset": 8297,
-       "endOffset": 8336,
+       "startOffset": 8289,
+       "endOffset": 8328,
        "count": 44
       },
       {
-       "startOffset": 8336,
-       "endOffset": 8499,
+       "startOffset": 8328,
+       "endOffset": 8491,
        "count": 84
       },
       {
-       "startOffset": 8499,
-       "endOffset": 8505,
+       "startOffset": 8491,
+       "endOffset": 8497,
        "count": 32
       },
       {
-       "startOffset": 8506,
-       "endOffset": 8514,
+       "startOffset": 8498,
+       "endOffset": 8506,
        "count": 52
       },
       {
-       "startOffset": 8582,
-       "endOffset": 8591,
+       "startOffset": 8574,
+       "endOffset": 8583,
        "count": 48
       },
       {
-       "startOffset": 8592,
-       "endOffset": 8603,
+       "startOffset": 8584,
+       "endOffset": 8595,
        "count": 36
       },
       {
-       "startOffset": 8648,
-       "endOffset": 8653,
+       "startOffset": 8640,
+       "endOffset": 8645,
        "count": 0
       },
       {
-       "startOffset": 8687,
-       "endOffset": 8902,
+       "startOffset": 8679,
+       "endOffset": 8894,
        "count": 34
       },
       {
-       "startOffset": 8902,
-       "endOffset": 8929,
+       "startOffset": 8894,
+       "endOffset": 8921,
        "count": 50
       },
       {
-       "startOffset": 8929,
-       "endOffset": 8986,
+       "startOffset": 8921,
+       "endOffset": 8978,
        "count": 46
       },
       {
-       "startOffset": 8986,
-       "endOffset": 9015,
+       "startOffset": 8978,
+       "endOffset": 9007,
        "count": 50
       },
       {
-       "startOffset": 9015,
-       "endOffset": 9076,
+       "startOffset": 9007,
+       "endOffset": 9068,
        "count": 10
       },
       {
-       "startOffset": 9076,
-       "endOffset": 9185,
+       "startOffset": 9068,
+       "endOffset": 9177,
        "count": 50
       },
       {
-       "startOffset": 8902,
-       "endOffset": 9015,
+       "startOffset": 8894,
+       "endOffset": 9007,
        "count": 2
       }
      ],
@@ -442,33 +437,33 @@
      "functionName": "reload",
      "ranges": [
       {
-       "startOffset": 9190,
-       "endOffset": 9881,
+       "startOffset": 9182,
+       "endOffset": 9873,
        "count": 37
       },
       {
-       "startOffset": 9318,
-       "endOffset": 9788,
+       "startOffset": 9310,
+       "endOffset": 9780,
        "count": 79
       },
       {
-       "startOffset": 9400,
-       "endOffset": 9583,
+       "startOffset": 9392,
+       "endOffset": 9575,
        "count": 2
       },
       {
-       "startOffset": 9835,
-       "endOffset": 9839,
+       "startOffset": 9827,
+       "endOffset": 9831,
        "count": 4
       },
       {
-       "startOffset": 9840,
-       "endOffset": 9876,
+       "startOffset": 9832,
+       "endOffset": 9868,
        "count": 33
       },
       {
-       "startOffset": 9877,
-       "endOffset": 9880,
+       "startOffset": 9869,
+       "endOffset": 9872,
        "count": 33
       }
      ],
@@ -478,18 +473,18 @@
      "functionName": "landingExample",
      "ranges": [
       {
-       "startOffset": 10006,
-       "endOffset": 10151,
+       "startOffset": 9998,
+       "endOffset": 10143,
        "count": 1
       },
       {
-       "startOffset": 10106,
-       "endOffset": 10126,
+       "startOffset": 10098,
+       "endOffset": 10118,
        "count": 0
       },
       {
-       "startOffset": 10127,
-       "endOffset": 10140,
+       "startOffset": 10119,
+       "endOffset": 10132,
        "count": 0
       }
      ],
@@ -499,8 +494,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 10067,
-       "endOffset": 10104,
+       "startOffset": 10059,
+       "endOffset": 10096,
        "count": 4
       }
      ],
@@ -510,83 +505,83 @@
      "functionName": "route",
      "ranges": [
       {
-       "startOffset": 10155,
-       "endOffset": 11730,
+       "startOffset": 10147,
+       "endOffset": 11722,
        "count": 24
       },
       {
-       "startOffset": 10400,
-       "endOffset": 10420,
+       "startOffset": 10392,
+       "endOffset": 10412,
        "count": 6
       },
       {
-       "startOffset": 10421,
-       "endOffset": 10448,
+       "startOffset": 10413,
+       "endOffset": 10440,
        "count": 6
       },
       {
-       "startOffset": 10450,
-       "endOffset": 10594,
+       "startOffset": 10442,
+       "endOffset": 10586,
        "count": 3
       },
       {
-       "startOffset": 10643,
-       "endOffset": 10806,
+       "startOffset": 10635,
+       "endOffset": 10798,
        "count": 14
       },
       {
-       "startOffset": 10806,
-       "endOffset": 11431,
+       "startOffset": 10798,
+       "endOffset": 11423,
        "count": 10
       },
       {
-       "startOffset": 10834,
-       "endOffset": 11002,
+       "startOffset": 10826,
+       "endOffset": 10994,
        "count": 3
       },
       {
-       "startOffset": 10972,
-       "endOffset": 10983,
+       "startOffset": 10964,
+       "endOffset": 10975,
        "count": 1
       },
       {
-       "startOffset": 10984,
-       "endOffset": 10995,
+       "startOffset": 10976,
+       "endOffset": 10987,
        "count": 2
       },
       {
-       "startOffset": 11002,
-       "endOffset": 11431,
+       "startOffset": 10994,
+       "endOffset": 11423,
        "count": 7
       },
       {
-       "startOffset": 11032,
-       "endOffset": 11143,
+       "startOffset": 11024,
+       "endOffset": 11135,
        "count": 6
       },
       {
-       "startOffset": 11143,
-       "endOffset": 11431,
+       "startOffset": 11135,
+       "endOffset": 11423,
        "count": 1
       },
       {
-       "startOffset": 11401,
-       "endOffset": 11412,
+       "startOffset": 11393,
+       "endOffset": 11404,
        "count": 0
       },
       {
-       "startOffset": 11454,
-       "endOffset": 11488,
+       "startOffset": 11446,
+       "endOffset": 11480,
        "count": 2
       },
       {
-       "startOffset": 11490,
-       "endOffset": 11518,
+       "startOffset": 11482,
+       "endOffset": 11510,
        "count": 1
       },
       {
-       "startOffset": 11550,
-       "endOffset": 11726,
+       "startOffset": 11542,
+       "endOffset": 11718,
        "count": 7
       }
      ],
@@ -596,33 +591,33 @@
      "functionName": "routeKey",
      "ranges": [
       {
-       "startOffset": 11944,
-       "endOffset": 12108,
+       "startOffset": 11936,
+       "endOffset": 12100,
        "count": 58
       },
       {
-       "startOffset": 11998,
-       "endOffset": 12043,
+       "startOffset": 11990,
+       "endOffset": 12035,
        "count": 9
       },
       {
-       "startOffset": 12043,
-       "endOffset": 12077,
+       "startOffset": 12035,
+       "endOffset": 12069,
        "count": 51
       },
       {
-       "startOffset": 12077,
-       "endOffset": 12081,
+       "startOffset": 12069,
+       "endOffset": 12073,
        "count": 3
       },
       {
-       "startOffset": 12082,
-       "endOffset": 12103,
+       "startOffset": 12074,
+       "endOffset": 12095,
        "count": 48
       },
       {
-       "startOffset": 12043,
-       "endOffset": 12081,
+       "startOffset": 12035,
+       "endOffset": 12073,
        "count": 1
       }
      ],
@@ -632,8 +627,8 @@
      "functionName": "goToExample",
      "ranges": [
       {
-       "startOffset": 12155,
-       "endOffset": 12271,
+       "startOffset": 12147,
+       "endOffset": 12263,
        "count": 1
       }
      ],
@@ -643,13 +638,13 @@
      "functionName": "goToThread",
      "ranges": [
       {
-       "startOffset": 12275,
-       "endOffset": 12415,
+       "startOffset": 12267,
+       "endOffset": 12407,
        "count": 7
       },
       {
-       "startOffset": 12349,
-       "endOffset": 12355,
+       "startOffset": 12341,
+       "endOffset": 12347,
        "count": 0
       }
      ],
@@ -659,8 +654,8 @@
      "functionName": "goBack",
      "ranges": [
       {
-       "startOffset": 12546,
-       "endOffset": 12644,
+       "startOffset": 12538,
+       "endOffset": 12636,
        "count": 1
       }
      ],
@@ -670,8 +665,8 @@
      "functionName": "goToList",
      "ranges": [
       {
-       "startOffset": 12648,
-       "endOffset": 12743,
+       "startOffset": 12640,
+       "endOffset": 12735,
        "count": 3
       }
      ],
@@ -681,33 +676,33 @@
      "functionName": "threadRow",
      "ranges": [
       {
-       "startOffset": 13020,
-       "endOffset": 14412,
+       "startOffset": 13012,
+       "endOffset": 14404,
        "count": 91
       },
       {
-       "startOffset": 13179,
-       "endOffset": 13227,
+       "startOffset": 13171,
+       "endOffset": 13219,
        "count": 92
       },
       {
-       "startOffset": 14104,
-       "endOffset": 14115,
+       "startOffset": 14096,
+       "endOffset": 14107,
        "count": 1
       },
       {
-       "startOffset": 14116,
-       "endOffset": 14127,
+       "startOffset": 14108,
+       "endOffset": 14119,
        "count": 90
       },
       {
-       "startOffset": 14191,
-       "endOffset": 14202,
+       "startOffset": 14183,
+       "endOffset": 14194,
        "count": 1
       },
       {
-       "startOffset": 14203,
-       "endOffset": 14214,
+       "startOffset": 14195,
+       "endOffset": 14206,
        "count": 90
       }
      ],
@@ -717,28 +712,28 @@
      "functionName": "renderThreads",
      "ranges": [
       {
-       "startOffset": 14416,
-       "endOffset": 15846,
+       "startOffset": 14408,
+       "endOffset": 15838,
        "count": 43
       },
       {
-       "startOffset": 14698,
-       "endOffset": 14772,
+       "startOffset": 14690,
+       "endOffset": 14764,
        "count": 90
       },
       {
-       "startOffset": 14802,
-       "endOffset": 15031,
+       "startOffset": 14794,
+       "endOffset": 15023,
        "count": 1
       },
       {
-       "startOffset": 15228,
-       "endOffset": 15511,
+       "startOffset": 15220,
+       "endOffset": 15503,
        "count": 215
       },
       {
-       "startOffset": 15251,
-       "endOffset": 15289,
+       "startOffset": 15243,
+       "endOffset": 15281,
        "count": 172
       }
      ],
@@ -748,8 +743,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 14481,
-       "endOffset": 14517,
+       "startOffset": 14473,
+       "endOffset": 14509,
        "count": 91
       }
      ],
@@ -759,8 +754,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 14562,
-       "endOffset": 14598,
+       "startOffset": 14554,
+       "endOffset": 14590,
        "count": 91
       }
      ],
@@ -770,33 +765,33 @@
      "functionName": "speakerOf",
      "ranges": [
       {
-       "startOffset": 16061,
-       "endOffset": 16385,
+       "startOffset": 16053,
+       "endOffset": 16377,
        "count": 78
       },
       {
-       "startOffset": 16124,
-       "endOffset": 16158,
+       "startOffset": 16116,
+       "endOffset": 16150,
        "count": 15
       },
       {
-       "startOffset": 16158,
-       "endOffset": 16191,
+       "startOffset": 16150,
+       "endOffset": 16183,
        "count": 68
       },
       {
-       "startOffset": 16191,
-       "endOffset": 16328,
+       "startOffset": 16183,
+       "endOffset": 16320,
        "count": 8
       },
       {
-       "startOffset": 16328,
-       "endOffset": 16384,
+       "startOffset": 16320,
+       "endOffset": 16376,
        "count": 60
       },
       {
-       "startOffset": 16158,
-       "endOffset": 16328,
+       "startOffset": 16150,
+       "endOffset": 16320,
        "count": 1
       }
      ],
@@ -806,18 +801,18 @@
      "functionName": "currentTurns",
      "ranges": [
       {
-       "startOffset": 16389,
-       "endOffset": 16489,
+       "startOffset": 16381,
+       "endOffset": 16481,
        "count": 93
       },
       {
-       "startOffset": 16449,
-       "endOffset": 16470,
+       "startOffset": 16441,
+       "endOffset": 16462,
        "count": 11
       },
       {
-       "startOffset": 16471,
-       "endOffset": 16484,
+       "startOffset": 16463,
+       "endOffset": 16476,
        "count": 82
       }
      ],
@@ -827,33 +822,33 @@
      "functionName": "renderTurns",
      "ranges": [
       {
-       "startOffset": 16493,
-       "endOffset": 17729,
+       "startOffset": 16485,
+       "endOffset": 17721,
        "count": 42
       },
       {
-       "startOffset": 16660,
-       "endOffset": 17614,
+       "startOffset": 16652,
+       "endOffset": 17606,
        "count": 78
       },
       {
-       "startOffset": 16773,
-       "endOffset": 16781,
+       "startOffset": 16765,
+       "endOffset": 16773,
        "count": 33
       },
       {
-       "startOffset": 16782,
-       "endOffset": 16792,
+       "startOffset": 16774,
+       "endOffset": 16784,
        "count": 45
       },
       {
-       "startOffset": 17516,
-       "endOffset": 17539,
+       "startOffset": 17508,
+       "endOffset": 17531,
        "count": 60
       },
       {
-       "startOffset": 17540,
-       "endOffset": 17544,
+       "startOffset": 17532,
+       "endOffset": 17536,
        "count": 18
       }
      ],
@@ -863,8 +858,8 @@
      "functionName": "renderThread",
      "ranges": [
       {
-       "startOffset": 17733,
-       "endOffset": 17945,
+       "startOffset": 17725,
+       "endOffset": 17937,
        "count": 37
       }
      ],
@@ -874,8 +869,8 @@
      "functionName": "renderExample",
      "ranges": [
       {
-       "startOffset": 17949,
-       "endOffset": 18392,
+       "startOffset": 17941,
+       "endOffset": 18384,
        "count": 5
       }
      ],
@@ -885,13 +880,13 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 18172,
-       "endOffset": 18233,
+       "startOffset": 18164,
+       "endOffset": 18225,
        "count": 18
       },
       {
-       "startOffset": 18195,
-       "endOffset": 18233,
+       "startOffset": 18187,
+       "endOffset": 18225,
        "count": 8
       }
      ],
@@ -901,53 +896,53 @@
      "functionName": "render",
      "ranges": [
       {
-       "startOffset": 18396,
-       "endOffset": 19635,
+       "startOffset": 18388,
+       "endOffset": 19627,
        "count": 43
       },
       {
-       "startOffset": 18569,
-       "endOffset": 18587,
+       "startOffset": 18561,
+       "endOffset": 18579,
        "count": 25
       },
       {
-       "startOffset": 18589,
-       "endOffset": 18626,
+       "startOffset": 18581,
+       "endOffset": 18618,
        "count": 0
       },
       {
-       "startOffset": 18659,
-       "endOffset": 18686,
+       "startOffset": 18651,
+       "endOffset": 18678,
        "count": 18
       },
       {
-       "startOffset": 18688,
-       "endOffset": 18738,
+       "startOffset": 18680,
+       "endOffset": 18730,
        "count": 15
       },
       {
-       "startOffset": 18977,
-       "endOffset": 18996,
+       "startOffset": 18969,
+       "endOffset": 18988,
        "count": 6
       },
       {
-       "startOffset": 19421,
-       "endOffset": 19456,
+       "startOffset": 19413,
+       "endOffset": 19448,
        "count": 37
       },
       {
-       "startOffset": 19483,
-       "endOffset": 19520,
+       "startOffset": 19475,
+       "endOffset": 19512,
        "count": 5
       },
       {
-       "startOffset": 19545,
-       "endOffset": 19564,
+       "startOffset": 19537,
+       "endOffset": 19556,
        "count": 6
       },
       {
-       "startOffset": 19566,
-       "endOffset": 19608,
+       "startOffset": 19558,
+       "endOffset": 19600,
        "count": 42
       }
      ],
@@ -957,13 +952,13 @@
      "functionName": "countTurns",
      "ranges": [
       {
-       "startOffset": 19760,
-       "endOffset": 19960,
+       "startOffset": 19752,
+       "endOffset": 19952,
        "count": 37
       },
       {
-       "startOffset": 19860,
-       "endOffset": 19929,
+       "startOffset": 19852,
+       "endOffset": 19921,
        "count": 79
       }
      ],
@@ -973,8 +968,8 @@
      "functionName": "refresh",
      "ranges": [
       {
-       "startOffset": 19964,
-       "endOffset": 20052,
+       "startOffset": 19956,
+       "endOffset": 20044,
        "count": 37
       }
      ],
@@ -984,13 +979,13 @@
      "functionName": "archiveOne",
      "ranges": [
       {
-       "startOffset": 20231,
-       "endOffset": 20583,
+       "startOffset": 20223,
+       "endOffset": 20575,
        "count": 1
       },
       {
-       "startOffset": 20358,
-       "endOffset": 20379,
+       "startOffset": 20350,
+       "endOffset": 20371,
        "count": 0
       }
      ],
@@ -1000,8 +995,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 20301,
-       "endOffset": 20325,
+       "startOffset": 20293,
+       "endOffset": 20317,
        "count": 1
       }
      ],
@@ -1011,13 +1006,13 @@
      "functionName": "restoreOne",
      "ranges": [
       {
-       "startOffset": 20623,
-       "endOffset": 20949,
+       "startOffset": 20615,
+       "endOffset": 20941,
        "count": 1
       },
       {
-       "startOffset": 20750,
-       "endOffset": 20771,
+       "startOffset": 20742,
+       "endOffset": 20763,
        "count": 0
       }
      ],
@@ -1027,8 +1022,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 20693,
-       "endOffset": 20717,
+       "startOffset": 20685,
+       "endOffset": 20709,
        "count": 1
       }
      ],
@@ -1038,18 +1033,18 @@
      "functionName": "beginRename",
      "ranges": [
       {
-       "startOffset": 21167,
-       "endOffset": 22525,
+       "startOffset": 21159,
+       "endOffset": 22517,
        "count": 3
       },
       {
-       "startOffset": 21300,
-       "endOffset": 21306,
+       "startOffset": 21292,
+       "endOffset": 21298,
        "count": 0
       },
       {
-       "startOffset": 21366,
-       "endOffset": 21387,
+       "startOffset": 21358,
+       "endOffset": 21379,
        "count": 0
       }
      ],
@@ -1059,38 +1054,38 @@
      "functionName": "finish",
      "ranges": [
       {
-       "startOffset": 21676,
-       "endOffset": 22209,
+       "startOffset": 21668,
+       "endOffset": 22201,
        "count": 6
       },
       {
-       "startOffset": 21710,
-       "endOffset": 21803,
+       "startOffset": 21702,
+       "endOffset": 21795,
        "count": 3
       },
       {
-       "startOffset": 21803,
-       "endOffset": 21828,
+       "startOffset": 21795,
+       "endOffset": 21820,
        "count": 1
       },
       {
-       "startOffset": 21828,
-       "endOffset": 21928,
+       "startOffset": 21820,
+       "endOffset": 21920,
        "count": 2
       },
       {
-       "startOffset": 21928,
-       "endOffset": 21953,
+       "startOffset": 21920,
+       "endOffset": 21945,
        "count": 0
       },
       {
-       "startOffset": 21953,
-       "endOffset": 22066,
+       "startOffset": 21945,
+       "endOffset": 22058,
        "count": 2
       },
       {
-       "startOffset": 22066,
-       "endOffset": 22208,
+       "startOffset": 22058,
+       "endOffset": 22200,
        "count": 1
       }
      ],
@@ -1100,8 +1095,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 21869,
-       "endOffset": 21893,
+       "startOffset": 21861,
+       "endOffset": 21885,
        "count": 2
       }
      ],
@@ -1111,18 +1106,18 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 22249,
-       "endOffset": 22463,
+       "startOffset": 22241,
+       "endOffset": 22455,
        "count": 3
       },
       {
-       "startOffset": 22295,
-       "endOffset": 22358,
+       "startOffset": 22287,
+       "endOffset": 22350,
        "count": 2
       },
       {
-       "startOffset": 22393,
-       "endOffset": 22457,
+       "startOffset": 22385,
+       "endOffset": 22449,
        "count": 1
       }
      ],
@@ -1132,8 +1127,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 22501,
-       "endOffset": 22519,
+       "startOffset": 22493,
+       "endOffset": 22511,
        "count": 3
       }
      ],
@@ -1143,23 +1138,23 @@
      "functionName": "addPersonFromField",
      "ranges": [
       {
-       "startOffset": 22775,
-       "endOffset": 23219,
+       "startOffset": 22767,
+       "endOffset": 23211,
        "count": 2
       },
       {
-       "startOffset": 22910,
-       "endOffset": 22993,
+       "startOffset": 22902,
+       "endOffset": 22985,
        "count": 1
       },
       {
-       "startOffset": 22993,
-       "endOffset": 23014,
+       "startOffset": 22985,
+       "endOffset": 23006,
        "count": 0
       },
       {
-       "startOffset": 23014,
-       "endOffset": 23218,
+       "startOffset": 23006,
+       "endOffset": 23210,
        "count": 1
       }
      ],
@@ -1169,33 +1164,33 @@
      "functionName": "swapSides",
      "ranges": [
       {
-       "startOffset": 23396,
-       "endOffset": 23894,
+       "startOffset": 23388,
+       "endOffset": 23886,
        "count": 3
       },
       {
-       "startOffset": 23486,
-       "endOffset": 23507,
+       "startOffset": 23478,
+       "endOffset": 23499,
        "count": 0
       },
       {
-       "startOffset": 23587,
-       "endOffset": 23665,
+       "startOffset": 23579,
+       "endOffset": 23657,
        "count": 1
       },
       {
-       "startOffset": 23665,
-       "endOffset": 23755,
+       "startOffset": 23657,
+       "endOffset": 23747,
        "count": 2
       },
       {
-       "startOffset": 23755,
-       "endOffset": 23893,
+       "startOffset": 23747,
+       "endOffset": 23885,
        "count": 1
       },
       {
-       "startOffset": 23665,
-       "endOffset": 23893,
+       "startOffset": 23657,
+       "endOffset": 23885,
        "count": 0
       }
      ],
@@ -1205,8 +1200,8 @@
      "functionName": "newThread",
      "ranges": [
       {
-       "startOffset": 23898,
-       "endOffset": 24066,
+       "startOffset": 23890,
+       "endOffset": 24058,
        "count": 1
       }
      ],
@@ -1216,58 +1211,58 @@
      "functionName": "exportThread",
      "ranges": [
       {
-       "startOffset": 24112,
-       "endOffset": 25306,
+       "startOffset": 24104,
+       "endOffset": 25298,
        "count": 4
       },
       {
-       "startOffset": 24330,
-       "endOffset": 24358,
+       "startOffset": 24322,
+       "endOffset": 24350,
        "count": 1
       },
       {
-       "startOffset": 24360,
-       "endOffset": 24626,
+       "startOffset": 24352,
+       "endOffset": 24618,
        "count": 1
       },
       {
-       "startOffset": 24626,
-       "endOffset": 24703,
+       "startOffset": 24618,
+       "endOffset": 24695,
        "count": 3
       },
       {
-       "startOffset": 24703,
-       "endOffset": 24721,
+       "startOffset": 24695,
+       "endOffset": 24713,
        "count": 0
       },
       {
-       "startOffset": 24748,
-       "endOffset": 24769,
+       "startOffset": 24740,
+       "endOffset": 24761,
        "count": 0
       },
       {
-       "startOffset": 24769,
-       "endOffset": 24849,
+       "startOffset": 24761,
+       "endOffset": 24841,
        "count": 3
       },
       {
-       "startOffset": 24849,
-       "endOffset": 24977,
+       "startOffset": 24841,
+       "endOffset": 24969,
        "count": 1
       },
       {
-       "startOffset": 24977,
-       "endOffset": 25208,
+       "startOffset": 24969,
+       "endOffset": 25200,
        "count": 2
       },
       {
-       "startOffset": 25208,
-       "endOffset": 25217,
+       "startOffset": 25200,
+       "endOffset": 25209,
        "count": 1
       },
       {
-       "startOffset": 25218,
-       "endOffset": 25229,
+       "startOffset": 25210,
+       "endOffset": 25221,
        "count": 1
       }
      ],
@@ -1277,8 +1272,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 24671,
-       "endOffset": 24701,
+       "startOffset": 24663,
+       "endOffset": 24693,
        "count": 3
       }
      ],
@@ -1288,18 +1283,18 @@
      "functionName": "clearPhrase",
      "ranges": [
       {
-       "startOffset": 25401,
-       "endOffset": 25671,
+       "startOffset": 25393,
+       "endOffset": 25663,
        "count": 2
       },
       {
-       "startOffset": 25588,
-       "endOffset": 25599,
+       "startOffset": 25580,
+       "endOffset": 25591,
        "count": 1
       },
       {
-       "startOffset": 25600,
-       "endOffset": 25607,
+       "startOffset": 25592,
+       "endOffset": 25599,
        "count": 1
       }
      ],
@@ -1309,13 +1304,13 @@
      "functionName": "counted",
      "ranges": [
       {
-       "startOffset": 25784,
-       "endOffset": 25863,
+       "startOffset": 25776,
+       "endOffset": 25855,
        "count": 4
       },
       {
-       "startOffset": 25844,
-       "endOffset": 25849,
+       "startOffset": 25836,
+       "endOffset": 25841,
        "count": 0
       }
      ],
@@ -1325,8 +1320,8 @@
      "functionName": "clearMatch",
      "ranges": [
       {
-       "startOffset": 26036,
-       "endOffset": 26175,
+       "startOffset": 26028,
+       "endOffset": 26167,
        "count": 0
       }
      ],
@@ -1336,18 +1331,18 @@
      "functionName": "openClear",
      "ranges": [
       {
-       "startOffset": 26292,
-       "endOffset": 27077,
+       "startOffset": 26284,
+       "endOffset": 27069,
        "count": 2
       },
       {
-       "startOffset": 26487,
-       "endOffset": 26495,
+       "startOffset": 26479,
+       "endOffset": 26487,
        "count": 1
       },
       {
-       "startOffset": 26496,
-       "endOffset": 26510,
+       "startOffset": 26488,
+       "endOffset": 26502,
        "count": 1
       }
      ],
@@ -1357,13 +1352,13 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 26363,
-       "endOffset": 26432,
+       "startOffset": 26355,
+       "endOffset": 26424,
        "count": 4
       },
       {
-       "startOffset": 26419,
-       "endOffset": 26424,
+       "startOffset": 26411,
+       "endOffset": 26416,
        "count": 0
       }
      ],
@@ -1373,8 +1368,8 @@
      "functionName": "closeClear",
      "ranges": [
       {
-       "startOffset": 27081,
-       "endOffset": 27179,
+       "startOffset": 27073,
+       "endOffset": 27171,
        "count": 4
       }
      ],
@@ -1384,23 +1379,23 @@
      "functionName": "copyEverything",
      "ranges": [
       {
-       "startOffset": 27303,
-       "endOffset": 27905,
+       "startOffset": 27295,
+       "endOffset": 27897,
        "count": 2
       },
       {
-       "startOffset": 27373,
-       "endOffset": 27534,
+       "startOffset": 27365,
+       "endOffset": 27526,
        "count": 1
       },
       {
-       "startOffset": 27534,
-       "endOffset": 27613,
+       "startOffset": 27526,
+       "endOffset": 27605,
        "count": 4
       },
       {
-       "startOffset": 27613,
-       "endOffset": 27904,
+       "startOffset": 27605,
+       "endOffset": 27896,
        "count": 1
       }
      ],
@@ -1410,8 +1405,8 @@
      "functionName": "clearEverything",
      "ranges": [
       {
-       "startOffset": 28025,
-       "endOffset": 28741,
+       "startOffset": 28017,
+       "endOffset": 28733,
        "count": 0
       }
      ],
@@ -1421,53 +1416,53 @@
      "functionName": "importText",
      "ranges": [
       {
-       "startOffset": 28919,
-       "endOffset": 29893,
+       "startOffset": 28911,
+       "endOffset": 29885,
        "count": 23
       },
       {
-       "startOffset": 29028,
-       "endOffset": 29405,
+       "startOffset": 29020,
+       "endOffset": 29397,
        "count": 1
       },
       {
-       "startOffset": 29126,
-       "endOffset": 29345,
+       "startOffset": 29118,
+       "endOffset": 29337,
        "count": 0
       },
       {
-       "startOffset": 29346,
-       "endOffset": 29358,
+       "startOffset": 29338,
+       "endOffset": 29350,
        "count": 0
       },
       {
-       "startOffset": 29405,
-       "endOffset": 29469,
+       "startOffset": 29397,
+       "endOffset": 29461,
        "count": 22
       },
       {
-       "startOffset": 29469,
-       "endOffset": 29543,
+       "startOffset": 29461,
+       "endOffset": 29535,
        "count": 16
       },
       {
-       "startOffset": 29543,
-       "endOffset": 29582,
+       "startOffset": 29535,
+       "endOffset": 29574,
        "count": 6
       },
       {
-       "startOffset": 29582,
-       "endOffset": 29608,
+       "startOffset": 29574,
+       "endOffset": 29600,
        "count": 3
       },
       {
-       "startOffset": 29610,
-       "endOffset": 29831,
+       "startOffset": 29602,
+       "endOffset": 29823,
        "count": 2
       },
       {
-       "startOffset": 29831,
-       "endOffset": 29892,
+       "startOffset": 29823,
+       "endOffset": 29884,
        "count": 4
       }
      ],
@@ -1477,38 +1472,38 @@
      "functionName": "importOne",
      "ranges": [
       {
-       "startOffset": 30200,
-       "endOffset": 32024,
+       "startOffset": 30192,
+       "endOffset": 32016,
        "count": 4
       },
       {
-       "startOffset": 30360,
-       "endOffset": 30367,
+       "startOffset": 30352,
+       "endOffset": 30359,
        "count": 2
       },
       {
-       "startOffset": 30571,
-       "endOffset": 30596,
+       "startOffset": 30563,
+       "endOffset": 30588,
        "count": 3
       },
       {
-       "startOffset": 30842,
-       "endOffset": 30856,
+       "startOffset": 30834,
+       "endOffset": 30848,
        "count": 2
       },
       {
-       "startOffset": 30857,
-       "endOffset": 30874,
+       "startOffset": 30849,
+       "endOffset": 30866,
        "count": 2
       },
       {
-       "startOffset": 31948,
-       "endOffset": 31957,
+       "startOffset": 31940,
+       "endOffset": 31949,
        "count": 2
       },
       {
-       "startOffset": 31958,
-       "endOffset": 31969,
+       "startOffset": 31950,
+       "endOffset": 31961,
        "count": 2
       }
      ],
@@ -1518,8 +1513,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 30314,
-       "endOffset": 30358,
+       "startOffset": 30306,
+       "endOffset": 30350,
        "count": 6
       }
      ],
@@ -1529,8 +1524,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 30995,
-       "endOffset": 31054,
+       "startOffset": 30987,
+       "endOffset": 31046,
        "count": 4
       }
      ],
@@ -1540,8 +1535,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 31022,
-       "endOffset": 31053,
+       "startOffset": 31014,
+       "endOffset": 31045,
        "count": 2
       }
      ],
@@ -1551,13 +1546,13 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 31092,
-       "endOffset": 31534,
+       "startOffset": 31084,
+       "endOffset": 31526,
        "count": 2
       },
       {
-       "startOffset": 31457,
-       "endOffset": 31507,
+       "startOffset": 31449,
+       "endOffset": 31499,
        "count": 0
       }
      ],
@@ -1567,53 +1562,53 @@
      "functionName": "setSource",
      "ranges": [
       {
-       "startOffset": 32229,
-       "endOffset": 32677,
+       "startOffset": 32221,
+       "endOffset": 32669,
        "count": 266
       },
       {
-       "startOffset": 32295,
-       "endOffset": 32344,
+       "startOffset": 32287,
+       "endOffset": 32336,
        "count": 37
       },
       {
-       "startOffset": 32344,
-       "endOffset": 32386,
+       "startOffset": 32336,
+       "endOffset": 32378,
        "count": 229
       },
       {
-       "startOffset": 32386,
-       "endOffset": 32420,
+       "startOffset": 32378,
+       "endOffset": 32412,
        "count": 61
       },
       {
-       "startOffset": 32422,
-       "endOffset": 32443,
+       "startOffset": 32414,
+       "endOffset": 32435,
        "count": 61
       },
       {
-       "startOffset": 32443,
-       "endOffset": 32485,
+       "startOffset": 32435,
+       "endOffset": 32477,
        "count": 168
       },
       {
-       "startOffset": 32485,
-       "endOffset": 32542,
+       "startOffset": 32477,
+       "endOffset": 32534,
        "count": 12
       },
       {
-       "startOffset": 32542,
-       "endOffset": 32676,
+       "startOffset": 32534,
+       "endOffset": 32668,
        "count": 168
       },
       {
-       "startOffset": 32344,
-       "endOffset": 32420,
+       "startOffset": 32336,
+       "endOffset": 32412,
        "count": 0
       },
       {
-       "startOffset": 32422,
-       "endOffset": 32676,
+       "startOffset": 32414,
+       "endOffset": 32668,
        "count": 0
       }
      ],
@@ -1623,8 +1618,8 @@
      "functionName": "thumb",
      "ranges": [
       {
-       "startOffset": 32917,
-       "endOffset": 33252,
+       "startOffset": 32909,
+       "endOffset": 33244,
        "count": 170
       }
      ],
@@ -1634,83 +1629,83 @@
      "functionName": "describeTurn",
      "ranges": [
       {
-       "startOffset": 33531,
-       "endOffset": 34385,
+       "startOffset": 33523,
+       "endOffset": 34377,
        "count": 134
       },
       {
-       "startOffset": 33593,
-       "endOffset": 33818,
+       "startOffset": 33585,
+       "endOffset": 33810,
        "count": 26
       },
       {
-       "startOffset": 33732,
-       "endOffset": 33770,
+       "startOffset": 33724,
+       "endOffset": 33762,
        "count": 9
       },
       {
-       "startOffset": 33818,
-       "endOffset": 33880,
+       "startOffset": 33810,
+       "endOffset": 33872,
        "count": 108
       },
       {
-       "startOffset": 33880,
-       "endOffset": 34014,
+       "startOffset": 33872,
+       "endOffset": 34006,
        "count": 0
       },
       {
-       "startOffset": 34014,
-       "endOffset": 34049,
+       "startOffset": 34006,
+       "endOffset": 34041,
        "count": 108
       },
       {
-       "startOffset": 34049,
-       "endOffset": 34125,
+       "startOffset": 34041,
+       "endOffset": 34117,
        "count": 47
       },
       {
-       "startOffset": 34125,
-       "endOffset": 34159,
+       "startOffset": 34117,
+       "endOffset": 34151,
        "count": 61
       },
       {
-       "startOffset": 34159,
-       "endOffset": 34164,
+       "startOffset": 34151,
+       "endOffset": 34156,
        "count": 0
       },
       {
-       "startOffset": 34240,
-       "endOffset": 34252,
+       "startOffset": 34232,
+       "endOffset": 34244,
        "count": 55
       },
       {
-       "startOffset": 34253,
-       "endOffset": 34260,
+       "startOffset": 34245,
+       "endOffset": 34252,
        "count": 0
       },
       {
-       "startOffset": 34294,
-       "endOffset": 34302,
+       "startOffset": 34286,
+       "endOffset": 34294,
        "count": 0
       },
       {
-       "startOffset": 34303,
-       "endOffset": 34321,
+       "startOffset": 34295,
+       "endOffset": 34313,
        "count": 61
       },
       {
-       "startOffset": 33818,
-       "endOffset": 34164,
+       "startOffset": 33810,
+       "endOffset": 34156,
        "count": 0
       },
       {
-       "startOffset": 34014,
-       "endOffset": 34125,
+       "startOffset": 34006,
+       "endOffset": 34117,
        "count": 1
       },
       {
-       "startOffset": 34125,
-       "endOffset": 34164,
+       "startOffset": 34117,
+       "endOffset": 34156,
        "count": 0
       }
      ],
@@ -1720,8 +1715,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 34203,
-       "endOffset": 34238,
+       "startOffset": 34195,
+       "endOffset": 34230,
        "count": 116
       }
      ],
@@ -1731,13 +1726,13 @@
      "functionName": "isGenerated",
      "ranges": [
       {
-       "startOffset": 34576,
-       "endOffset": 34670,
+       "startOffset": 34568,
+       "endOffset": 34662,
        "count": 41
       },
       {
-       "startOffset": 34640,
-       "endOffset": 34665,
+       "startOffset": 34632,
+       "endOffset": 34657,
        "count": 34
       }
      ],
@@ -1747,23 +1742,23 @@
      "functionName": "tileFor",
      "ranges": [
       {
-       "startOffset": 34982,
-       "endOffset": 36056,
+       "startOffset": 34974,
+       "endOffset": 36048,
        "count": 41
       },
       {
-       "startOffset": 35081,
-       "endOffset": 35773,
+       "startOffset": 35073,
+       "endOffset": 35765,
        "count": 6
       },
       {
-       "startOffset": 35910,
-       "endOffset": 35933,
+       "startOffset": 35902,
+       "endOffset": 35925,
        "count": 19
       },
       {
-       "startOffset": 35934,
-       "endOffset": 35938,
+       "startOffset": 35926,
+       "endOffset": 35930,
        "count": 22
       }
      ],
@@ -1773,8 +1768,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 35670,
-       "endOffset": 35716,
+       "startOffset": 35662,
+       "endOffset": 35708,
        "count": 12
       }
      ],
@@ -1784,13 +1779,13 @@
      "functionName": "rememberRatio",
      "ranges": [
       {
-       "startOffset": 36121,
-       "endOffset": 36298,
+       "startOffset": 36113,
+       "endOffset": 36290,
        "count": 27
       },
       {
-       "startOffset": 36191,
-       "endOffset": 36212,
+       "startOffset": 36183,
+       "endOffset": 36204,
        "count": 0
       }
      ],
@@ -1800,48 +1795,48 @@
      "functionName": "layoutNow",
      "ranges": [
       {
-       "startOffset": 36462,
-       "endOffset": 38285,
+       "startOffset": 36454,
+       "endOffset": 38277,
        "count": 82
       },
       {
-       "startOffset": 36580,
-       "endOffset": 36632,
+       "startOffset": 36572,
+       "endOffset": 36624,
        "count": 9
       },
       {
-       "startOffset": 36632,
-       "endOffset": 36958,
+       "startOffset": 36624,
+       "endOffset": 36950,
        "count": 73
       },
       {
-       "startOffset": 36960,
-       "endOffset": 36981,
+       "startOffset": 36952,
+       "endOffset": 36973,
        "count": 0
       },
       {
-       "startOffset": 36981,
-       "endOffset": 37477,
+       "startOffset": 36973,
+       "endOffset": 37469,
        "count": 73
       },
       {
-       "startOffset": 37477,
-       "endOffset": 37498,
+       "startOffset": 37469,
+       "endOffset": 37490,
        "count": 0
       },
       {
-       "startOffset": 37498,
-       "endOffset": 38128,
+       "startOffset": 37490,
+       "endOffset": 38120,
        "count": 73
       },
       {
-       "startOffset": 38128,
-       "endOffset": 38281,
+       "startOffset": 38120,
+       "endOffset": 38273,
        "count": 81
       },
       {
-       "startOffset": 38281,
-       "endOffset": 38284,
+       "startOffset": 38273,
+       "endOffset": 38276,
        "count": 73
       }
      ],
@@ -1851,13 +1846,13 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 37536,
-       "endOffset": 37593,
+       "startOffset": 37528,
+       "endOffset": 37585,
        "count": 154
       },
       {
-       "startOffset": 37577,
-       "endOffset": 37593,
+       "startOffset": 37569,
+       "endOffset": 37585,
        "count": 20
       }
      ],
@@ -1867,8 +1862,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 37664,
-       "endOffset": 37704,
+       "startOffset": 37656,
+       "endOffset": 37696,
        "count": 86
       }
      ],
@@ -1878,68 +1873,68 @@
      "functionName": "renderStage",
      "ranges": [
       {
-       "startOffset": 38477,
-       "endOffset": 39777,
+       "startOffset": 38469,
+       "endOffset": 39769,
        "count": 55
       },
       {
-       "startOffset": 38679,
-       "endOffset": 38742,
+       "startOffset": 38671,
+       "endOffset": 38734,
        "count": 15
       },
       {
-       "startOffset": 38721,
-       "endOffset": 38725,
+       "startOffset": 38713,
+       "endOffset": 38717,
        "count": 9
       },
       {
-       "startOffset": 38726,
-       "endOffset": 38735,
+       "startOffset": 38718,
+       "endOffset": 38727,
        "count": 6
       },
       {
-       "startOffset": 38907,
-       "endOffset": 39142,
+       "startOffset": 38899,
+       "endOffset": 39134,
        "count": 9
       },
       {
-       "startOffset": 39142,
-       "endOffset": 39258,
+       "startOffset": 39134,
+       "endOffset": 39250,
        "count": 46
       },
       {
-       "startOffset": 39258,
-       "endOffset": 39279,
+       "startOffset": 39250,
+       "endOffset": 39271,
        "count": 1
       },
       {
-       "startOffset": 39281,
-       "endOffset": 39490,
+       "startOffset": 39273,
+       "endOffset": 39482,
        "count": 1
       },
       {
-       "startOffset": 39490,
-       "endOffset": 39571,
+       "startOffset": 39482,
+       "endOffset": 39563,
        "count": 46
       },
       {
-       "startOffset": 39571,
-       "endOffset": 39584,
+       "startOffset": 39563,
+       "endOffset": 39576,
        "count": 19
       },
       {
-       "startOffset": 39660,
-       "endOffset": 39756,
+       "startOffset": 39652,
+       "endOffset": 39748,
        "count": 87
       },
       {
-       "startOffset": 39702,
-       "endOffset": 39750,
+       "startOffset": 39694,
+       "endOffset": 39742,
        "count": 41
       },
       {
-       "startOffset": 39756,
-       "endOffset": 39776,
+       "startOffset": 39748,
+       "endOffset": 39768,
        "count": 46
       }
      ],
@@ -1949,8 +1944,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 38615,
-       "endOffset": 38637,
+       "startOffset": 38607,
+       "endOffset": 38629,
        "count": 87
       }
      ],
@@ -1960,8 +1955,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 38835,
-       "endOffset": 38875,
+       "startOffset": 38827,
+       "endOffset": 38867,
        "count": 53
       }
      ],
@@ -1971,8 +1966,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 39532,
-       "endOffset": 39569,
+       "startOffset": 39524,
+       "endOffset": 39561,
        "count": 66
       }
      ],
@@ -1982,13 +1977,13 @@
      "functionName": "clearStage",
      "ranges": [
       {
-       "startOffset": 39781,
-       "endOffset": 40202,
+       "startOffset": 39773,
+       "endOffset": 40194,
        "count": 9
       },
       {
-       "startOffset": 39879,
-       "endOffset": 39936,
+       "startOffset": 39871,
+       "endOffset": 39928,
        "count": 1
       }
      ],
@@ -1998,8 +1993,8 @@
      "functionName": "playTurn",
      "ranges": [
       {
-       "startOffset": 40206,
-       "endOffset": 41186,
+       "startOffset": 40198,
+       "endOffset": 41178,
        "count": 9
       }
      ],
@@ -2009,8 +2004,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 40316,
-       "endOffset": 41180,
+       "startOffset": 40308,
+       "endOffset": 41172,
        "count": 9
       }
      ],
@@ -2020,8 +2015,8 @@
      "functionName": "done",
      "ranges": [
       {
-       "startOffset": 40350,
-       "endOffset": 40517,
+       "startOffset": 40342,
+       "endOffset": 40509,
        "count": 9
       }
      ],
@@ -2031,8 +2026,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 40943,
-       "endOffset": 41164,
+       "startOffset": 40935,
+       "endOffset": 41156,
        "count": 0
       }
      ],
@@ -2042,38 +2037,38 @@
      "functionName": "setPlaySymbol",
      "ranges": [
       {
-       "startOffset": 41307,
-       "endOffset": 41550,
+       "startOffset": 41299,
+       "endOffset": 41542,
        "count": 59
       },
       {
-       "startOffset": 41403,
-       "endOffset": 41408,
+       "startOffset": 41395,
+       "endOffset": 41400,
        "count": 7
       },
       {
-       "startOffset": 41409,
-       "endOffset": 41414,
+       "startOffset": 41401,
+       "endOffset": 41406,
        "count": 52
       },
       {
-       "startOffset": 41460,
-       "endOffset": 41468,
+       "startOffset": 41452,
+       "endOffset": 41460,
        "count": 7
       },
       {
-       "startOffset": 41469,
-       "endOffset": 41485,
+       "startOffset": 41461,
+       "endOffset": 41477,
        "count": 52
       },
       {
-       "startOffset": 41520,
-       "endOffset": 41528,
+       "startOffset": 41512,
+       "endOffset": 41520,
        "count": 7
       },
       {
-       "startOffset": 41529,
-       "endOffset": 41545,
+       "startOffset": 41521,
+       "endOffset": 41537,
        "count": 52
       }
      ],
@@ -2083,13 +2078,13 @@
      "functionName": "bindHints",
      "ranges": [
       {
-       "startOffset": 41690,
-       "endOffset": 42420,
+       "startOffset": 41682,
+       "endOffset": 42412,
        "count": 1
       },
       {
-       "startOffset": 41923,
-       "endOffset": 42169,
+       "startOffset": 41915,
+       "endOffset": 42161,
        "count": 13
       }
      ],
@@ -2099,8 +2094,8 @@
      "functionName": "stop",
      "ranges": [
       {
-       "startOffset": 41752,
-       "endOffset": 41859,
+       "startOffset": 41744,
+       "endOffset": 41851,
        "count": 0
       }
      ],
@@ -2110,8 +2105,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 41970,
-       "endOffset": 42108,
+       "startOffset": 41962,
+       "endOffset": 42100,
        "count": 0
       }
      ],
@@ -2121,13 +2116,13 @@
      "functionName": "stopPlaying",
      "ranges": [
       {
-       "startOffset": 42663,
-       "endOffset": 42878,
+       "startOffset": 42655,
+       "endOffset": 42870,
        "count": 11
       },
       {
-       "startOffset": 42750,
-       "endOffset": 42783,
+       "startOffset": 42742,
+       "endOffset": 42775,
        "count": 4
       }
      ],
@@ -2137,8 +2132,8 @@
      "functionName": "sheetOpen",
      "ranges": [
       {
-       "startOffset": 42957,
-       "endOffset": 43042,
+       "startOffset": 42949,
+       "endOffset": 43034,
        "count": 2
       }
      ],
@@ -2148,8 +2143,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 43003,
-       "endOffset": 43036,
+       "startOffset": 42995,
+       "endOffset": 43028,
        "count": 4
       }
      ],
@@ -2159,18 +2154,18 @@
      "functionName": "stopBehindSheet",
      "ranges": [
       {
-       "startOffset": 43298,
-       "endOffset": 43397,
+       "startOffset": 43290,
+       "endOffset": 43389,
        "count": 48
       },
       {
-       "startOffset": 43349,
-       "endOffset": 43363,
+       "startOffset": 43341,
+       "endOffset": 43355,
        "count": 2
       },
       {
-       "startOffset": 43365,
-       "endOffset": 43393,
+       "startOffset": 43357,
+       "endOffset": 43385,
        "count": 2
       }
      ],
@@ -2180,73 +2175,73 @@
      "functionName": "togglePlay",
      "ranges": [
       {
-       "startOffset": 43401,
-       "endOffset": 45184,
+       "startOffset": 43393,
+       "endOffset": 45176,
        "count": 8
       },
       {
-       "startOffset": 43454,
-       "endOffset": 43512,
+       "startOffset": 43446,
+       "endOffset": 43504,
        "count": 2
       },
       {
-       "startOffset": 43512,
-       "endOffset": 43589,
+       "startOffset": 43504,
+       "endOffset": 43581,
        "count": 6
       },
       {
-       "startOffset": 43589,
-       "endOffset": 43687,
+       "startOffset": 43581,
+       "endOffset": 43679,
        "count": 0
       },
       {
-       "startOffset": 43687,
-       "endOffset": 43929,
+       "startOffset": 43679,
+       "endOffset": 43921,
        "count": 6
       },
       {
-       "startOffset": 43929,
-       "endOffset": 43932,
+       "startOffset": 43921,
+       "endOffset": 43924,
        "count": 1
       },
       {
-       "startOffset": 43933,
-       "endOffset": 43939,
+       "startOffset": 43925,
+       "endOffset": 43931,
        "count": 5
       },
       {
-       "startOffset": 44635,
-       "endOffset": 44813,
+       "startOffset": 44627,
+       "endOffset": 44805,
        "count": 6
       },
       {
-       "startOffset": 44813,
-       "endOffset": 44841,
+       "startOffset": 44805,
+       "endOffset": 44833,
        "count": 2
       },
       {
-       "startOffset": 44841,
-       "endOffset": 45030,
+       "startOffset": 44833,
+       "endOffset": 45022,
        "count": 6
       },
       {
-       "startOffset": 45030,
-       "endOffset": 45064,
+       "startOffset": 45022,
+       "endOffset": 45056,
        "count": 2
       },
       {
-       "startOffset": 45066,
-       "endOffset": 45180,
+       "startOffset": 45058,
+       "endOffset": 45172,
        "count": 2
       },
       {
-       "startOffset": 44635,
-       "endOffset": 45064,
+       "startOffset": 44627,
+       "endOffset": 45056,
        "count": 0
       },
       {
-       "startOffset": 43589,
-       "endOffset": 43929,
+       "startOffset": 43581,
+       "endOffset": 43921,
        "count": 1
       }
      ],
@@ -2256,8 +2251,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 43862,
-       "endOffset": 43899,
+       "startOffset": 43854,
+       "endOffset": 43891,
        "count": 10
       }
      ],
@@ -2267,8 +2262,8 @@
      "functionName": "wait",
      "ranges": [
       {
-       "startOffset": 44143,
-       "endOffset": 44207,
+       "startOffset": 44135,
+       "endOffset": 44199,
        "count": 4
       }
      ],
@@ -2278,8 +2273,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 44163,
-       "endOffset": 44206,
+       "startOffset": 44155,
+       "endOffset": 44198,
        "count": 4
       }
      ],
@@ -2289,8 +2284,8 @@
      "functionName": "onTurn",
      "ranges": [
       {
-       "startOffset": 44223,
-       "endOffset": 44589,
+       "startOffset": 44215,
+       "endOffset": 44581,
        "count": 9
       }
      ],
@@ -2300,8 +2295,8 @@
      "functionName": "stopped",
      "ranges": [
       {
-       "startOffset": 44606,
-       "endOffset": 44626,
+       "startOffset": 44598,
+       "endOffset": 44618,
        "count": 20
       }
      ],
@@ -2311,28 +2306,28 @@
      "functionName": "startRecording",
      "ranges": [
       {
-       "startOffset": 45188,
-       "endOffset": 45898,
+       "startOffset": 45180,
+       "endOffset": 45890,
        "count": 4
       },
       {
-       "startOffset": 45255,
-       "endOffset": 45280,
+       "startOffset": 45247,
+       "endOffset": 45272,
        "count": 2
       },
       {
-       "startOffset": 45282,
-       "endOffset": 45303,
+       "startOffset": 45274,
+       "endOffset": 45295,
        "count": 0
       },
       {
-       "startOffset": 45830,
-       "endOffset": 45894,
+       "startOffset": 45822,
+       "endOffset": 45886,
        "count": 0
       },
       {
-       "startOffset": 45442,
-       "endOffset": 45830,
+       "startOffset": 45434,
+       "endOffset": 45822,
        "count": 0
       }
      ],
@@ -2342,8 +2337,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 45703,
-       "endOffset": 45799,
+       "startOffset": 45695,
+       "endOffset": 45791,
        "count": 72
       }
      ],
@@ -2353,33 +2348,33 @@
      "functionName": "threadToRecordInto",
      "ranges": [
       {
-       "startOffset": 46160,
-       "endOffset": 46389,
+       "startOffset": 46152,
+       "endOffset": 46381,
        "count": 3
       },
       {
-       "startOffset": 46259,
-       "endOffset": 46287,
+       "startOffset": 46251,
+       "endOffset": 46279,
        "count": 2
       },
       {
-       "startOffset": 46287,
-       "endOffset": 46320,
+       "startOffset": 46279,
+       "endOffset": 46312,
        "count": 1
       },
       {
-       "startOffset": 46320,
-       "endOffset": 46346,
+       "startOffset": 46312,
+       "endOffset": 46338,
        "count": 0
       },
       {
-       "startOffset": 46346,
-       "endOffset": 46388,
+       "startOffset": 46338,
+       "endOffset": 46380,
        "count": 1
       },
       {
-       "startOffset": 46287,
-       "endOffset": 46388,
+       "startOffset": 46279,
+       "endOffset": 46380,
        "count": 0
       }
      ],
@@ -2389,28 +2384,28 @@
      "functionName": "copyClip",
      "ranges": [
       {
-       "startOffset": 46580,
-       "endOffset": 46930,
+       "startOffset": 46572,
+       "endOffset": 46922,
        "count": 1
       },
       {
-       "startOffset": 46644,
-       "endOffset": 46670,
+       "startOffset": 46636,
+       "endOffset": 46662,
        "count": 0
       },
       {
-       "startOffset": 46758,
-       "endOffset": 46788,
+       "startOffset": 46750,
+       "endOffset": 46780,
        "count": 0
       },
       {
-       "startOffset": 46831,
-       "endOffset": 46926,
+       "startOffset": 46823,
+       "endOffset": 46918,
        "count": 0
       },
       {
-       "startOffset": 46725,
-       "endOffset": 46831,
+       "startOffset": 46717,
+       "endOffset": 46823,
        "count": 0
       }
      ],
@@ -2420,23 +2415,23 @@
      "functionName": "forkExample",
      "ranges": [
       {
-       "startOffset": 47252,
-       "endOffset": 48710,
+       "startOffset": 47244,
+       "endOffset": 48702,
        "count": 1
       },
       {
-       "startOffset": 47995,
-       "endOffset": 48022,
+       "startOffset": 47987,
+       "endOffset": 48014,
        "count": 0
       },
       {
-       "startOffset": 48565,
-       "endOffset": 48687,
+       "startOffset": 48557,
+       "endOffset": 48679,
        "count": 0
       },
       {
-       "startOffset": 48022,
-       "endOffset": 48369,
+       "startOffset": 48014,
+       "endOffset": 48361,
        "count": 0
       }
      ],
@@ -2446,8 +2441,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 47580,
-       "endOffset": 47616,
+       "startOffset": 47572,
+       "endOffset": 47608,
        "count": 2
       }
      ],
@@ -2457,18 +2452,18 @@
      "functionName": "stopRecording",
      "ranges": [
       {
-       "startOffset": 48714,
-       "endOffset": 49654,
+       "startOffset": 48706,
+       "endOffset": 49646,
        "count": 3
       },
       {
-       "startOffset": 48812,
-       "endOffset": 48833,
+       "startOffset": 48804,
+       "endOffset": 48825,
        "count": 0
       },
       {
-       "startOffset": 49088,
-       "endOffset": 49258,
+       "startOffset": 49080,
+       "endOffset": 49250,
        "count": 0
       }
      ],
@@ -2478,8 +2473,8 @@
      "functionName": "cancelRecording",
      "ranges": [
       {
-       "startOffset": 49658,
-       "endOffset": 49922,
+       "startOffset": 49650,
+       "endOffset": 49914,
        "count": 0
       }
      ],
@@ -2489,58 +2484,58 @@
      "functionName": "onThreadListClick",
      "ranges": [
       {
-       "startOffset": 49926,
-       "endOffset": 50717,
+       "startOffset": 49918,
+       "endOffset": 50709,
        "count": 7
       },
       {
-       "startOffset": 50045,
-       "endOffset": 50269,
+       "startOffset": 50037,
+       "endOffset": 50261,
        "count": 0
       },
       {
-       "startOffset": 50340,
-       "endOffset": 50369,
+       "startOffset": 50332,
+       "endOffset": 50361,
        "count": 1
       },
       {
-       "startOffset": 50400,
-       "endOffset": 50430,
+       "startOffset": 50392,
+       "endOffset": 50422,
        "count": 1
       },
       {
-       "startOffset": 50461,
-       "endOffset": 50504,
+       "startOffset": 50453,
+       "endOffset": 50496,
        "count": 1
       },
       {
-       "startOffset": 50504,
-       "endOffset": 50535,
+       "startOffset": 50496,
+       "endOffset": 50527,
        "count": 6
       },
       {
-       "startOffset": 50535,
-       "endOffset": 50578,
+       "startOffset": 50527,
+       "endOffset": 50570,
        "count": 1
       },
       {
-       "startOffset": 50578,
-       "endOffset": 50608,
+       "startOffset": 50570,
+       "endOffset": 50600,
        "count": 5
       },
       {
-       "startOffset": 50608,
-       "endOffset": 50652,
+       "startOffset": 50600,
+       "endOffset": 50644,
        "count": 3
       },
       {
-       "startOffset": 50652,
-       "endOffset": 50682,
+       "startOffset": 50644,
+       "endOffset": 50674,
        "count": 2
       },
       {
-       "startOffset": 50682,
-       "endOffset": 50713,
+       "startOffset": 50674,
+       "endOffset": 50705,
        "count": 0
       }
      ],
@@ -2550,13 +2545,13 @@
      "functionName": "onTurnsClick",
      "ranges": [
       {
-       "startOffset": 50721,
-       "endOffset": 51041,
+       "startOffset": 50713,
+       "endOffset": 51033,
        "count": 2
       },
       {
-       "startOffset": 50833,
-       "endOffset": 51037,
+       "startOffset": 50825,
+       "endOffset": 51029,
        "count": 1
       }
      ],
@@ -2566,8 +2561,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 50892,
-       "endOffset": 50933,
+       "startOffset": 50884,
+       "endOffset": 50925,
        "count": 1
       }
      ],
@@ -2577,13 +2572,13 @@
      "functionName": "focusTurn",
      "ranges": [
       {
-       "startOffset": 51135,
-       "endOffset": 51445,
+       "startOffset": 51127,
+       "endOffset": 51437,
        "count": 2
       },
       {
-       "startOffset": 51191,
-       "endOffset": 51219,
+       "startOffset": 51183,
+       "endOffset": 51211,
        "count": 1
       }
      ],
@@ -2593,13 +2588,13 @@
      "functionName": "onStripClick",
      "ranges": [
       {
-       "startOffset": 51449,
-       "endOffset": 51751,
+       "startOffset": 51441,
+       "endOffset": 51743,
        "count": 2
       },
       {
-       "startOffset": 51562,
-       "endOffset": 51747,
+       "startOffset": 51554,
+       "endOffset": 51739,
        "count": 1
       }
      ],
@@ -2609,8 +2604,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 51628,
-       "endOffset": 51671,
+       "startOffset": 51620,
+       "endOffset": 51663,
        "count": 2
       }
      ],
@@ -2620,18 +2615,18 @@
      "functionName": "onImportChange",
      "ranges": [
       {
-       "startOffset": 51755,
-       "endOffset": 52256,
+       "startOffset": 51747,
+       "endOffset": 52248,
        "count": 22
       },
       {
-       "startOffset": 51862,
-       "endOffset": 51883,
+       "startOffset": 51854,
+       "endOffset": 51875,
        "count": 0
       },
       {
-       "startOffset": 51949,
-       "endOffset": 52184,
+       "startOffset": 51941,
+       "endOffset": 52176,
        "count": 0
       }
      ],
@@ -2641,8 +2636,8 @@
      "functionName": "bind",
      "ranges": [
       {
-       "startOffset": 52260,
-       "endOffset": 54871,
+       "startOffset": 52252,
+       "endOffset": 54863,
        "count": 1
       }
      ],
@@ -2652,8 +2647,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 52449,
-       "endOffset": 52488,
+       "startOffset": 52441,
+       "endOffset": 52480,
        "count": 0
       }
      ],
@@ -2663,8 +2658,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 52999,
-       "endOffset": 53031,
+       "startOffset": 52991,
+       "endOffset": 53023,
        "count": 4
       }
      ],
@@ -2674,8 +2669,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 53079,
-       "endOffset": 53112,
+       "startOffset": 53071,
+       "endOffset": 53104,
        "count": 0
       }
      ],
@@ -2685,8 +2680,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 53297,
-       "endOffset": 53316,
+       "startOffset": 53289,
+       "endOffset": 53308,
        "count": 19
       }
      ],
@@ -2696,8 +2691,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 53371,
-       "endOffset": 53429,
+       "startOffset": 53363,
+       "endOffset": 53421,
        "count": 1
       }
      ],
@@ -2707,8 +2702,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 53598,
-       "endOffset": 53717,
+       "startOffset": 53590,
+       "endOffset": 53709,
        "count": 1
       }
      ],
@@ -2718,8 +2713,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 53772,
-       "endOffset": 53859,
+       "startOffset": 53764,
+       "endOffset": 53851,
        "count": 0
       }
      ],
@@ -2729,8 +2724,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 53974,
-       "endOffset": 54029,
+       "startOffset": 53966,
+       "endOffset": 54021,
        "count": 15
       }
      ],
@@ -2740,8 +2735,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 54324,
-       "endOffset": 54386,
+       "startOffset": 54316,
+       "endOffset": 54378,
        "count": 0
       }
      ],
@@ -2751,8 +2746,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 54501,
-       "endOffset": 54544,
+       "startOffset": 54493,
+       "endOffset": 54536,
        "count": 1
       }
      ],
@@ -2762,8 +2757,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 54671,
-       "endOffset": 54778,
+       "startOffset": 54663,
+       "endOffset": 54770,
        "count": 0
       }
      ],
@@ -2773,8 +2768,8 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 54820,
-       "endOffset": 54865,
+       "startOffset": 54812,
+       "endOffset": 54857,
        "count": 11
       }
      ],
@@ -2784,18 +2779,18 @@
      "functionName": "autoplay",
      "ranges": [
       {
-       "startOffset": 55225,
-       "endOffset": 55385,
+       "startOffset": 55217,
+       "endOffset": 55377,
        "count": 1
       },
       {
-       "startOffset": 55307,
-       "endOffset": 55328,
+       "startOffset": 55299,
+       "endOffset": 55320,
        "count": 0
       },
       {
-       "startOffset": 55381,
-       "endOffset": 55384,
+       "startOffset": 55373,
+       "endOffset": 55376,
        "count": 0
       }
      ],
@@ -2805,13 +2800,13 @@
      "functionName": "start",
      "ranges": [
       {
-       "startOffset": 55389,
-       "endOffset": 55723,
+       "startOffset": 55381,
+       "endOffset": 55715,
        "count": 1
       },
       {
-       "startOffset": 55597,
-       "endOffset": 55640,
+       "startOffset": 55589,
+       "endOffset": 55632,
        "count": 0
       }
      ],
@@ -2821,7 +2816,7 @@
   },
   {
    "scriptId": "6",
-   "url": "http://127.0.0.1:34829/app/storage.js",
+   "url": "http://127.0.0.1:45257/app/storage.js",
    "functions": [
     {
      "functionName": "",
@@ -3063,7 +3058,107 @@
   },
   {
    "scriptId": "7",
-   "url": "http://127.0.0.1:34829/app/thread.js",
+   "url": "http://127.0.0.1:45257/app/player.js",
+   "functions": [
+    {
+     "functionName": "",
+     "ranges": [
+      {
+       "startOffset": 0,
+       "endOffset": 981,
+       "count": 1
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "noop",
+     "ranges": [
+      {
+       "startOffset": 164,
+       "endOffset": 203,
+       "count": 2
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "playInOrder",
+     "ranges": [
+      {
+       "startOffset": 477,
+       "endOffset": 980,
+       "count": 7
+      },
+      {
+       "startOffset": 626,
+       "endOffset": 633,
+       "count": 1
+      },
+      {
+       "startOffset": 669,
+       "endOffset": 685,
+       "count": 1
+      },
+      {
+       "startOffset": 761,
+       "endOffset": 961,
+       "count": 15
+      },
+      {
+       "startOffset": 782,
+       "endOffset": 810,
+       "count": 4
+      },
+      {
+       "startOffset": 810,
+       "endOffset": 910,
+       "count": 11
+      },
+      {
+       "startOffset": 910,
+       "endOffset": 923,
+       "count": 8
+      },
+      {
+       "startOffset": 925,
+       "endOffset": 957,
+       "count": 5
+      },
+      {
+       "startOffset": 961,
+       "endOffset": 979,
+       "count": 3
+      },
+      {
+       "startOffset": 859,
+       "endOffset": 923,
+       "count": 1
+      },
+      {
+       "startOffset": 782,
+       "endOffset": 923,
+       "count": 1
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "",
+     "ranges": [
+      {
+       "startOffset": 673,
+       "endOffset": 684,
+       "count": 3
+      }
+     ],
+     "isBlockCoverage": true
+    }
+   ]
+  },
+  {
+   "scriptId": "8",
+   "url": "http://127.0.0.1:45257/app/thread.js",
    "functions": [
     {
      "functionName": "",
@@ -3852,88 +3947,38 @@
    ]
   },
   {
-   "scriptId": "8",
-   "url": "http://127.0.0.1:34829/app/player.js",
+   "scriptId": "9",
+   "url": "http://127.0.0.1:45257/app/stage.js",
    "functions": [
     {
      "functionName": "",
      "ranges": [
       {
        "startOffset": 0,
-       "endOffset": 981,
+       "endOffset": 3169,
        "count": 1
       }
      ],
      "isBlockCoverage": true
     },
     {
-     "functionName": "noop",
+     "functionName": "withinLimits",
      "ranges": [
       {
-       "startOffset": 164,
-       "endOffset": 203,
-       "count": 2
+       "startOffset": 839,
+       "endOffset": 929,
+       "count": 62
       }
      ],
      "isBlockCoverage": true
     },
     {
-     "functionName": "playInOrder",
+     "functionName": "rowWidth",
      "ranges": [
       {
-       "startOffset": 477,
-       "endOffset": 980,
-       "count": 7
-      },
-      {
-       "startOffset": 626,
-       "endOffset": 633,
-       "count": 1
-      },
-      {
-       "startOffset": 669,
-       "endOffset": 685,
-       "count": 1
-      },
-      {
-       "startOffset": 761,
-       "endOffset": 961,
-       "count": 15
-      },
-      {
-       "startOffset": 782,
-       "endOffset": 810,
-       "count": 4
-      },
-      {
-       "startOffset": 810,
-       "endOffset": 910,
-       "count": 11
-      },
-      {
-       "startOffset": 910,
-       "endOffset": 923,
-       "count": 8
-      },
-      {
-       "startOffset": 925,
-       "endOffset": 957,
-       "count": 5
-      },
-      {
-       "startOffset": 961,
-       "endOffset": 979,
-       "count": 3
-      },
-      {
-       "startOffset": 859,
-       "endOffset": 923,
-       "count": 1
-      },
-      {
-       "startOffset": 782,
-       "endOffset": 923,
-       "count": 1
+       "startOffset": 1031,
+       "endOffset": 1162,
+       "count": 70
       }
      ],
      "isBlockCoverage": true
@@ -3942,9 +3987,121 @@
      "functionName": "",
      "ranges": [
       {
-       "startOffset": 673,
-       "endOffset": 684,
-       "count": 3
+       "startOffset": 1088,
+       "endOffset": 1119,
+       "count": 102
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "layoutStage",
+     "ranges": [
+      {
+       "startOffset": 1530,
+       "endOffset": 2587,
+       "count": 76
+      },
+      {
+       "startOffset": 1737,
+       "endOffset": 1958,
+       "count": 14
+      },
+      {
+       "startOffset": 1958,
+       "endOffset": 2188,
+       "count": 62
+      },
+      {
+       "startOffset": 2188,
+       "endOffset": 2215,
+       "count": 70
+      },
+      {
+       "startOffset": 2217,
+       "endOffset": 2304,
+       "count": 8
+      },
+      {
+       "startOffset": 2304,
+       "endOffset": 2586,
+       "count": 62
+      },
+      {
+       "startOffset": 1958,
+       "endOffset": 2215,
+       "count": 12
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "",
+     "ranges": [
+      {
+       "startOffset": 1643,
+       "endOffset": 1674,
+       "count": 162
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "",
+     "ranges": [
+      {
+       "startOffset": 1987,
+       "endOffset": 2014,
+       "count": 86
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "",
+     "ranges": [
+      {
+       "startOffset": 2117,
+       "endOffset": 2156,
+       "count": 86
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "",
+     "ranges": [
+      {
+       "startOffset": 2259,
+       "endOffset": 2298,
+       "count": 16
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "",
+     "ranges": [
+      {
+       "startOffset": 2526,
+       "endOffset": 2578,
+       "count": 86
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "stagePeople",
+     "ranges": [
+      {
+       "startOffset": 2938,
+       "endOffset": 3168,
+       "count": 55
+      },
+      {
+       "startOffset": 3046,
+       "endOffset": 3135,
+       "count": 120
       }
      ],
      "isBlockCoverage": true
@@ -3952,8 +4109,334 @@
    ]
   },
   {
-   "scriptId": "9",
-   "url": "http://127.0.0.1:34829/app/archive.js",
+   "scriptId": "10",
+   "url": "http://127.0.0.1:45257/app/capabilities.js",
+   "functions": [
+    {
+     "functionName": "",
+     "ranges": [
+      {
+       "startOffset": 0,
+       "endOffset": 3011,
+       "count": 1
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "pickMimeType",
+     "ranges": [
+      {
+       "startOffset": 490,
+       "endOffset": 740,
+       "count": 7
+      },
+      {
+       "startOffset": 576,
+       "endOffset": 634,
+       "count": 6
+      },
+      {
+       "startOffset": 639,
+       "endOffset": 659,
+       "count": 1
+      },
+      {
+       "startOffset": 659,
+       "endOffset": 732,
+       "count": 6
+      },
+      {
+       "startOffset": 732,
+       "endOffset": 737,
+       "count": 1
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "",
+     "ranges": [
+      {
+       "startOffset": 685,
+       "endOffset": 730,
+       "count": 9
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "detectSupport",
+     "ranges": [
+      {
+       "startOffset": 882,
+       "endOffset": 1177,
+       "count": 2
+      },
+      {
+       "startOffset": 994,
+       "endOffset": 1008,
+       "count": 1
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "missingNotice",
+     "ranges": [
+      {
+       "startOffset": 1362,
+       "endOffset": 2015,
+       "count": 3
+      },
+      {
+       "startOffset": 1447,
+       "endOffset": 1656,
+       "count": 1
+      },
+      {
+       "startOffset": 1687,
+       "endOffset": 1787,
+       "count": 1
+      },
+      {
+       "startOffset": 1814,
+       "endOffset": 1995,
+       "count": 1
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "permissionMessage",
+     "ranges": [
+      {
+       "startOffset": 2156,
+       "endOffset": 3010,
+       "count": 5
+      },
+      {
+       "startOffset": 2219,
+       "endOffset": 2224,
+       "count": 1
+      },
+      {
+       "startOffset": 2248,
+       "endOffset": 2271,
+       "count": 0
+      },
+      {
+       "startOffset": 2276,
+       "endOffset": 2522,
+       "count": 0
+      },
+      {
+       "startOffset": 2527,
+       "endOffset": 2548,
+       "count": 1
+      },
+      {
+       "startOffset": 2553,
+       "endOffset": 2708,
+       "count": 2
+      },
+      {
+       "startOffset": 2713,
+       "endOffset": 2854,
+       "count": 1
+      },
+      {
+       "startOffset": 2859,
+       "endOffset": 3004,
+       "count": 2
+      },
+      {
+       "startOffset": 2941,
+       "endOffset": 2945,
+       "count": 1
+      },
+      {
+       "startOffset": 2946,
+       "endOffset": 2960,
+       "count": 1
+      }
+     ],
+     "isBlockCoverage": true
+    }
+   ]
+  },
+  {
+   "scriptId": "11",
+   "url": "http://127.0.0.1:45257/app/recorder.js",
+   "functions": [
+    {
+     "functionName": "",
+     "ranges": [
+      {
+       "startOffset": 0,
+       "endOffset": 2346,
+       "count": 1
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "Recorder",
+     "ranges": [
+      {
+       "startOffset": 394,
+       "endOffset": 694,
+       "count": 10
+      },
+      {
+       "startOffset": 538,
+       "endOffset": 549,
+       "count": 5
+      },
+      {
+       "startOffset": 588,
+       "endOffset": 593,
+       "count": 6
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "start",
+     "ranges": [
+      {
+       "startOffset": 805,
+       "endOffset": 1370,
+       "count": 9
+      },
+      {
+       "startOffset": 932,
+       "endOffset": 966,
+       "count": 5
+      },
+      {
+       "startOffset": 967,
+       "endOffset": 982,
+       "count": 4
+      },
+      {
+       "startOffset": 1030,
+       "endOffset": 1067,
+       "count": 1
+      },
+      {
+       "startOffset": 1076,
+       "endOffset": 1133,
+       "count": 8
+      },
+      {
+       "startOffset": 887,
+       "endOffset": 966,
+       "count": 0
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "recorder.ondataavailable",
+     "ranges": [
+      {
+       "startOffset": 1193,
+       "endOffset": 1281,
+       "count": 8
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "stop",
+     "ranges": [
+      {
+       "startOffset": 1488,
+       "endOffset": 1951,
+       "count": 7
+      },
+      {
+       "startOffset": 1691,
+       "endOffset": 1714,
+       "count": 2
+      },
+      {
+       "startOffset": 1708,
+       "endOffset": 1714,
+       "count": 1
+      },
+      {
+       "startOffset": 1715,
+       "endOffset": 1730,
+       "count": 1
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "",
+     "ranges": [
+      {
+       "startOffset": 1535,
+       "endOffset": 1593,
+       "count": 7
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "cancel",
+     "ranges": [
+      {
+       "startOffset": 2005,
+       "endOffset": 2145,
+       "count": 2
+      },
+      {
+       "startOffset": 2086,
+       "endOffset": 2121,
+       "count": 1
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "release",
+     "ranges": [
+      {
+       "startOffset": 2199,
+       "endOffset": 2343,
+       "count": 10
+      },
+      {
+       "startOffset": 2241,
+       "endOffset": 2262,
+       "count": 1
+      },
+      {
+       "startOffset": 2262,
+       "endOffset": 2312,
+       "count": 9
+      },
+      {
+       "startOffset": 2312,
+       "endOffset": 2339,
+       "count": 12
+      },
+      {
+       "startOffset": 2339,
+       "endOffset": 2342,
+       "count": 9
+      }
+     ],
+     "isBlockCoverage": true
+    }
+   ]
+  },
+  {
+   "scriptId": "12",
+   "url": "http://127.0.0.1:45257/app/archive.js",
    "functions": [
     {
      "functionName": "",
@@ -3977,7 +4460,7 @@
       {
        "startOffset": 730,
        "endOffset": 776,
-       "count": 1011967
+       "count": 1015767
       }
      ],
      "isBlockCoverage": true
@@ -3993,7 +4476,7 @@
       {
        "startOffset": 1031,
        "endOffset": 1081,
-       "count": 577359
+       "count": 577452
       },
       {
        "startOffset": 1081,
@@ -4492,170 +4975,8 @@
    ]
   },
   {
-   "scriptId": "10",
-   "url": "http://127.0.0.1:34829/app/stage.js",
-   "functions": [
-    {
-     "functionName": "",
-     "ranges": [
-      {
-       "startOffset": 0,
-       "endOffset": 3169,
-       "count": 1
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "withinLimits",
-     "ranges": [
-      {
-       "startOffset": 839,
-       "endOffset": 929,
-       "count": 62
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "rowWidth",
-     "ranges": [
-      {
-       "startOffset": 1031,
-       "endOffset": 1162,
-       "count": 70
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "",
-     "ranges": [
-      {
-       "startOffset": 1088,
-       "endOffset": 1119,
-       "count": 102
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "layoutStage",
-     "ranges": [
-      {
-       "startOffset": 1530,
-       "endOffset": 2587,
-       "count": 76
-      },
-      {
-       "startOffset": 1737,
-       "endOffset": 1958,
-       "count": 14
-      },
-      {
-       "startOffset": 1958,
-       "endOffset": 2188,
-       "count": 62
-      },
-      {
-       "startOffset": 2188,
-       "endOffset": 2215,
-       "count": 70
-      },
-      {
-       "startOffset": 2217,
-       "endOffset": 2304,
-       "count": 8
-      },
-      {
-       "startOffset": 2304,
-       "endOffset": 2586,
-       "count": 62
-      },
-      {
-       "startOffset": 1958,
-       "endOffset": 2215,
-       "count": 12
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "",
-     "ranges": [
-      {
-       "startOffset": 1643,
-       "endOffset": 1674,
-       "count": 162
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "",
-     "ranges": [
-      {
-       "startOffset": 1987,
-       "endOffset": 2014,
-       "count": 86
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "",
-     "ranges": [
-      {
-       "startOffset": 2117,
-       "endOffset": 2156,
-       "count": 86
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "",
-     "ranges": [
-      {
-       "startOffset": 2259,
-       "endOffset": 2298,
-       "count": 16
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "",
-     "ranges": [
-      {
-       "startOffset": 2526,
-       "endOffset": 2578,
-       "count": 86
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "stagePeople",
-     "ranges": [
-      {
-       "startOffset": 2938,
-       "endOffset": 3168,
-       "count": 55
-      },
-      {
-       "startOffset": 3046,
-       "endOffset": 3135,
-       "count": 120
-      }
-     ],
-     "isBlockCoverage": true
-    }
-   ]
-  },
-  {
-   "scriptId": "11",
-   "url": "http://127.0.0.1:34829/app/examples.js",
+   "scriptId": "13",
+   "url": "http://127.0.0.1:45257/app/examples.js",
    "functions": [
     {
      "functionName": "",
@@ -4696,332 +5017,6 @@
      "isBlockCoverage": true
     }
    ]
-  },
-  {
-   "scriptId": "12",
-   "url": "http://127.0.0.1:34829/app/capabilities.js",
-   "functions": [
-    {
-     "functionName": "",
-     "ranges": [
-      {
-       "startOffset": 0,
-       "endOffset": 3011,
-       "count": 1
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "pickMimeType",
-     "ranges": [
-      {
-       "startOffset": 490,
-       "endOffset": 740,
-       "count": 7
-      },
-      {
-       "startOffset": 576,
-       "endOffset": 634,
-       "count": 6
-      },
-      {
-       "startOffset": 639,
-       "endOffset": 659,
-       "count": 1
-      },
-      {
-       "startOffset": 659,
-       "endOffset": 732,
-       "count": 6
-      },
-      {
-       "startOffset": 732,
-       "endOffset": 737,
-       "count": 1
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "",
-     "ranges": [
-      {
-       "startOffset": 685,
-       "endOffset": 730,
-       "count": 9
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "detectSupport",
-     "ranges": [
-      {
-       "startOffset": 882,
-       "endOffset": 1177,
-       "count": 2
-      },
-      {
-       "startOffset": 994,
-       "endOffset": 1008,
-       "count": 1
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "missingNotice",
-     "ranges": [
-      {
-       "startOffset": 1362,
-       "endOffset": 2015,
-       "count": 3
-      },
-      {
-       "startOffset": 1447,
-       "endOffset": 1656,
-       "count": 1
-      },
-      {
-       "startOffset": 1687,
-       "endOffset": 1787,
-       "count": 1
-      },
-      {
-       "startOffset": 1814,
-       "endOffset": 1995,
-       "count": 1
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "permissionMessage",
-     "ranges": [
-      {
-       "startOffset": 2156,
-       "endOffset": 3010,
-       "count": 5
-      },
-      {
-       "startOffset": 2219,
-       "endOffset": 2224,
-       "count": 1
-      },
-      {
-       "startOffset": 2248,
-       "endOffset": 2271,
-       "count": 0
-      },
-      {
-       "startOffset": 2276,
-       "endOffset": 2522,
-       "count": 0
-      },
-      {
-       "startOffset": 2527,
-       "endOffset": 2548,
-       "count": 1
-      },
-      {
-       "startOffset": 2553,
-       "endOffset": 2708,
-       "count": 2
-      },
-      {
-       "startOffset": 2713,
-       "endOffset": 2854,
-       "count": 1
-      },
-      {
-       "startOffset": 2859,
-       "endOffset": 3004,
-       "count": 2
-      },
-      {
-       "startOffset": 2941,
-       "endOffset": 2945,
-       "count": 1
-      },
-      {
-       "startOffset": 2946,
-       "endOffset": 2960,
-       "count": 1
-      }
-     ],
-     "isBlockCoverage": true
-    }
-   ]
-  },
-  {
-   "scriptId": "13",
-   "url": "http://127.0.0.1:34829/app/recorder.js",
-   "functions": [
-    {
-     "functionName": "",
-     "ranges": [
-      {
-       "startOffset": 0,
-       "endOffset": 2346,
-       "count": 1
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "Recorder",
-     "ranges": [
-      {
-       "startOffset": 394,
-       "endOffset": 694,
-       "count": 10
-      },
-      {
-       "startOffset": 538,
-       "endOffset": 549,
-       "count": 5
-      },
-      {
-       "startOffset": 588,
-       "endOffset": 593,
-       "count": 6
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "start",
-     "ranges": [
-      {
-       "startOffset": 805,
-       "endOffset": 1370,
-       "count": 9
-      },
-      {
-       "startOffset": 932,
-       "endOffset": 966,
-       "count": 5
-      },
-      {
-       "startOffset": 967,
-       "endOffset": 982,
-       "count": 4
-      },
-      {
-       "startOffset": 1030,
-       "endOffset": 1067,
-       "count": 1
-      },
-      {
-       "startOffset": 1076,
-       "endOffset": 1133,
-       "count": 8
-      },
-      {
-       "startOffset": 887,
-       "endOffset": 966,
-       "count": 0
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "recorder.ondataavailable",
-     "ranges": [
-      {
-       "startOffset": 1193,
-       "endOffset": 1281,
-       "count": 8
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "stop",
-     "ranges": [
-      {
-       "startOffset": 1488,
-       "endOffset": 1951,
-       "count": 7
-      },
-      {
-       "startOffset": 1691,
-       "endOffset": 1714,
-       "count": 2
-      },
-      {
-       "startOffset": 1708,
-       "endOffset": 1714,
-       "count": 1
-      },
-      {
-       "startOffset": 1715,
-       "endOffset": 1730,
-       "count": 1
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "",
-     "ranges": [
-      {
-       "startOffset": 1535,
-       "endOffset": 1593,
-       "count": 7
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "cancel",
-     "ranges": [
-      {
-       "startOffset": 2005,
-       "endOffset": 2145,
-       "count": 2
-      },
-      {
-       "startOffset": 2086,
-       "endOffset": 2121,
-       "count": 1
-      }
-     ],
-     "isBlockCoverage": true
-    },
-    {
-     "functionName": "release",
-     "ranges": [
-      {
-       "startOffset": 2199,
-       "endOffset": 2343,
-       "count": 10
-      },
-      {
-       "startOffset": 2241,
-       "endOffset": 2262,
-       "count": 1
-      },
-      {
-       "startOffset": 2262,
-       "endOffset": 2312,
-       "count": 9
-      },
-      {
-       "startOffset": 2312,
-       "endOffset": 2339,
-       "count": 12
-      },
-      {
-       "startOffset": 2339,
-       "endOffset": 2342,
-       "count": 9
-      }
-     ],
-     "isBlockCoverage": true
-    }
-   ]
   }
  ],
  "files": [
@@ -5048,7 +5043,7 @@
   {
    "file": "app/main.js",
    "covered": 322,
-   "total": 389
+   "total": 388
   },
   {
    "file": "app/player.js",

@@ -272,7 +272,7 @@ export function createApp(deps) {
     names.set(name);
     byId("my-name").value = name;
     const changed = state.threads
-      .filter((thread) => (thread.myName ?? "") === previous)
+      .filter((thread) => thread.myName === previous)
       .map((thread) => model.withMyName(thread, name, now()));
     for (const thread of changed) {
       await store.putThread(thread);
