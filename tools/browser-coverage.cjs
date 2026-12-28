@@ -767,6 +767,22 @@ async function drive({ cdp, sessionId, sleep }) {
       said.detected.indexedDb !== false || said.detected.mimeType !== "")
     throw new Error(`sahut coverage: detectSupport on an empty browser reports ${JSON.stringify(said.detected)}`);
 
+  // The player with none of its optional callbacks: a caller that supplies only play and wait gets
+  // the default beat, no turn callback and never stopped, and the defaults are the page's own code.
+  const played = await value(`(async () => {
+    const player = await import("./app/player.js");
+    const waited = [];
+    const count = await player.playInOrder([{ id: 1 }, { id: 2 }], {
+      play: async () => {},
+      wait: async (ms) => { waited.push(ms); },
+    });
+    return { count, waited };
+  })()`);
+  if (!played || played.count !== 2)
+    throw new Error(`sahut coverage: the player with default callbacks played ${JSON.stringify(played)}`);
+  if (played.waited.length !== 1 || played.waited[0] !== 600)
+    throw new Error(`sahut coverage: the default beat between replies was ${JSON.stringify(played.waited)}`);
+
 }
 
 // The camera refused. The main run launches Chrome with the permission auto-granted, so the one
