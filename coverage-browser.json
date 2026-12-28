@@ -671,6 +671,16 @@
        "startOffset": 8894,
        "endOffset": 9007,
        "count": 2
+      },
+      {
+       "startOffset": 8328,
+       "endOffset": 8497,
+       "count": 0
+      },
+      {
+       "startOffset": 8679,
+       "endOffset": 9177,
+       "count": 0
       }
      ],
      "isBlockCoverage": true
@@ -1034,7 +1044,7 @@
       {
        "startOffset": 16150,
        "endOffset": 16320,
-       "count": 1
+       "count": 3
       }
      ],
      "isBlockCoverage": true
@@ -2188,6 +2198,11 @@
        "startOffset": 39748,
        "endOffset": 39768,
        "count": 46
+      },
+      {
+       "startOffset": 38899,
+       "endOffset": 39250,
+       "count": 4
       }
      ],
      "isBlockCoverage": true
@@ -2348,7 +2363,12 @@
       {
        "startOffset": 41744,
        "endOffset": 41851,
-       "count": 0
+       "count": 4
+      },
+      {
+       "startOffset": 41778,
+       "endOffset": 41845,
+       "count": 2
       }
      ],
      "isBlockCoverage": false
@@ -2359,7 +2379,7 @@
       {
        "startOffset": 41962,
        "endOffset": 42100,
-       "count": 0
+       "count": 2
       }
      ],
      "isBlockCoverage": false
@@ -2727,7 +2747,7 @@
       {
        "startOffset": 49650,
        "endOffset": 49914,
-       "count": 0
+       "count": 1
       }
      ],
      "isBlockCoverage": false
@@ -3060,6 +3080,17 @@
        "startOffset": 55589,
        "endOffset": 55632,
        "count": 0
+      }
+     ],
+     "isBlockCoverage": true
+    },
+    {
+     "functionName": "",
+     "ranges": [
+      {
+       "startOffset": 42020,
+       "endOffset": 42085,
+       "count": 1
       }
      ],
      "isBlockCoverage": true
@@ -5102,8 +5133,8 @@
   },
   {
    "file": "app/main.js",
-   "covered": 327,
-   "total": 390
+   "covered": 333,
+   "total": 395
   },
   {
    "file": "app/player.js",

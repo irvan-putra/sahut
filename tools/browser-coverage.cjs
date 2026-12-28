@@ -1320,6 +1320,74 @@ async function driveImport({ cdp, sessionId, sleep }) {
   await sleep(200);
 }
 
+async function driveCancel({ cdp, sessionId, sleep }) {
+  const value = (expression) =>
+    cdp
+      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .then((r) => r.result.value);
+  const click = async (id) => {
+    const ok = await value(`(() => {
+      const el = document.getElementById(${JSON.stringify(id)});
+      if (!el) return false;
+      el.click();
+      return true;
+    })()`);
+    if (!ok) throw new Error(`sahut coverage: the page has no #${id} to click`);
+  };
+  const meta = () => value(`document.getElementById("thread-meta").textContent.trim()`);
+
+  await sleep(1500);
+  await click("own-threads");
+  await sleep(700);
+  await click("new-thread");
+  await sleep(900);
+
+  // Recording, then closing the recorder instead of stopping it: the clip is
+  // thrown away and nothing is written into the bonfire.
+  await click("record");
+  await sleep(2500);
+  const recording = await value(`(() => {
+    const preview = document.getElementById("preview");
+    return { live: preview.srcObject !== null };
+  })()`);
+  if (recording.live !== true)
+    throw new Error("sahut coverage: the recorder never opened its preview");
+  await click("record-close");
+  await sleep(1200);
+  const after = await meta();
+  if (!/No replies yet/.test(after))
+    throw new Error(
+      `sahut coverage: closing the recorder kept a reply: ${JSON.stringify(after)}`
+    );
+
+  // A long press says what a symbol does in words; a quick tap ends the press
+  // before the words arrive, which is the press a person makes all the time.
+  const hint = await value(`(() => {
+    const button = document.querySelector("[data-hint]");
+    button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    return button.dataset.hint;
+  })()`);
+  await sleep(150);
+  await value(`document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }))`);
+  await sleep(600);
+  const early = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (early === `${hint}.`)
+    throw new Error("sahut coverage: a quick tap still showed the long-press hint");
+  await value(`(() => {
+    const button = document.querySelector("[data-hint]");
+    button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(800);
+  const said = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (said !== `${hint}.`)
+    throw new Error(
+      `sahut coverage: a long press on ${JSON.stringify(hint)} said ${JSON.stringify(said)}`
+    );
+  await value(`document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }))`);
+  await sleep(300);
+}
+
 const GRANTED_CAMERA = [
   "--use-fake-device-for-media-stream",
   "--use-fake-ui-for-media-stream",
@@ -1330,7 +1398,7 @@ const ASKED_CAMERA = [
   "--autoplay-policy=no-user-gesture-required",
 ];
 
-const PASS_NAMES = ["drive", "refused", "missing", "unnamed"];
+const PASS_NAMES = ["drive", "refused", "missing", "unnamed", "cancel"];
 
 async function seedPage({ cdp, sessionId }) {
   await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: SEEDED_RANDOM }, sessionId);
@@ -1384,6 +1452,15 @@ function runPass(name, origin) {
       ...base,
       settleMs: 1500,
       setup: driveMissingClips,
+      beforeNavigate: seedPage,
+      chromeArgs: GRANTED_CAMERA,
+    });
+  }
+  if (name === "cancel") {
+    return collect({
+      ...base,
+      settleMs: 1500,
+      setup: driveCancel,
       beforeNavigate: seedPage,
       chromeArgs: GRANTED_CAMERA,
     });
