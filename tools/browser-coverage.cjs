@@ -1166,6 +1166,9 @@ async function driveUnnamed({ cdp, sessionId, sleep }) {
     throw new Error(
       `sahut coverage: a bonfire nobody has named themselves in reads ${JSON.stringify(meta)}`
     );
+  // The import flows run here rather than in a pass of their own: a page load
+  // costs more than the steps do, and the page is already open and unnamed.
+  await driveImport({ cdp, sessionId, sleep });
 }
 
 async function driveDeniedCamera({ cdp, sessionId, sleep }) {
@@ -1188,6 +1191,131 @@ async function driveDeniedCamera({ cdp, sessionId, sleep }) {
     throw new Error(
       `sahut coverage: with the camera refused the page said ${JSON.stringify(said)}`
     );
+}
+
+async function driveImport({ cdp, sessionId, sleep }) {
+  const value = (expression) =>
+    cdp
+      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .then((r) => r.result.value);
+  const click = async (id) => {
+    const ok = await value(`(() => {
+      const el = document.getElementById(${JSON.stringify(id)});
+      if (!el) return false;
+      el.click();
+      return true;
+    })()`);
+    if (!ok) throw new Error(`sahut coverage: the page has no #${id} to click`);
+  };
+  const notice = () => value(`document.getElementById("notice-text").textContent.trim()`);
+  // A file picked from the picker: a real File in a real change event, which is
+  // the only way into onImportChange.
+  const pick = (filename, text) =>
+    value(`(() => {
+      const data = new DataTransfer();
+      data.items.add(new File([${JSON.stringify(text)}], ${JSON.stringify(filename)}, { type: "application/json" }));
+      const input = document.getElementById("import-file");
+      input.files = data.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      return input.files.length;
+    })()`);
+  const expect = async (what, pattern) => {
+    const said = await notice();
+    if (!pattern.test(said))
+      throw new Error(`sahut coverage: ${what} said ${JSON.stringify(said)}`);
+  };
+
+  await click("own-threads");
+  await sleep(700);
+
+  // A file that names both sides comes straight in, and the page opens it.
+  const named = JSON.stringify({
+    format: "sahut-thread",
+    version: 1,
+    thread: {
+      id: "th-brought",
+      title: "Brought over",
+      createdAt: 1,
+      updatedAt: 2,
+      myName: "Anon",
+      theirName: "Baja",
+    },
+    turns: [
+      { id: "tn-brought", author: "them", createdAt: 2, mimeType: "video/webm", data: "YQ==" },
+    ],
+  });
+  await pick("brought-over.json", named);
+  await sleep(900);
+  await expect("an import that names both sides", /brought-over\.json: 1 reply imported into "Brought over"\./);
+
+  // A file that names nobody asks for the other side's name, and takes it.
+  await click("own-threads");
+  await sleep(600);
+  const unnamed = JSON.stringify({
+    format: "sahut-thread",
+    version: 1,
+    thread: { id: "th-quiet", title: "No names", createdAt: 3, updatedAt: 4 },
+    turns: [
+      { id: "tn-quiet", author: "them", createdAt: 4, mimeType: "video/webm", data: "YQ==" },
+    ],
+  });
+  await pick("no-names.json", unnamed);
+  await sleep(900);
+  const asked = await value(`document.getElementById("name-ask").hidden`);
+  if (asked !== false)
+    throw new Error("sahut coverage: a file with no names did not ask for the other side's name");
+  await expect("a file with no names", /does not say whose replies these are/);
+  // Save with the field still empty: the import waits rather than taking a name
+  // nobody chose.
+  await click("name-ask-save");
+  await sleep(600);
+  await expect(
+    "saving the name ask empty",
+    /The other side needs a name before their replies can be imported\./
+  );
+  await value(`(() => {
+    document.getElementById("name-ask-input").value = "Baja";
+    document.getElementById("name-ask-save").click();
+    return true;
+  })()`);
+  await sleep(1000);
+  await expect("answering the name", /no-names\.json: 1 reply imported into "No names"\./);
+
+  // A file that is not a bonfire says so, and names the file it came from.
+  await click("own-threads");
+  await sleep(600);
+  await pick("notes.json", "not a bonfire at all");
+  await sleep(900);
+  await expect("a file that is not JSON", /notes\.json: This file is not JSON, so it is not a sahut bonfire\./);
+
+  // A copy file brings every bonfire in it back.
+  const copy = JSON.stringify({
+    format: "sahut-copy",
+    version: 1,
+    exportedAt: "2026-12-23T02:00:00.000Z",
+    threads: [JSON.parse(named)],
+  });
+  await pick("sahut-copy.json", copy);
+  await sleep(1000);
+  await expect("a copy file", /sahut-copy\.json: 1 bonfire back in sahut\./);
+
+  // A copy file with one bonfire broken in it says which fault it found.
+  const brokenCopy = JSON.stringify({
+    format: "sahut-copy",
+    version: 1,
+    exportedAt: "2026-12-23T02:00:00.000Z",
+    threads: [{ format: "sahut-thread", version: 1, thread: { id: "th-x" } }],
+  });
+  await pick("broken-copy.json", brokenCopy);
+  await sleep(900);
+  await expect("a copy with a broken bonfire", /broken-copy\.json: This bonfire file has no bonfire in it\./);
+
+  // The two buttons that open the picker: a person clicks one, they do not set
+  // files on the input behind it.
+  await click("import-button");
+  await sleep(200);
+  await click("upload");
+  await sleep(200);
 }
 
 async function main() {
