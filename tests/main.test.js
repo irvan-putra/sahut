@@ -394,7 +394,7 @@ test("every row has a View button, and it opens the thread", async () => {
   const buttons = [...doc.querySelectorAll("#thread-list .row-actions button")];
   assert.deepEqual(
     buttons.map((button) => button.textContent),
-    ["View", "Export"],
+    ["View", "Export", "Rename", "Archive"],
   );
   buttons[0].click();
   await new Promise((resolve) => setImmediate(resolve));
@@ -402,15 +402,25 @@ test("every row has a View button, and it opens the thread", async () => {
   assert.equal(doc.getElementById("thread-title").textContent, "One");
 });
 
-test("a thread archived on the device comes back into the list", async () => {
+test("a thread archived on the device stays archived, under its own heading", async () => {
+  // This test used to assert the opposite: that a thread archived on the device
+  // came back into the list, because the page had no archive. 9a8362f (#20) made
+  // Archive and Restore controls in a row, so a thread that is archived stays
+  // archived and is listed under the heading that says so.
   const store = fakeStore();
   await store.putThread(threadFixture({ archived: true }));
   await store.putTurns(twoTurns());
   const { app, doc } = setup({ store });
   await app.start();
-  assert.equal(store.threads.get("th-1").archived, false);
+  assert.equal(store.threads.get("th-1").archived, true);
   assert.equal(doc.querySelectorAll("#thread-list .thread").length, 1);
-  assert.equal(doc.getElementById("archive"), null);
+  const heading = doc.querySelector("#thread-list .thread-heading");
+  assert.equal(heading.textContent, "Archived");
+  assert.equal(
+    doc.querySelector("#thread-list .row-actions button:nth-child(4)")
+      .textContent,
+    "Restore",
+  );
 });
 
 test("exporting a thread writes one file and says so", async () => {
