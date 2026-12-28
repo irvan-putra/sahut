@@ -107,12 +107,17 @@ def main(argv: list[str] | None = None) -> int:
     api_url = os.environ.get("GITHUB_API_URL", "https://api.github.com")
 
     if not os.path.exists(args.point):
-        # A coverage run that measured nothing - no report to read - uploads no artifact, and that
-        # is not a failure of the recorder. Anything else about the file is.
+        # A run that uploaded no point recorded nothing, and a green record step then proves
+        # nothing: on 2026-12-29 run 52367332730 concluded success with "Artifact not found for
+        # name: coverage-point" in its log and nothing in the history. The coverage run this
+        # records was a success or a failure - a cancelled or skipped one is excluded by the
+        # workflow's own `if` - so a missing point means the measurement did not upload what it
+        # said it did, and that is a failure of this step.
         print(
-            "record_coverage_point: this run uploaded no point, so nothing is recorded"
+            "record_coverage_point: this run uploaded no point, so nothing is recorded",
+            file=sys.stderr,
         )
-        return 0
+        return 1
     try:
         with open(args.point, encoding="utf-8") as f:
             incoming: dict[str, Any] = json.load(f)
