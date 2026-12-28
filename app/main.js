@@ -1366,11 +1366,19 @@ export function createApp(deps) {
    * can never keep saying "Playing 1 of 6" over a different thread.
    */
   function stopPlaying() {
+    const wasPlaying = state.playing;
     state.playing = false;
     if (state.finishTurn !== null) {
       state.finishTurn();
     }
-    byId("stage").pause();
+    // Only pause what is playing. Every way of stopping goes through here, and
+    // two of them can follow each other on one walk out of a thread - the route
+    // guard, then the playback loop finishing - so the second paused an element
+    // that was already paused, which is the second stop the test "leaving a
+    // thread stops the playback that was running in it" counted.
+    if (wasPlaying) {
+      byId("stage").pause();
+    }
     byId("playing").textContent = "";
     setPlaySymbol(false);
   }
