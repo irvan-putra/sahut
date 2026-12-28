@@ -1388,6 +1388,104 @@ async function driveCancel({ cdp, sessionId, sleep }) {
   await sleep(300);
 }
 
+async function driveClear({ cdp, sessionId, sleep }) {
+  const value = (expression) =>
+    cdp
+      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .then((r) => r.result.value);
+  const click = async (id) => {
+    const ok = await value(`(() => {
+      const el = document.getElementById(${JSON.stringify(id)});
+      if (!el) return false;
+      el.click();
+      return true;
+    })()`);
+    if (!ok) throw new Error(`sahut coverage: the page has no #${id} to click`);
+  };
+  const text = (id) =>
+    value(`document.getElementById(${JSON.stringify(id)}).textContent.trim()`);
+  // What the browser actually kept, read from the database rather than the page.
+  const stored = () => value(`new Promise((resolve) => {
+    const open = indexedDB.open("sahut");
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction(["threads", "turns"], "readonly");
+      const threads = tx.objectStore("threads").count();
+      const turns = tx.objectStore("turns").count();
+      tx.oncomplete = () => resolve({ threads: threads.result, turns: turns.result });
+    };
+    open.onerror = () => resolve({ threads: -1, turns: -1 });
+  })`);
+
+  await sleep(1500);
+  await click("own-threads");
+  await sleep(700);
+  await click("new-thread");
+  await sleep(900);
+  await click("record");
+  await sleep(2500);
+  await click("stop");
+  await sleep(2500);
+
+  const before = await stored();
+  if (before.threads < 1 || before.turns < 1)
+    throw new Error(
+      `sahut coverage: nothing was stored before the clear: ${JSON.stringify(before)}`
+    );
+
+  // The dialog says exactly what goes, and the button stays shut until the words
+  // are the ones it asked for.
+  await click("clear-open");
+  await sleep(500);
+  const what = await text("clear-what");
+  if (!/removes 1 bonfire, 1 reply/.test(what))
+    throw new Error(`sahut coverage: the clear dialog says ${JSON.stringify(what)}`);
+  const label = await text("clear-label");
+  const gate = label.replace(/^Type /, "").replace(/ to confirm$/, "");
+  const shut = await value(`document.getElementById("clear-go").disabled`);
+  if (shut !== true) throw new Error("sahut coverage: clear was enabled before any words");
+  await value(`(() => {
+    const field = document.getElementById("clear-name");
+    field.value = "not the words";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(300);
+  const stillShut = await value(`document.getElementById("clear-go").disabled`);
+  if (stillShut !== true)
+    throw new Error("sahut coverage: clear was enabled by the wrong words");
+
+  await value(`(() => {
+    const field = document.getElementById("clear-name");
+    field.value = ${JSON.stringify("__GATE__")};
+    return true;
+  })()`);
+  await value(`(() => {
+    const field = document.getElementById("clear-name");
+    field.value = ${JSON.stringify("__GATE__")};
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  })()`.replaceAll('"__GATE__"', JSON.stringify(gate)));
+  await sleep(300);
+  const open = await value(`document.getElementById("clear-go").disabled`);
+  if (open !== false)
+    throw new Error(
+      `sahut coverage: clear stayed shut with the words it asked for (${JSON.stringify(gate)})`
+    );
+
+  await click("clear-go");
+  await sleep(1500);
+  const said = await text("notice-text");
+  if (!/Everything this browser held is gone/.test(said))
+    throw new Error(`sahut coverage: the clear said ${JSON.stringify(said)}`);
+  // The store, not the sentence: nothing is left in the database afterwards.
+  const after = await stored();
+  if (after.threads !== 0 || after.turns !== 0)
+    throw new Error(
+      `sahut coverage: the clear left ${JSON.stringify(after)} behind`
+    );
+}
+
 const GRANTED_CAMERA = [
   "--use-fake-device-for-media-stream",
   "--use-fake-ui-for-media-stream",
@@ -1398,7 +1496,7 @@ const ASKED_CAMERA = [
   "--autoplay-policy=no-user-gesture-required",
 ];
 
-const PASS_NAMES = ["drive", "refused", "missing", "unnamed", "cancel"];
+const PASS_NAMES = ["drive", "refused", "missing", "unnamed", "cancel", "clear"];
 
 async function seedPage({ cdp, sessionId }) {
   await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: SEEDED_RANDOM }, sessionId);
@@ -1452,6 +1550,15 @@ function runPass(name, origin) {
       ...base,
       settleMs: 1500,
       setup: driveMissingClips,
+      beforeNavigate: seedPage,
+      chromeArgs: GRANTED_CAMERA,
+    });
+  }
+  if (name === "clear") {
+    return collect({
+      ...base,
+      settleMs: 1500,
+      setup: driveClear,
       beforeNavigate: seedPage,
       chromeArgs: GRANTED_CAMERA,
     });
