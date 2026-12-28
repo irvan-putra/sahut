@@ -27,29 +27,38 @@ def main(paths):
         print("browser coverage gate: no report named, so nothing was measured")
         return 1
 
-    failures = 0
+    gaps = 0
+    problems = 0
     total_files = 0
     for raw in paths:
         path = pathlib.Path(raw)
         if not path.exists():
             print(f"browser coverage gate: {path} is missing; the run that writes it did not")
-            failures += 1
+            problems += 1
             continue
         report = json.loads(path.read_text())
         files = report.get("files") or []
         if not files:
             print(f"browser coverage gate: {path} names no files, so it measured nothing")
-            failures += 1
+            problems += 1
             continue
         total_files += len(files)
         print(f"{path}:")
         for entry in files:
             print(f"  {name_of(entry)} {entry['covered']}/{entry['total']}")
             if entry["covered"] != entry["total"]:
-                failures += 1
+                gaps += 1
 
-    if failures:
-        print(f"browser coverage gate: {failures} gap(s); every range has to be covered")
+    if gaps or problems:
+        # Say what was counted. This used to print "<n> gap(s)" while counting files with at least
+        # one uncovered range, so a file with four short ranges read as one gap and a missing
+        # report read as one too.
+        counted = []
+        if gaps:
+            counted.append(f"{gaps} file(s) with at least one uncovered range")
+        if problems:
+            counted.append(f"{problems} report problem(s)")
+        print(f"browser coverage gate: {', '.join(counted)}; every range has to be covered")
         return 1
     print(f"browser coverage gate: {total_files} files, every range covered")
     return 0
