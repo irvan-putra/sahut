@@ -143,6 +143,18 @@ async function drive({ cdp, sessionId, sleep }) {
   // file both run, which is what a person does when they pass one on.
   await click("new-thread");
   await sleep(800);
+  // A bonfire with nothing in it yet: swapping sides has nothing to swap, and the page has to say
+  // so in words rather than do nothing.
+  await click("swap-sides");
+  await sleep(400);
+  const nothingToSwap = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (nothingToSwap.indexOf("no replies to swap") === -1)
+    throw new Error(`sahut coverage: swapping sides on an empty bonfire said ${JSON.stringify(nothingToSwap)}`);
+  await evaluate(`(() => {
+    const close = document.getElementById("notice-close");
+    if (close && !document.getElementById("notice").hidden) close.click();
+    return true;
+  })()`);
   await evaluate(`(() => {
     const name = document.getElementById("my-name");
     if (!name) return false;
@@ -236,6 +248,15 @@ async function drive({ cdp, sessionId, sleep }) {
   await sleep(800);
   const refused = await value(`document.getElementById("notice-text").textContent.trim()`);
   if (!refused) throw new Error("sahut coverage: importing a file that is not a bonfire said nothing");
+
+  // A copy file whose item is not a bonfire: the page names the file and says what is wrong with it.
+  const badCopy = path.join(downloads, "bad-copy.json");
+  fs.writeFileSync(badCopy, JSON.stringify({ format: "sahut-copy", threads: [{ format: "nope" }] }));
+  await importFile(badCopy);
+  await sleep(900);
+  const badCopySaid = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (badCopySaid.indexOf("bad-copy.json") === -1 || badCopySaid.indexOf("not a sahut bonfire") === -1)
+    throw new Error(`sahut coverage: importing a copy file with a bad item said ${JSON.stringify(badCopySaid)}`);
 
   // The file it exported, back in: the archive reader and the merge both run.
   await importFile(exported);
@@ -692,6 +713,18 @@ async function drive({ cdp, sessionId, sleep }) {
   const askedName = await value(`!document.getElementById("name-ask").hidden`);
   if (!askedName)
     throw new Error("sahut coverage: a file that names nobody did not ask whose replies they are");
+  // Saving the name sheet with nothing typed: a label nobody chose is worse than asking, so the
+  // import waits and the page says why.
+  await evaluate(`(() => {
+    const input = document.getElementById("name-ask-input");
+    input.value = "";
+    document.getElementById("name-ask-save").click();
+    return true;
+  })()`);
+  await sleep(400);
+  const namedNothing = await value(`document.getElementById("notice-text").textContent.trim()`);
+  if (namedNothing.indexOf("needs a name") === -1)
+    throw new Error(`sahut coverage: saving the name sheet with nothing said ${JSON.stringify(namedNothing)}`);
   await evaluate(`(() => {
     const input = document.getElementById("name-ask-input");
     input.value = "Ada";
