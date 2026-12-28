@@ -499,11 +499,14 @@ async function drive({ cdp, sessionId, sleep }) {
   if (!pickedLine)
     throw new Error("sahut coverage: picking a reply did not start the fire from it");
   // While the fire is already playing, picking a face stops it first and starts again from that
-  // reply rather than layering a second playback on the first.
-  await click("play");
+  // reply rather than layering a second playback on the first. The play control is a toggle, so a
+  // blind click here is a race with the clip the reply pick just started: if it is still playing,
+  // the click stops it and the wait below never sees a fire. Read the state first and click only
+  // when nothing is playing.
+  let facePlaying = await value(`document.getElementById("playing").textContent.trim() !== ""`);
+  if (!facePlaying) await click("play");
   // The fire has to be playing when the face is picked, or focusTurn's "stop what is playing first"
   // arm never runs: the clips are short, so this waits for the playing line rather than sleeping.
-  let facePlaying = false;
   for (let attempt = 0; attempt < 20 && !facePlaying; attempt += 1) {
     facePlaying = await value(`document.getElementById("playing").textContent.trim() !== ""`);
     if (!facePlaying) await sleep(50);
