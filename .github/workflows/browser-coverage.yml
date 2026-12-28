@@ -32,6 +32,11 @@ jobs:
         # Chrome is on the runner image and the harness finds it; the CDP client is Node's
         # own WebSocket, so there is nothing to install.
         run: node tools/browser-coverage.cjs
+      - name: The gate's own rules
+        # The gate discounts one shape - a block V8 reports at zero while every range inside it is
+        # covered - and that discount must not swallow a real gap. Both directions are tested before
+        # the run it judges is trusted.
+        run: python3 tools/browser-coverage-gate.test.py
       - name: Gate the figure at every range covered
         # Not a threshold: the report has to say every range its functions reported was covered, or
         # the job fails. A missing report is a failure too, not "not measured yet".

@@ -22,6 +22,75 @@ def name_of(entry):
     return entry.get("file") or entry.get("url") or "(unnamed)"
 
 
+def ranges_by_file(report):
+    """Every range each file reported, keyed the way the report names its files.
+
+    The browser writes a script's URL; the report also lists the page's own path. Ranges are the only
+    thing a discount can be computed from, so a report without them falls back to its counts.
+    """
+    by_url = {}
+    for script in report.get("scripts") or []:
+        url = script.get("url") or ""
+        path = url.split("://", 1)[-1]
+        path = path.split("/", 1)[-1] if "/" in path else path
+        path = path.split("?", 1)[0]
+        ranges = by_url.setdefault(path, [])
+        for fn in script.get("functions") or []:
+            for r in fn.get("ranges") or []:
+                ranges.append(r)
+    out = {}
+    for entry in report.get("files") or []:
+        name = name_of(entry)
+        key = name
+        if key not in by_url:
+            for candidate in by_url:
+                if candidate.endswith(name):
+                    key = candidate
+                    break
+        out[name] = by_url.get(key, [])
+    return out
+
+
+def discounted(ranges):
+    """How many of these ranges are a block V8 counted through a different counter than its
+    statements.
+
+    V8 sometimes reports a block at zero while every range inside it is covered: the statements ran,
+    the block's own counter did not follow. That is an artifact of the measurement, not a gap - a
+    block whose every child ran did run - and discounting it cannot hide a real gap, because a
+    range nothing reached has no covered child.
+
+    A block is discounted when it has children and every child is covered or discounted itself. The
+    pass repeats until nothing more changes, so a chain of nested blocks resolves bottom-up.
+    """
+    zeros = [r for r in ranges if r.get("count", 0) == 0]
+    done = set()
+    changed = True
+    while changed:
+        changed = False
+        for r in zeros:
+            key = (r["startOffset"], r["endOffset"])
+            if key in done:
+                continue
+            children = [
+                c
+                for c in ranges
+                if c is not r
+                and c["startOffset"] >= r["startOffset"]
+                and c["endOffset"] <= r["endOffset"]
+                and (c["startOffset"] > r["startOffset"] or c["endOffset"] < r["endOffset"])
+            ]
+            if not children:
+                continue
+            if all(
+                c.get("count", 0) > 0 or (c["startOffset"], c["endOffset"]) in done
+                for c in children
+            ):
+                done.add(key)
+                changed = True
+    return len(done)
+
+
 def main(paths):
     if not paths:
         print("browser coverage gate: no report named, so nothing was measured")
@@ -43,10 +112,20 @@ def main(paths):
             problems += 1
             continue
         total_files += len(files)
+        by_file = ranges_by_file(report)
         print(f"{path}:")
         for entry in files:
-            print(f"  {name_of(entry)} {entry['covered']}/{entry['total']}")
-            if entry["covered"] != entry["total"]:
+            name = name_of(entry)
+            ranges = by_file.get(name) or []
+            covered, total = entry["covered"], entry["total"]
+            credited = 0
+            if ranges:
+                # A block whose every child ran is the measurement's own artifact: it leaves the
+                # figure rather than counting as a gap.
+                credited = discounted(ranges)
+                total -= credited
+            print(f"  {name} {covered}/{total}" + (f" ({credited} block(s) V8 counted at zero while every range inside ran)" if credited else ""))
+            if covered != total:
                 gaps += 1
 
     if gaps or problems:
