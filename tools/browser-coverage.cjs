@@ -810,6 +810,120 @@ async function drive({ cdp, sessionId, sleep }) {
   if (staged.between.strip !== 104)
     throw new Error(`sahut coverage: a box asking for a strip between the limits got ${staged.between.strip}, not 104`);
 
+  // The recorder's own state, driven with a fake camera and a fake recorder class - the shape the
+  // module is written for, since both are passed in. What is checked is the page's own decisions:
+  // which constructor arguments a recording type gets, which type a finished recording is labelled
+  // with, and whether cancel() stops a recorder that is running and leaves one that is not.
+  const recorded = await value(`(async () => {
+    const mod = await import("./app/recorder.js");
+    const make = (options) => {
+      const track = { stops: 0, stop() { this.stops += 1; } };
+      const stream = { id: "stream", getTracks: () => [track] };
+      const seen = { constructions: [], stops: 0, ondata: 0 };
+      class Fake {
+        constructor(theStream, ctorOptions) {
+          seen.constructions.push({ stream: theStream === stream, options: ctorOptions ?? null });
+          this.stream = theStream;
+          this.state = "inactive";
+          this.mimeType = (ctorOptions && ctorOptions.mimeType) || "";
+          this.ondataavailable = null;
+          this.onstop = null;
+        }
+        static isTypeSupported() { return false; }
+        start() {
+          this.state = "recording";
+          if (this.ondataavailable) {
+            seen.ondata += 1;
+            this.ondataavailable({ data: new Blob(["chunk"], { type: "video/webm" }) });
+          }
+        }
+        stop() {
+          seen.stops += 1;
+          this.state = "inactive";
+          if (this.onstop) this.onstop();
+        }
+      }
+      const recorder = new mod.Recorder(Object.assign({ getUserMedia: async () => stream, RecorderClass: Fake }, options));
+      return { recorder, seen, Fake, track };
+    };
+
+    // No mimeType and no clock given: the defaults are the page's own.
+    const plain = make({});
+    await plain.recorder.start({ video: true });
+    const plainMime = plain.recorder.mimeType;
+    const plainClock = plain.recorder.now === Date.now;
+    const started = plain.recorder.startedAt > 0;
+    const stopped = await plain.recorder.stop();
+    const labelledFromChunk = stopped.mimeType;
+
+    // A type chosen by the page: the recorder is constructed with it and the recording is labelled
+    // with the recorder's own type.
+    const chosen = make({ mimeType: "video/mp4", now: () => 1000 });
+    await chosen.recorder.start({ video: true });
+    chosen.recorder.now = () => 1500;
+    const chosenStopped = await chosen.recorder.stop();
+
+    // No type anywhere: the label falls back to webm, and a running recorder is stopped by cancel().
+    const bare = make({ mimeType: "video/webm" });
+    bare.Fake.prototype.mimeType = "";
+    await bare.recorder.start({ video: true });
+    bare.recorder.recorder.mimeType = "";
+    bare.recorder.chunks = [];
+    const bareStopped = await bare.recorder.stop();
+
+    const cancelling = make({ mimeType: "video/mp4" });
+    await cancelling.recorder.start({ video: true });
+    const beforeCancel = cancelling.seen.stops;
+    cancelling.recorder.cancel();
+    const afterCancel = cancelling.seen.stops;
+
+    // cancel() on a recorder that is already stopped must not stop it again.
+    const idle = make({ mimeType: "video/mp4" });
+    await idle.recorder.start({ video: true });
+    await idle.recorder.stop();
+    const beforeIdle = idle.seen.stops;
+    idle.recorder.cancel();
+    const afterIdle = idle.seen.stops;
+
+    return {
+      plainMime, plainClock, started, labelledFromChunk,
+      plainConstruction: plain.seen.constructions[0],
+      chosenConstruction: chosen.seen.constructions[0],
+      chosenStopped, bareStopped,
+      beforeCancel, afterCancel, beforeIdle, afterIdle,
+      // A recorder that never started has no stream, so release() has nothing to close.
+      neverStarted: (() => {
+        const never = make({});
+        never.recorder.release();
+        return never.track.stops;
+      })(),
+    };
+  })()`);
+  if (!recorded || !recorded.plainConstruction)
+    throw new Error(`sahut coverage: app/recorder.js did not answer: ${JSON.stringify(recorded)}`);
+  if (recorded.plainMime !== "" || !recorded.plainClock || !recorded.started)
+    throw new Error(`sahut coverage: a recorder with no options has mimeType ${JSON.stringify(recorded.plainMime)}, clock-is-Date.now ${recorded.plainClock}, started ${recorded.started}`);
+  if (recorded.plainConstruction.options !== null)
+    throw new Error(`sahut coverage: a recorder with no type was constructed with ${JSON.stringify(recorded.plainConstruction.options)}`);
+  if (recorded.labelledFromChunk !== "video/webm")
+    throw new Error(`sahut coverage: a recording with no type of its own was labelled ${JSON.stringify(recorded.labelledFromChunk)}`);
+  if (!recorded.chosenConstruction.options || recorded.chosenConstruction.options.mimeType !== "video/mp4")
+    throw new Error(`sahut coverage: a chosen type reached the recorder as ${JSON.stringify(recorded.chosenConstruction.options)}`);
+  if (recorded.chosenStopped.mimeType !== "video/mp4" || recorded.chosenStopped.durationMs !== 500)
+    throw new Error(`sahut coverage: a chosen-type recording reported ${recorded.chosenStopped.mimeType} after ${recorded.chosenStopped.durationMs}ms`);
+  if (recorded.bareStopped.mimeType !== "video/webm")
+    throw new Error(`sahut coverage: a recording with no type anywhere was labelled ${JSON.stringify(recorded.bareStopped.mimeType)}`);
+  if (recorded.afterCancel !== recorded.beforeCancel + 1)
+    throw new Error(`sahut coverage: cancel() on a running recorder stopped it ${recorded.afterCancel - recorded.beforeCancel} time(s)`);
+  if (recorded.afterIdle !== recorded.beforeIdle)
+    throw new Error(`sahut coverage: cancel() on a stopped recorder stopped it again`);
+  // Releasing twice: the second call has no stream left to close, and must say so rather than touch
+  // the camera it already closed.
+  // A recorder that never started has no stream: release() returns without touching a track, which is
+  // the state a page reaches when the camera was refused and the cleanup still runs.
+  if (recorded.neverStarted !== 0)
+    throw new Error(`sahut coverage: releasing a recorder that never started stopped ${recorded.neverStarted} track(s)`);
+
 }
 
 // The camera refused. The main run launches Chrome with the permission auto-granted, so the one
