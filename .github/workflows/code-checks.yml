@@ -54,7 +54,7 @@ jobs:
         # in a detached checkout, so there is nothing to push to.
         if: always() && github.event_name != 'pull_request'
         run: |
-          test -f coverage/coverage-summary.json || { echo "no istanbul summary found, so nothing was recorded"; exit 0; }
+          test -f coverage/coverage-summary.json || { echo "no istanbul summary found, so nothing was recorded" >&2; exit 1; }
           mkdir -p coverage-point
           python3 tools/coverage_point.py --istanbul coverage/coverage-summary.json --history coverage-point/point.json
       - name: Upload this run's point for the recorder
