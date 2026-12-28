@@ -1486,6 +1486,80 @@ async function driveClear({ cdp, sessionId, sleep }) {
     );
 }
 
+async function driveList({ cdp, sessionId, sleep }) {
+  const value = (expression) =>
+    cdp
+      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .then((r) => r.result.value);
+  const click = async (id) => {
+    const ok = await value(`(() => {
+      const el = document.getElementById(${JSON.stringify(id)});
+      if (!el) return false;
+      el.click();
+      return true;
+    })()`);
+    if (!ok) throw new Error(`sahut coverage: the page has no #${id} to click`);
+  };
+
+  await sleep(1800);
+  // The home page opens on an example and tries to start it by itself.
+  const autoplayed = await value(`(() => {
+    const play = document.getElementById("play");
+    return play.getAttribute("aria-label");
+  })()`);
+  if (autoplayed !== "Stop" && autoplayed !== "Play bonfire")
+    throw new Error(`sahut coverage: the play button reads ${JSON.stringify(autoplayed)}`);
+
+  await click("own-threads");
+  await sleep(700);
+  await click("new-thread");
+  await sleep(900);
+  await click("own-threads");
+  await sleep(800);
+
+  // A tap anywhere on the row opens the bonfire, not only on its title.
+  const opened = await value(`(() => {
+    const row = document.querySelector("#thread-list [data-open]");
+    if (!row) return "no row";
+    row.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    return row.dataset.open;
+  })()`);
+  if (opened === "no row")
+    throw new Error("sahut coverage: the list has no row to tap");
+  await sleep(900);
+  const view = await value(`document.getElementById("thread-view").hidden`);
+  if (view !== false)
+    throw new Error("sahut coverage: tapping a row did not open its bonfire");
+
+  // The replies sheet opens over the thread and closes back onto its button.
+  await click("replies");
+  await sleep(500);
+  const sheet = await value(`document.getElementById("replies-sheet").hidden`);
+  if (sheet !== false) throw new Error("sahut coverage: the replies sheet did not open");
+  await click("replies-close");
+  await sleep(400);
+  const shut = await value(`document.getElementById("replies-sheet").hidden`);
+  if (shut !== true) throw new Error("sahut coverage: the replies sheet did not close");
+  const back = await value(`document.activeElement.id`);
+  if (back !== "replies")
+    throw new Error(
+      `sahut coverage: closing the replies sheet left focus on ${JSON.stringify(back)}`
+    );
+
+  // Exporting from a row in the list, which is the way a bonfire leaves the page.
+  await click("own-threads");
+  await sleep(700);
+  const exported = await value(`(() => {
+    const button = document.querySelector('#thread-list [data-action="export"]');
+    if (!button) return "no export";
+    button.click();
+    return "clicked";
+  })()`);
+  if (exported === "no export")
+    throw new Error("sahut coverage: the list has no export button on its row");
+  await sleep(900);
+}
+
 const GRANTED_CAMERA = [
   "--use-fake-device-for-media-stream",
   "--use-fake-ui-for-media-stream",
@@ -1496,7 +1570,7 @@ const ASKED_CAMERA = [
   "--autoplay-policy=no-user-gesture-required",
 ];
 
-const PASS_NAMES = ["drive", "refused", "missing", "unnamed", "cancel", "clear"];
+const PASS_NAMES = ["drive", "refused", "missing", "unnamed", "cancel", "clear", "list"];
 
 async function seedPage({ cdp, sessionId }) {
   await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: SEEDED_RANDOM }, sessionId);
@@ -1550,6 +1624,15 @@ function runPass(name, origin) {
       ...base,
       settleMs: 1500,
       setup: driveMissingClips,
+      beforeNavigate: seedPage,
+      chromeArgs: GRANTED_CAMERA,
+    });
+  }
+  if (name === "list") {
+    return collect({
+      ...base,
+      settleMs: 1500,
+      setup: driveList,
       beforeNavigate: seedPage,
       chromeArgs: GRANTED_CAMERA,
     });
