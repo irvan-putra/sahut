@@ -21,13 +21,7 @@ export const STRIP_FLOOR = 24;
  * @returns {number} the strip height that value asks for, within its limits
  */
 function withinLimits(value) {
-  if (value > STRIP_CAP) {
-    return STRIP_CAP;
-  }
-  if (value < STRIP_MIN) {
-    return STRIP_MIN;
-  }
-  return value;
+  return Math.min(STRIP_CAP, Math.max(STRIP_MIN, value));
 }
 
 /**
