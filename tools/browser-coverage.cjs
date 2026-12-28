@@ -1408,13 +1408,16 @@ function runPass(name, origin) {
  * @returns {any[]}
  */
 function mergeScripts(reports) {
+  // Keyed by the file's path, not by its URL: each pass runs on its own port, so
+  // the same script arrives with a different origin from every pass.
   const byUrl = new Map();
   for (const report of reports) {
     for (const script of report.scripts) {
-      if (!new URL(script.url).pathname.startsWith("/app/")) continue;
-      const previous = byUrl.get(script.url);
+      const pathname = new URL(script.url).pathname;
+      if (!pathname.startsWith("/app/")) continue;
+      const previous = byUrl.get(pathname);
       if (!previous) {
-        byUrl.set(script.url, script);
+        byUrl.set(pathname, script);
         continue;
       }
       for (const fn of script.functions) {
@@ -1477,7 +1480,13 @@ async function main() {
   const outFile = flag("--out") ?? path.join(ROOT, "coverage-browser.json");
   const mergeAt = args.indexOf("--merge");
   if (mergeAt > -1) {
-    const partials = args.slice(mergeAt + 1).filter((arg) => !arg.startsWith("--"));
+    // The reports stop at the next flag: everything after `--merge` is a report
+    // until one starts with a dash, and `--out`'s value is not one of them.
+    const partials = [];
+    for (const arg of args.slice(mergeAt + 1)) {
+      if (arg.startsWith("--")) break;
+      partials.push(arg);
+    }
     if (partials.length === 0) {
       console.error("browser coverage: --merge needs the reports to merge");
       return 2;
