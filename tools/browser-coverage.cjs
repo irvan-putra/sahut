@@ -919,6 +919,48 @@ async function drive({ cdp, sessionId, sleep }) {
     throw new Error(`sahut coverage: cancel() on a stopped recorder stopped it again`);
   // Releasing twice: the second call has no stream left to close, and must say so rather than touch
   // the camera it already closed.
+  // What the page calls each side of a thread, and what it refuses to build. These are the
+  // labelling functions in app/thread.js, called with the sparse threads a page meets: nobody has
+  // said who they are, one side has, or a person entry carries no name.
+  const labelled = await value(`(async () => {
+    const thread = await import("./app/thread.js");
+    const unknown = (() => {
+      try {
+        thread.createTurn({ threadId: "t", author: "nobody", mimeType: "video/webm", durationMs: 1, sizeBytes: 1, now: 5 });
+        return "accepted";
+      } catch (err) {
+        return err.message;
+      }
+    })();
+    const made = thread.createTurn({ threadId: "t", author: "me", mimeType: "video/webm", durationMs: 1, sizeBytes: 1, now: 5 });
+    return {
+      neitherMe: thread.sideLabel({}, "me"),
+      neitherThem: thread.sideLabel({}, "them"),
+      onlyMineThem: thread.sideLabel({ myName: "Ada" }, "them"),
+      namedThem: thread.sideLabel({ theirName: "Bo" }, "them"),
+      namelessPerson: thread.speakerName({ people: [{ id: "p1", name: "" }] }, { author: "them", personId: "p1" }),
+      noPeople: thread.speakerName({}, { author: "them" }),
+      mine: thread.speakerName({}, { author: "me" }),
+      nextAfterMe: thread.nextAuthor([{ author: "me" }]),
+      unknown,
+      made: { id: made.id, threadId: made.threadId, author: made.author },
+    };
+  })()`);
+  if (!labelled || !labelled.made)
+    throw new Error(`sahut coverage: app/thread.js did not answer: ${JSON.stringify(labelled)}`);
+  if (labelled.neitherMe !== "Anon 1" || labelled.neitherThem !== "Anon 2")
+    throw new Error(`sahut coverage: a thread with no names labels its sides ${JSON.stringify([labelled.neitherMe, labelled.neitherThem])}`);
+  if (labelled.onlyMineThem !== "Anon" || labelled.namedThem !== "Bo")
+    throw new Error(`sahut coverage: one named side reads ${JSON.stringify([labelled.onlyMineThem, labelled.namedThem])}`);
+  if (labelled.namelessPerson !== "Anon 2" || labelled.noPeople !== "Anon 2" || labelled.mine !== "Anon 1")
+    throw new Error(`sahut coverage: speakerName on sparse threads reads ${JSON.stringify([labelled.namelessPerson, labelled.noPeople, labelled.mine])}`);
+  if (labelled.nextAfterMe !== "them")
+    throw new Error(`sahut coverage: the next author after mine is ${JSON.stringify(labelled.nextAfterMe)}`);
+  if (labelled.unknown.indexOf("unknown side") === -1)
+    throw new Error(`sahut coverage: a turn with an unknown side was ${JSON.stringify(labelled.unknown)}`);
+  if (!labelled.made.id || labelled.made.author !== "me")
+    throw new Error(`sahut coverage: a turn built with no random function came back ${JSON.stringify(labelled.made)}`);
+
   // The archive module's own defaults and refusals, called from the page's URL. What is checked is
   // what a person sees: an export of a thread with no names and no people still writes empty fields
   // rather than crashing, a file whose turn carries no video is refused with that reason, a person
