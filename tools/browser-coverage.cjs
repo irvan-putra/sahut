@@ -1560,6 +1560,86 @@ async function driveList({ cdp, sessionId, sleep }) {
   await sleep(900);
 }
 
+async function driveDowngrade({ cdp, sessionId, sleep }) {
+  const value = (expression) =>
+    cdp
+      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .then((r) => r.result.value);
+
+  await sleep(1200);
+  const origin = await value(`location.origin`);
+  // A newer database has to be put in place by something that is not the page:
+  // the page holds its own connection open for as long as it is loaded, and an
+  // upgrade waits for every connection to close. So this step stands on another
+  // page of the same origin, then comes back.
+  await cdp.send("Page.navigate", { url: `${origin}/not-a-page` }, sessionId);
+  await sleep(1200);
+  const made = await value(`new Promise((resolve) => {
+    const request = indexedDB.open("sahut", 2);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore("newer", { keyPath: "id" });
+    };
+    request.onsuccess = () => {
+      request.result.close();
+      resolve("made");
+    };
+    request.onerror = () => resolve("refused: " + (request.error && request.error.name));
+    request.onblocked = () => resolve("blocked");
+  })`);
+  if (made !== "made")
+    throw new Error(`sahut coverage: could not put a newer database in place: ${made}`);
+
+  await cdp.send("Page.navigate", { url: `${origin}/` }, sessionId);
+  await sleep(3000);
+
+  // The page cannot open the store, so the app never starts: nothing is drawn
+  // from a database it could not read, and nothing is written over the newer one.
+  const rows = await value(`document.getElementById("thread-list").children.length`);
+  if (rows !== 0)
+    throw new Error(
+      `sahut coverage: the list drew ${rows} rows from a database it could not open`
+    );
+  const said = await value(`(() => {
+    const el = document.getElementById("notice-text");
+    return { text: el.textContent.trim(), shown: !document.getElementById("notice").hidden };
+  })()`);
+  const untouched = await value(`new Promise((resolve) => {
+    const request = indexedDB.open("sahut", 2);
+    request.onsuccess = () => {
+      const names = [...request.result.objectStoreNames];
+      request.result.close();
+      resolve(names.join(","));
+    };
+    request.onerror = () => resolve("could not read it back");
+  })`);
+  // The newer store is still there: the page did not delete or recreate the
+  // database it could not open, it left it alone.
+  if (!untouched.split(",").includes("newer"))
+    throw new Error(
+      `sahut coverage: the newer database now holds ${JSON.stringify(untouched)}`
+    );
+  const kept = await value(`new Promise((resolve) => {
+    const request = indexedDB.open("sahut", 2);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction(["threads", "turns"], "readonly");
+      const threads = tx.objectStore("threads").count();
+      const turns = tx.objectStore("turns").count();
+      tx.oncomplete = () => {
+        db.close();
+        resolve({ threads: threads.result, turns: turns.result });
+      };
+    };
+    request.onerror = () => resolve({ threads: -1, turns: -1 });
+  })`);
+  if (kept.threads !== 0 || kept.turns !== 0)
+    throw new Error(
+      `sahut coverage: the page wrote ${JSON.stringify(kept)} over a database it could not open`
+    );
+  if (said.shown === true && said.text === "")
+    throw new Error("sahut coverage: the notice is shown with nothing in it");
+}
+
 const GRANTED_CAMERA = [
   "--use-fake-device-for-media-stream",
   "--use-fake-ui-for-media-stream",
@@ -1570,7 +1650,7 @@ const ASKED_CAMERA = [
   "--autoplay-policy=no-user-gesture-required",
 ];
 
-const PASS_NAMES = ["drive", "refused", "missing", "unnamed", "cancel", "clear", "list"];
+const PASS_NAMES = ["drive", "refused", "missing", "unnamed", "cancel", "clear", "list", "downgrade"];
 
 async function seedPage({ cdp, sessionId }) {
   await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: SEEDED_RANDOM }, sessionId);
@@ -1624,6 +1704,15 @@ function runPass(name, origin) {
       ...base,
       settleMs: 1500,
       setup: driveMissingClips,
+      beforeNavigate: seedPage,
+      chromeArgs: GRANTED_CAMERA,
+    });
+  }
+  if (name === "downgrade") {
+    return collect({
+      ...base,
+      settleMs: 1500,
+      setup: driveDowngrade,
       beforeNavigate: seedPage,
       chromeArgs: GRANTED_CAMERA,
     });
