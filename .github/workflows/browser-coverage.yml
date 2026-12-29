@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
       - name: The page in a real browser
         # Chrome is on the runner image and the harness finds it; the CDP client is Node's
         # own WebSocket, so there is nothing to install.

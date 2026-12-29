@@ -300,7 +300,11 @@ export function importInto(input) {
       continue;
     }
     if (speaker !== "") {
-      incomingTurns.push({ ...turn, author: THEM, personId: personFor(speaker).id });
+      incomingTurns.push({
+        ...turn,
+        author: THEM,
+        personId: personFor(speaker).id,
+      });
       continue;
     }
     // nobody in the file has a name: the two sides swap, as they always did

@@ -65,7 +65,11 @@ async function drive({ cdp, sessionId, sleep }) {
     cdp.send("Runtime.evaluate", { expression, awaitPromise: true }, sessionId);
   const value = (expression) =>
     cdp
-      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .send(
+        "Runtime.evaluate",
+        { expression, awaitPromise: true, returnByValue: true },
+        sessionId,
+      )
       .then((r) => r.result.value);
   const click = async (id) => {
     const ok = await value(`(() => {
@@ -82,10 +86,14 @@ async function drive({ cdp, sessionId, sleep }) {
     const { nodeId } = await cdp.send(
       "DOM.querySelector",
       { nodeId: root.nodeId, selector: "#import-file" },
-      sessionId
+      sessionId,
     );
     if (!nodeId) throw new Error("sahut coverage: the page has no file input");
-    await cdp.send("DOM.setFileInputFiles", { files: [file], nodeId }, sessionId);
+    await cdp.send(
+      "DOM.setFileInputFiles",
+      { files: [file], nodeId },
+      sessionId,
+    );
   };
   await sleep(1500);
   // A browser nobody has used yet: the clear control has to say there is nothing to remove, name
@@ -93,22 +101,30 @@ async function drive({ cdp, sessionId, sleep }) {
   // than write an empty file. That is the first visit, before any bonfire exists.
   await click("clear-open");
   await sleep(400);
-  const emptyClearSaid = await value(`document.getElementById("clear-what").textContent`);
+  const emptyClearSaid = await value(
+    `document.getElementById("clear-what").textContent`,
+  );
   if (!emptyClearSaid.includes("0 bonfires, 0 replies and the name Anon"))
     throw new Error(
-      `sahut coverage: on a browser with nothing in it the clear sheet said ${JSON.stringify(emptyClearSaid)}`
+      `sahut coverage: on a browser with nothing in it the clear sheet said ${JSON.stringify(emptyClearSaid)}`,
     );
   // The two words the sheet asks for are picked at random, so the label has to carry a phrase of two
   // words from the list - the sentence a person reads and then types.
-  const clearLabel = await value(`document.getElementById("clear-label").textContent.trim()`);
+  const clearLabel = await value(
+    `document.getElementById("clear-label").textContent.trim()`,
+  );
   if (!/^Type \S+ \S+ to confirm$/.test(clearLabel))
-    throw new Error("sahut coverage: the clear sheet asked for " + JSON.stringify(clearLabel));
+    throw new Error(
+      "sahut coverage: the clear sheet asked for " + JSON.stringify(clearLabel),
+    );
   await click("clear-copy");
   await sleep(600);
-  const nothingToCopy = await value(`document.getElementById("notice-text").textContent.trim()`);
+  const nothingToCopy = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
   if (!nothingToCopy.includes("nothing here to copy"))
     throw new Error(
-      `sahut coverage: Download a copy on an empty browser said ${JSON.stringify(nothingToCopy)}`
+      `sahut coverage: Download a copy on an empty browser said ${JSON.stringify(nothingToCopy)}`,
     );
   await click("clear-close");
   await sleep(300);
@@ -138,7 +154,8 @@ async function drive({ cdp, sessionId, sleep }) {
   })`);
   if (!staleExample.list || staleExample.blank)
     throw new Error(
-      "sahut coverage: an example id that does not exist landed on " + JSON.stringify(staleExample)
+      "sahut coverage: an example id that does not exist landed on " +
+        JSON.stringify(staleExample),
     );
 
   // A bonfire of our own, exported to a file and imported back: the thread model and the thread
@@ -149,9 +166,13 @@ async function drive({ cdp, sessionId, sleep }) {
   // so in words rather than do nothing.
   await click("swap-sides");
   await sleep(400);
-  const nothingToSwap = await value(`document.getElementById("notice-text").textContent.trim()`);
+  const nothingToSwap = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
   if (nothingToSwap.indexOf("no replies to swap") === -1)
-    throw new Error(`sahut coverage: swapping sides on an empty bonfire said ${JSON.stringify(nothingToSwap)}`);
+    throw new Error(
+      `sahut coverage: swapping sides on an empty bonfire said ${JSON.stringify(nothingToSwap)}`,
+    );
   await evaluate(`(() => {
     const close = document.getElementById("notice-close");
     if (close && !document.getElementById("notice").hidden) close.click();
@@ -177,7 +198,9 @@ async function drive({ cdp, sessionId, sleep }) {
     return row.querySelector(".meta").textContent.trim();
   })()`);
   if (!emptyRow.includes("No replies yet"))
-    throw new Error(`sahut coverage: an empty bonfire's row reads ${JSON.stringify(emptyRow)}`);
+    throw new Error(
+      `sahut coverage: an empty bonfire's row reads ${JSON.stringify(emptyRow)}`,
+    );
   await evaluate(`(() => {
     const row = document.querySelector("#thread-list [data-open]");
     row.querySelector("button.open").click();
@@ -189,10 +212,12 @@ async function drive({ cdp, sessionId, sleep }) {
   // sees when they press Export on an empty bonfire.
   await click("export");
   await sleep(800);
-  const refusedEmpty = await value(`document.getElementById("notice-text").textContent.trim()`);
+  const refusedEmpty = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
   if (!refusedEmpty.includes("no replies"))
     throw new Error(
-      `sahut coverage: Export on an empty bonfire said ${JSON.stringify(refusedEmpty)}`
+      `sahut coverage: Export on an empty bonfire said ${JSON.stringify(refusedEmpty)}`,
     );
 
   // A reply in it, then the file it writes: the thread model, the archive writer and the download.
@@ -204,13 +229,19 @@ async function drive({ cdp, sessionId, sleep }) {
     })()`);
     if (!ready) await sleep(250);
   }
-  if (!ready) throw new Error("sahut coverage: the Record button never became clickable");
+  if (!ready)
+    throw new Error("sahut coverage: the Record button never became clickable");
   await click("record");
   await sleep(2500);
   await click("stop");
   await sleep(1500);
-  const replies = await value(`document.querySelectorAll("[data-turn]").length`);
-  if (!replies) throw new Error("sahut coverage: the reply did not land in the new bonfire");
+  const replies = await value(
+    `document.querySelectorAll("[data-turn]").length`,
+  );
+  if (!replies)
+    throw new Error(
+      "sahut coverage: the reply did not land in the new bonfire",
+    );
 
   const downloads = fs.mkdtempSync(path.join(os.tmpdir(), "sahut-downloads-"));
   await cdp.send("Browser.setDownloadBehavior", {
@@ -221,15 +252,17 @@ async function drive({ cdp, sessionId, sleep }) {
   await click("export");
   let exported = null;
   for (let attempt = 0; attempt < 40 && !exported; attempt += 1) {
-    const written = fs.readdirSync(downloads).filter((name) => !name.endsWith(".crdownload"));
+    const written = fs
+      .readdirSync(downloads)
+      .filter((name) => !name.endsWith(".crdownload"));
     if (written.length) exported = path.join(downloads, written[0]);
     else await sleep(250);
   }
   if (!exported)
     throw new Error(
       `sahut coverage: Export wrote no file (the download directory holds ${JSON.stringify(
-        fs.readdirSync(downloads)
-      )})`
+        fs.readdirSync(downloads),
+      )})`,
     );
   const exportedText = fs.readFileSync(exported, "utf8");
   let exportedJson = null;
@@ -237,34 +270,54 @@ async function drive({ cdp, sessionId, sleep }) {
     exportedJson = JSON.parse(exportedText);
   } catch {
     throw new Error(
-      `sahut coverage: Export wrote something that is not JSON: ${exportedText.slice(0, 80)}`
+      `sahut coverage: Export wrote something that is not JSON: ${exportedText.slice(0, 80)}`,
     );
   }
   if (exportedJson.format !== "sahut-thread")
-    throw new Error(`sahut coverage: Export wrote format ${JSON.stringify(exportedJson.format)}`);
+    throw new Error(
+      `sahut coverage: Export wrote format ${JSON.stringify(exportedJson.format)}`,
+    );
 
   // A file that is not a bonfire: the page has to say why rather than throw.
   const garbage = path.join(downloads, "not-a-bonfire.json");
   fs.writeFileSync(garbage, JSON.stringify({ hello: "this is not a thread" }));
   await importFile(garbage);
   await sleep(800);
-  const refused = await value(`document.getElementById("notice-text").textContent.trim()`);
-  if (!refused) throw new Error("sahut coverage: importing a file that is not a bonfire said nothing");
+  const refused = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
+  if (!refused)
+    throw new Error(
+      "sahut coverage: importing a file that is not a bonfire said nothing",
+    );
 
   // A copy file whose item is not a bonfire: the page names the file and says what is wrong with it.
   const badCopy = path.join(downloads, "bad-copy.json");
-  fs.writeFileSync(badCopy, JSON.stringify({ format: "sahut-copy", threads: [{ format: "nope" }] }));
+  fs.writeFileSync(
+    badCopy,
+    JSON.stringify({ format: "sahut-copy", threads: [{ format: "nope" }] }),
+  );
   await importFile(badCopy);
   await sleep(900);
-  const badCopySaid = await value(`document.getElementById("notice-text").textContent.trim()`);
-  if (badCopySaid.indexOf("bad-copy.json") === -1 || badCopySaid.indexOf("not a sahut bonfire") === -1)
-    throw new Error(`sahut coverage: importing a copy file with a bad item said ${JSON.stringify(badCopySaid)}`);
+  const badCopySaid = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
+  if (
+    badCopySaid.indexOf("bad-copy.json") === -1 ||
+    badCopySaid.indexOf("not a sahut bonfire") === -1
+  )
+    throw new Error(
+      `sahut coverage: importing a copy file with a bad item said ${JSON.stringify(badCopySaid)}`,
+    );
 
   // The file it exported, back in: the archive reader and the merge both run.
   await importFile(exported);
   await sleep(1200);
-  const imported = await value(`document.getElementById("notice-text").textContent.trim()`);
-  if (!imported) throw new Error("sahut coverage: importing its own file said nothing");
+  const imported = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
+  if (!imported)
+    throw new Error("sahut coverage: importing its own file said nothing");
 
   // Files broken in each way the reader has a message for. A file a person passes on can be old, cut
   // short, or not a bonfire at all, and each one has to come back as a sentence rather than a throw.
@@ -293,31 +346,98 @@ async function drive({ cdp, sessionId, sleep }) {
     });
   const broken = [
     ["not-json", "{ this is not json"],
-    ["wrong-format", JSON.stringify({ format: "not-sahut", version: 3, thread: {}, turns: [] })],
-    ["bad-version", JSON.stringify({ format: "sahut-thread", version: 0, thread: {}, turns: [] })],
-    ["newer-version", JSON.stringify({ format: "sahut-thread", version: 99, thread: {}, turns: [] })],
-    ["no-thread", JSON.stringify({ format: "sahut-thread", version: 3, turns: [] })],
+    [
+      "wrong-format",
+      JSON.stringify({
+        format: "not-sahut",
+        version: 3,
+        thread: {},
+        turns: [],
+      }),
+    ],
+    [
+      "bad-version",
+      JSON.stringify({
+        format: "sahut-thread",
+        version: 0,
+        thread: {},
+        turns: [],
+      }),
+    ],
+    [
+      "newer-version",
+      JSON.stringify({
+        format: "sahut-thread",
+        version: 99,
+        thread: {},
+        turns: [],
+      }),
+    ],
+    [
+      "no-thread",
+      JSON.stringify({ format: "sahut-thread", version: 3, turns: [] }),
+    ],
     ["turns-not-a-list", threadFile({ turns: "nope" })],
-    ["turn-no-author", threadFile({ turns: [{ mimeType: "video/webm", data: "AAAA" }] })],
+    [
+      "turn-no-author",
+      threadFile({ turns: [{ mimeType: "video/webm", data: "AAAA" }] }),
+    ],
     ["turn-no-mime", threadFile({ turns: [{ author: "me", data: "AAAA" }] })],
-    ["turn-no-data", threadFile({ turns: [{ author: "me", mimeType: "video/webm" }] })],
-    ["turn-bad-base64", threadFile({ turns: [{ author: "me", mimeType: "video/webm", data: "!!!!" }] })],
-    ["turn-empty-bytes", threadFile({ turns: [{ author: "me", mimeType: "video/webm", data: "" }] })],
-    ["people-not-objects", threadFile({ thread: { id: "t-1", people: [null, 7] } })],
+    [
+      "turn-no-data",
+      threadFile({ turns: [{ author: "me", mimeType: "video/webm" }] }),
+    ],
+    [
+      "turn-bad-base64",
+      threadFile({
+        turns: [{ author: "me", mimeType: "video/webm", data: "!!!!" }],
+      }),
+    ],
+    [
+      "turn-empty-bytes",
+      threadFile({
+        turns: [{ author: "me", mimeType: "video/webm", data: "" }],
+      }),
+    ],
+    [
+      "people-not-objects",
+      threadFile({ thread: { id: "t-1", people: [null, 7] } }),
+    ],
     ["people-empty", threadFile({ thread: { id: "t-1", people: [] } })],
     ["turn-null", threadFile({ turns: [null] })],
-    ["turn-no-id", threadFile({ turns: [{ author: "me", mimeType: "video/webm", data: "AAAA" }] })],
-    ["person-no-id", threadFile({ thread: { id: "t-1", people: [{ name: "Ada" }] }, turns: [{ author: "them", mimeType: "video/webm", data: "AAAA", personId: "pp-1" }] })],
+    [
+      "turn-no-id",
+      threadFile({
+        turns: [{ author: "me", mimeType: "video/webm", data: "AAAA" }],
+      }),
+    ],
+    [
+      "person-no-id",
+      threadFile({
+        thread: { id: "t-1", people: [{ name: "Ada" }] },
+        turns: [
+          {
+            author: "them",
+            mimeType: "video/webm",
+            data: "AAAA",
+            personId: "pp-1",
+          },
+        ],
+      }),
+    ],
   ];
   for (const [name, text] of broken) {
     const said = await importText(`${name}.json`, text);
-    if (!said) throw new Error(`sahut coverage: importing ${name} said nothing`);
+    if (!said)
+      throw new Error(`sahut coverage: importing ${name} said nothing`);
   }
 
   // The same file as the other side would send it back: every reply flipped, a name for them, and
   // the same thread id so it merges into the one on screen. Then a file for a bonfire that is not
   // here at all, which the list has to grow by.
-  const threadsBefore = await value(`document.querySelectorAll("#thread-list [data-open]").length`);
+  const threadsBefore = await value(
+    `document.querySelectorAll("#thread-list [data-open]").length`,
+  );
   const fromThem = JSON.parse(exportedText);
   // A file that names its people the way a group bonfire does: their name on the thread, a person
   // for each of their replies.
@@ -333,16 +453,25 @@ async function drive({ cdp, sessionId, sleep }) {
     personId: turn.author === "me" ? "pp-ada" : undefined,
   }));
   const saidThem = await importText("from-them.json", JSON.stringify(fromThem));
-  if (!saidThem) throw new Error("sahut coverage: importing the other side's file said nothing");
+  if (!saidThem)
+    throw new Error(
+      "sahut coverage: importing the other side's file said nothing",
+    );
 
   const other = JSON.parse(exportedText);
   other.thread = { ...other.thread, id: "t-other", title: "Another bonfire" };
-  const saidOther = await importText("other-thread.json", JSON.stringify(other));
-  if (!saidOther) throw new Error("sahut coverage: importing a second bonfire said nothing");
-  const threadsAfter = await value(`document.querySelectorAll("#thread-list [data-open]").length`);
+  const saidOther = await importText(
+    "other-thread.json",
+    JSON.stringify(other),
+  );
+  if (!saidOther)
+    throw new Error("sahut coverage: importing a second bonfire said nothing");
+  const threadsAfter = await value(
+    `document.querySelectorAll("#thread-list [data-open]").length`,
+  );
   if (!(threadsAfter > threadsBefore))
     throw new Error(
-      `sahut coverage: importing a second bonfire left the list at ${threadsAfter} from ${threadsBefore}`
+      `sahut coverage: importing a second bonfire left the list at ${threadsAfter} from ${threadsBefore}`,
     );
 
   // An example forked by recording into it: an example is never written into, so the reply makes a
@@ -354,7 +483,9 @@ async function drive({ cdp, sessionId, sleep }) {
     return true;
   })()`);
   await sleep(900);
-  const onExample = await value(`!document.getElementById("thread-view").hidden`);
+  const onExample = await value(
+    `!document.getElementById("thread-view").hidden`,
+  );
   if (!onExample) throw new Error("sahut coverage: an example did not open");
   let canRecord = false;
   for (let attempt = 0; attempt < 20 && !canRecord; attempt += 1) {
@@ -364,23 +495,32 @@ async function drive({ cdp, sessionId, sleep }) {
     })()`);
     if (!canRecord) await sleep(250);
   }
-  if (!canRecord) throw new Error("sahut coverage: Record never became clickable on an example");
+  if (!canRecord)
+    throw new Error(
+      "sahut coverage: Record never became clickable on an example",
+    );
   // Exporting an example: there is nothing of yours in it yet, and the page says how to make it
   // yours rather than writing an empty file.
   await click("export");
   await sleep(700);
-  const exampleExport = await value(`document.getElementById("notice-text").textContent.trim()`);
+  const exampleExport = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
   if (!exampleExport.includes("becomes your own fire"))
     throw new Error(
-      `sahut coverage: exporting an example said ${JSON.stringify(exampleExport)}`
+      `sahut coverage: exporting an example said ${JSON.stringify(exampleExport)}`,
     );
   await click("record");
   await sleep(2200);
   await click("stop");
   await sleep(1500);
-  const forked = await value(`document.querySelectorAll("#thread-list [data-open]").length`);
+  const forked = await value(
+    `document.querySelectorAll("#thread-list [data-open]").length`,
+  );
   if (!(forked > threadsAfter))
-    throw new Error(`sahut coverage: recording into an example left the list at ${forked}`);
+    throw new Error(
+      `sahut coverage: recording into an example left the list at ${forked}`,
+    );
 
   // A second reply in the same bonfire, so there is a gap between two replies to stop inside.
   await sleep(500);
@@ -392,29 +532,43 @@ async function drive({ cdp, sessionId, sleep }) {
     })()`);
     if (!again) await sleep(250);
   }
-  if (!again) throw new Error("sahut coverage: the forked bonfire is not open to record into");
+  if (!again)
+    throw new Error(
+      "sahut coverage: the forked bonfire is not open to record into",
+    );
   await click("record");
   await sleep(2000);
   await click("stop");
   await sleep(1200);
-  const repliesNow = await value(`document.querySelectorAll("[data-turn]").length`);
+  const repliesNow = await value(
+    `document.querySelectorAll("[data-turn]").length`,
+  );
   if (repliesNow < 2)
-    throw new Error(`sahut coverage: the bonfire has ${repliesNow} replies, so a stop has no gap to land in`);
+    throw new Error(
+      `sahut coverage: the bonfire has ${repliesNow} replies, so a stop has no gap to land in`,
+    );
 
   // Swap sides, declined: the page asks, the answer is no, and nothing changes.
   const declineClick = click("swap-sides").catch(() => null);
   let declined = false;
   for (let attempt = 0; attempt < 40 && !declined; attempt += 1) {
-    const seen = cdp.events.find((event) => event.method === "Page.javascriptDialogOpening");
+    const seen = cdp.events.find(
+      (event) => event.method === "Page.javascriptDialogOpening",
+    );
     if (seen) {
       cdp.events.splice(cdp.events.indexOf(seen), 1);
-      await cdp.send("Page.handleJavaScriptDialog", { accept: false }, sessionId);
+      await cdp.send(
+        "Page.handleJavaScriptDialog",
+        { accept: false },
+        sessionId,
+      );
       declined = true;
     } else {
       await sleep(100);
     }
   }
-  if (!declined) throw new Error("sahut coverage: Swap sides asked nothing the second time");
+  if (!declined)
+    throw new Error("sahut coverage: Swap sides asked nothing the second time");
   await declineClick;
   await sleep(600);
 
@@ -429,11 +583,16 @@ async function drive({ cdp, sessionId, sleep }) {
     add.click();
     return "clicked";
   })()`);
-  if (personSaid !== "clicked") throw new Error(`sahut coverage: adding a person found ${personSaid}`);
+  if (personSaid !== "clicked")
+    throw new Error(`sahut coverage: adding a person found ${personSaid}`);
   await sleep(900);
-  const addedSaid = await value(`document.getElementById("notice-text").textContent.trim()`);
+  const addedSaid = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
   if (!addedSaid.includes("Ada"))
-    throw new Error(`sahut coverage: adding a person said ${JSON.stringify(addedSaid)}`);
+    throw new Error(
+      `sahut coverage: adding a person said ${JSON.stringify(addedSaid)}`,
+    );
 
   // Swap sides asks first, so the dialog is answered the way a person would: yes. The click cannot
   // be awaited while the dialog is open - the page is waiting on the answer - so it runs beside the
@@ -441,46 +600,68 @@ async function drive({ cdp, sessionId, sleep }) {
   const swapClick = click("swap-sides").catch(() => null);
   let asked = false;
   for (let attempt = 0; attempt < 40 && !asked; attempt += 1) {
-    const seen = cdp.events.find((event) => event.method === "Page.javascriptDialogOpening");
+    const seen = cdp.events.find(
+      (event) => event.method === "Page.javascriptDialogOpening",
+    );
     if (seen) {
-      await cdp.send("Page.handleJavaScriptDialog", { accept: true }, sessionId);
+      await cdp.send(
+        "Page.handleJavaScriptDialog",
+        { accept: true },
+        sessionId,
+      );
       asked = true;
     } else {
       await sleep(100);
     }
   }
-  if (!asked) throw new Error("sahut coverage: Swap sides asked nothing before changing who said what");
+  if (!asked)
+    throw new Error(
+      "sahut coverage: Swap sides asked nothing before changing who said what",
+    );
   await swapClick;
   await sleep(900);
-  const swapSaid = await value(`document.getElementById("notice-text").textContent.trim()`);
+  const swapSaid = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
   if (!swapSaid.includes("swapped"))
-    throw new Error(`sahut coverage: swapping sides said ${JSON.stringify(swapSaid)}`);
+    throw new Error(
+      `sahut coverage: swapping sides said ${JSON.stringify(swapSaid)}`,
+    );
 
   // Play it and stop it part-way: the player's stopped() guard is the only way back out of a fire
   // that is already playing, and it is only reached when a second reply follows the first.
-  const playingBefore = await value(`document.getElementById("playing").textContent.trim()`);
+  const playingBefore = await value(
+    `document.getElementById("playing").textContent.trim()`,
+  );
   await click("play");
   await sleep(900);
-  const playingNow = await value(`document.getElementById("playing").textContent.trim()`);
+  const playingNow = await value(
+    `document.getElementById("playing").textContent.trim()`,
+  );
   if (!playingNow || playingNow === playingBefore)
     throw new Error("sahut coverage: pressing Play did not start the fire");
   // Stop inside a reply, which is what a person does. It settles the reply in flight (issue 19), so
   // the player comes round to its next turn and finds it was stopped.
   await click("play");
   await sleep(1200);
-  const stoppedLine = await value(`document.getElementById("playing").textContent.trim()`);
-  if (stoppedLine !== "") throw new Error("sahut coverage: Stop left the fire still playing");
+  const stoppedLine = await value(
+    `document.getElementById("playing").textContent.trim()`,
+  );
+  if (stoppedLine !== "")
+    throw new Error("sahut coverage: Stop left the fire still playing");
 
   // And a fire played to its end, which is the player's other way out: it returns how many replies
   // it played and the page clears the line it was writing on.
   await click("play");
   let finished = false;
   for (let attempt = 0; attempt < 120 && !finished; attempt += 1) {
-    finished = await value(`document.getElementById("playing").textContent.trim() === ""`);
+    finished = await value(
+      `document.getElementById("playing").textContent.trim() === ""`,
+    );
     if (!finished) await sleep(250);
   }
-  if (!finished) throw new Error("sahut coverage: the fire never played to its end");
-
+  if (!finished)
+    throw new Error("sahut coverage: the fire never played to its end");
 
   // A reply picked out of the list, and a face picked out of the strip: both bring that reply into
   // focus and start the fire from it rather than from the top, which is what a person does when they
@@ -496,9 +677,13 @@ async function drive({ cdp, sessionId, sleep }) {
     return 'clicked';
   })()`);
   await sleep(400);
-  const sheetStillUp = await value(`!document.getElementById("replies-sheet").hidden`);
+  const sheetStillUp = await value(
+    `!document.getElementById("replies-sheet").hidden`,
+  );
   if (!sheetStillUp)
-    throw new Error("sahut coverage: a tap on the turns list itself closed the sheet");
+    throw new Error(
+      "sahut coverage: a tap on the turns list itself closed the sheet",
+    );
   const stripTap = await value(`(() => {
     const strip = document.getElementById("strip");
     if (!strip) return 'no strip';
@@ -506,8 +691,11 @@ async function drive({ cdp, sessionId, sleep }) {
     return 'clicked';
   })()`);
   if (stripTap !== "clicked") throw new Error("sahut coverage: " + stripTap);
-  const sheetUp = await value(`!document.getElementById("replies-sheet").hidden`);
-  if (!sheetUp) throw new Error("sahut coverage: the replies sheet did not open");
+  const sheetUp = await value(
+    `!document.getElementById("replies-sheet").hidden`,
+  );
+  if (!sheetUp)
+    throw new Error("sahut coverage: the replies sheet did not open");
   const picked = await value(`(() => {
     const row = document.querySelector('#replies-sheet [data-turn]');
     if (!row) return 'no reply to pick';
@@ -516,37 +704,57 @@ async function drive({ cdp, sessionId, sleep }) {
   })()`);
   if (picked !== "clicked") throw new Error(`sahut coverage: ${picked}`);
   await sleep(900);
-  const sheetDown = await value(`document.getElementById("replies-sheet").hidden`);
-  if (!sheetDown) throw new Error("sahut coverage: picking a reply left the replies sheet open");
-  const pickedLine = await value(`document.getElementById("playing").textContent.trim()`);
+  const sheetDown = await value(
+    `document.getElementById("replies-sheet").hidden`,
+  );
+  if (!sheetDown)
+    throw new Error(
+      "sahut coverage: picking a reply left the replies sheet open",
+    );
+  const pickedLine = await value(
+    `document.getElementById("playing").textContent.trim()`,
+  );
   if (!pickedLine)
-    throw new Error("sahut coverage: picking a reply did not start the fire from it");
+    throw new Error(
+      "sahut coverage: picking a reply did not start the fire from it",
+    );
   // While the fire is already playing, picking a face stops it first and starts again from that
   // reply rather than layering a second playback on the first. The play control is a toggle, so a
   // blind click here is a race with the clip the reply pick just started: if it is still playing,
   // the click stops it and the wait below never sees a fire. Read the state first and click only
   // when nothing is playing.
-  let facePlaying = await value(`document.getElementById("playing").textContent.trim() !== ""`);
+  let facePlaying = await value(
+    `document.getElementById("playing").textContent.trim() !== ""`,
+  );
   if (!facePlaying) await click("play");
   // The fire has to be playing when the face is picked, or focusTurn's "stop what is playing first"
   // arm never runs: the clips are short, so this waits for the playing line rather than sleeping.
   for (let attempt = 0; attempt < 20 && !facePlaying; attempt += 1) {
-    facePlaying = await value(`document.getElementById("playing").textContent.trim() !== ""`);
+    facePlaying = await value(
+      `document.getElementById("playing").textContent.trim() !== ""`,
+    );
     if (!facePlaying) await sleep(50);
   }
   if (!facePlaying)
-    throw new Error("sahut coverage: the fire never started, so a face could not be picked mid-play");
+    throw new Error(
+      "sahut coverage: the fire never started, so a face could not be picked mid-play",
+    );
   const facePicked = await value(`(() => {
     const face = document.querySelector('#strip [data-focus]');
     if (!face) return 'no face in the strip';
     face.click();
     return 'clicked';
   })()`);
-  if (facePicked !== "clicked") throw new Error(`sahut coverage: ${facePicked}`);
+  if (facePicked !== "clicked")
+    throw new Error(`sahut coverage: ${facePicked}`);
   await sleep(900);
-  const faceLine = await value(`document.getElementById("playing").textContent.trim()`);
+  const faceLine = await value(
+    `document.getElementById("playing").textContent.trim()`,
+  );
   if (!faceLine)
-    throw new Error("sahut coverage: picking a face in the strip did not start the fire from it");
+    throw new Error(
+      "sahut coverage: picking a face in the strip did not start the fire from it",
+    );
   await click("play");
   await sleep(600);
 
@@ -559,7 +767,11 @@ async function drive({ cdp, sessionId, sleep }) {
   for (let attempt = 0; attempt < 40 && !peopleFile; attempt += 1) {
     const written = fs
       .readdirSync(downloads)
-      .filter((name) => !name.endsWith(".crdownload") && path.join(downloads, name) !== peopleExport);
+      .filter(
+        (name) =>
+          !name.endsWith(".crdownload") &&
+          path.join(downloads, name) !== peopleExport,
+      );
     if (written.length > beforePeople - 1 && written.length > 0) {
       const newest = written
         .map((name) => path.join(downloads, name))
@@ -568,12 +780,15 @@ async function drive({ cdp, sessionId, sleep }) {
     }
     if (!peopleFile) await sleep(250);
   }
-  if (!peopleFile) throw new Error("sahut coverage: exporting a bonfire with people wrote no file");
+  if (!peopleFile)
+    throw new Error(
+      "sahut coverage: exporting a bonfire with people wrote no file",
+    );
   const peopleJson = JSON.parse(fs.readFileSync(peopleFile, "utf8"));
   const peopleOut = peopleJson.thread && peopleJson.thread.people;
   if (!Array.isArray(peopleOut) || peopleOut.length === 0)
     throw new Error(
-      `sahut coverage: the exported file carries ${JSON.stringify(peopleOut)} for its people`
+      `sahut coverage: the exported file carries ${JSON.stringify(peopleOut)} for its people`,
     );
 
   // The list is a sheet over the fire: closing it puts you back on the bonfire you came from, and
@@ -584,13 +799,19 @@ async function drive({ cdp, sessionId, sleep }) {
   await sleep(500);
   await click("list-close");
   await sleep(800);
-  const backOnFire = await value(`document.getElementById("thread-view").hidden`);
+  const backOnFire = await value(
+    `document.getElementById("thread-view").hidden`,
+  );
   if (backOnFire)
-    throw new Error("sahut coverage: closing the list did not put the bonfire back on screen");
-  const playingAfterBack = await value(`document.getElementById("playing").textContent.trim()`);
+    throw new Error(
+      "sahut coverage: closing the list did not put the bonfire back on screen",
+    );
+  const playingAfterBack = await value(
+    `document.getElementById("playing").textContent.trim()`,
+  );
   if (playingAfterBack !== "")
     throw new Error(
-      `sahut coverage: the fire was still playing after the list closed over it: ${JSON.stringify(playingAfterBack)}`
+      `sahut coverage: the fire was still playing after the list closed over it: ${JSON.stringify(playingAfterBack)}`,
     );
 
   // Back to the list, where a row can be renamed, archived and restored.
@@ -623,10 +844,12 @@ async function drive({ cdp, sessionId, sleep }) {
   })()`);
   await sleep(800);
   const titleAfterEscape = await value(
-    `document.querySelector("#thread-list button.open").textContent.trim()`
+    `document.querySelector("#thread-list button.open").textContent.trim()`,
   );
   if (titleAfterEscape === "A title nobody asked for")
-    throw new Error("sahut coverage: Escape kept a title it should have thrown away");
+    throw new Error(
+      "sahut coverage: Escape kept a title it should have thrown away",
+    );
 
   const renameSaid = await value(`(() => {
     const row = document.querySelector("#thread-list [data-open]");
@@ -642,13 +865,16 @@ async function drive({ cdp, sessionId, sleep }) {
     field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     return "renamed";
   })()`);
-  if (renameSaid !== "renamed") throw new Error(`sahut coverage: renaming found ${renameSaid}`);
+  if (renameSaid !== "renamed")
+    throw new Error(`sahut coverage: renaming found ${renameSaid}`);
   await sleep(1000);
   const titleNow = await value(
-    `document.querySelector("#thread-list button.open").textContent.trim()`
+    `document.querySelector("#thread-list button.open").textContent.trim()`,
   );
   if (titleNow !== "Renamed bonfire")
-    throw new Error(`sahut coverage: after renaming the first row reads ${JSON.stringify(titleNow)}`);
+    throw new Error(
+      `sahut coverage: after renaming the first row reads ${JSON.stringify(titleNow)}`,
+    );
 
   // Renaming to the title it already has changes nothing and says nothing.
   const sameName = await value(`(() => {
@@ -662,7 +888,10 @@ async function drive({ cdp, sessionId, sleep }) {
     field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     return "kept";
   })()`);
-  if (sameName !== "kept") throw new Error(`sahut coverage: renaming to the same title found ${sameName}`);
+  if (sameName !== "kept")
+    throw new Error(
+      `sahut coverage: renaming to the same title found ${sameName}`,
+    );
   await sleep(800);
 
   const archiveSaid = await value(`(() => {
@@ -674,13 +903,16 @@ async function drive({ cdp, sessionId, sleep }) {
     archive.click();
     return "archived";
   })()`);
-  if (archiveSaid !== "archived") throw new Error(`sahut coverage: archiving found ${archiveSaid}`);
+  if (archiveSaid !== "archived")
+    throw new Error(`sahut coverage: archiving found ${archiveSaid}`);
   await sleep(1000);
   const headings = await value(
-    `[...document.querySelectorAll("#thread-list .thread-heading")].map((node) => node.textContent.trim()).join(",")`
+    `[...document.querySelectorAll("#thread-list .thread-heading")].map((node) => node.textContent.trim()).join(",")`,
   );
   if (!headings.includes("Archived"))
-    throw new Error(`sahut coverage: after archiving the list headings read ${JSON.stringify(headings)}`);
+    throw new Error(
+      `sahut coverage: after archiving the list headings read ${JSON.stringify(headings)}`,
+    );
 
   const restoreSaid = await value(`(() => {
     const heading = document.querySelector("#thread-list .thread-heading");
@@ -692,13 +924,16 @@ async function drive({ cdp, sessionId, sleep }) {
     restore.click();
     return "restored";
   })()`);
-  if (restoreSaid !== "restored") throw new Error(`sahut coverage: restoring found ${restoreSaid}`);
+  if (restoreSaid !== "restored")
+    throw new Error(`sahut coverage: restoring found ${restoreSaid}`);
   await sleep(1000);
   const headingsAfter = await value(
-    `document.querySelectorAll("#thread-list .thread-heading").length`
+    `document.querySelectorAll("#thread-list .thread-heading").length`,
   );
   if (headingsAfter !== 0)
-    throw new Error(`sahut coverage: after restoring, ${headingsAfter} archived headings remain`);
+    throw new Error(
+      `sahut coverage: after restoring, ${headingsAfter} archived headings remain`,
+    );
 
   // A file that names nobody: the page has to ask whose replies these are before it files them
   // under a name it invented.
@@ -708,13 +943,15 @@ async function drive({ cdp, sessionId, sleep }) {
     threadFile({
       thread: { id: "t-nameless", title: "A file with no names", createdAt: 5 },
       turns: [{ author: "them", mimeType: "video/webm", data: "AAAA" }],
-    })
+    }),
   );
   await importFile(namelessFile);
   await sleep(1000);
   const askedName = await value(`!document.getElementById("name-ask").hidden`);
   if (!askedName)
-    throw new Error("sahut coverage: a file that names nobody did not ask whose replies they are");
+    throw new Error(
+      "sahut coverage: a file that names nobody did not ask whose replies they are",
+    );
   // Saving the name sheet with nothing typed: a label nobody chose is worse than asking, so the
   // import waits and the page says why.
   await evaluate(`(() => {
@@ -724,9 +961,13 @@ async function drive({ cdp, sessionId, sleep }) {
     return true;
   })()`);
   await sleep(400);
-  const namedNothing = await value(`document.getElementById("notice-text").textContent.trim()`);
+  const namedNothing = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
   if (namedNothing.indexOf("needs a name") === -1)
-    throw new Error(`sahut coverage: saving the name sheet with nothing said ${JSON.stringify(namedNothing)}`);
+    throw new Error(
+      `sahut coverage: saving the name sheet with nothing said ${JSON.stringify(namedNothing)}`,
+    );
   await evaluate(`(() => {
     const input = document.getElementById("name-ask-input");
     input.value = "Ada";
@@ -734,8 +975,11 @@ async function drive({ cdp, sessionId, sleep }) {
     return true;
   })()`);
   await sleep(1200);
-  const nameSheetClosed = await value(`document.getElementById("name-ask").hidden`);
-  if (!nameSheetClosed) throw new Error("sahut coverage: the name sheet stayed open after saving");
+  const nameSheetClosed = await value(
+    `document.getElementById("name-ask").hidden`,
+  );
+  if (!nameSheetClosed)
+    throw new Error("sahut coverage: the name sheet stayed open after saving");
 
   // Clearing asks for a copy first, which writes every bonfire into one file.
   await evaluate(`(() => {
@@ -749,7 +993,10 @@ async function drive({ cdp, sessionId, sleep }) {
   await click("clear-copy");
   let copied = false;
   for (let attempt = 0; attempt < 40 && !copied; attempt += 1) {
-    if (fs.readdirSync(downloads).filter((n) => !n.endsWith(".crdownload")).length > beforeCopy)
+    if (
+      fs.readdirSync(downloads).filter((n) => !n.endsWith(".crdownload"))
+        .length > beforeCopy
+    )
       copied = true;
     else await sleep(250);
   }
@@ -775,32 +1022,58 @@ async function drive({ cdp, sessionId, sleep }) {
     };
   })()`);
   if (!said || !Array.isArray(said.none))
-    throw new Error(`sahut coverage: app/capabilities.js did not answer: ${JSON.stringify(said)}`);
+    throw new Error(
+      `sahut coverage: app/capabilities.js did not answer: ${JSON.stringify(said)}`,
+    );
   if (said.none.length !== 3)
     throw new Error(
-      `sahut coverage: a browser with no camera, no recorder and no database is told ${said.none.length} thing(s), not 3`
+      `sahut coverage: a browser with no camera, no recorder and no database is told ${said.none.length} thing(s), not 3`,
     );
   if (!said.none[0].includes("mediaDevices.getUserMedia is missing"))
-    throw new Error(`sahut coverage: the missing-camera sentence reads ${JSON.stringify(said.none[0])}`);
+    throw new Error(
+      `sahut coverage: the missing-camera sentence reads ${JSON.stringify(said.none[0])}`,
+    );
   if (!said.none[1].includes("MediaRecorder is missing"))
-    throw new Error(`sahut coverage: the missing-recorder sentence reads ${JSON.stringify(said.none[1])}`);
+    throw new Error(
+      `sahut coverage: the missing-recorder sentence reads ${JSON.stringify(said.none[1])}`,
+    );
   if (!said.none[2].includes("IndexedDB"))
-    throw new Error(`sahut coverage: the missing-database sentence reads ${JSON.stringify(said.none[2])}`);
+    throw new Error(
+      `sahut coverage: the missing-database sentence reads ${JSON.stringify(said.none[2])}`,
+    );
   if (said.all.length !== 0)
-    throw new Error(`sahut coverage: a browser with all three is still told ${JSON.stringify(said.all)}`);
+    throw new Error(
+      `sahut coverage: a browser with all three is still told ${JSON.stringify(said.all)}`,
+    );
   if (!said.notFound.startsWith("No camera or microphone was found"))
-    throw new Error(`sahut coverage: a NotFoundError reads ${JSON.stringify(said.notFound)}`);
+    throw new Error(
+      `sahut coverage: a NotFoundError reads ${JSON.stringify(said.notFound)}`,
+    );
   if (said.over !== said.notFound)
-    throw new Error(`sahut coverage: an OverconstrainedError and a NotFoundError say different things`);
+    throw new Error(
+      `sahut coverage: an OverconstrainedError and a NotFoundError say different things`,
+    );
   if (!said.unreadable.startsWith("The camera or microphone is already in use"))
-    throw new Error(`sahut coverage: a NotReadableError reads ${JSON.stringify(said.unreadable)}`);
+    throw new Error(
+      `sahut coverage: a NotReadableError reads ${JSON.stringify(said.unreadable)}`,
+    );
   if (!said.other.includes("(SomethingElse)"))
-    throw new Error(`sahut coverage: an unknown error name reads ${JSON.stringify(said.other)}`);
-  if (said.blank.includes("(") )
-    throw new Error(`sahut coverage: an error with no name still names one: ${JSON.stringify(said.blank)}`);
-  if (said.detected.getUserMedia !== false || said.detected.mediaRecorder !== false ||
-      said.detected.indexedDb !== false || said.detected.mimeType !== "")
-    throw new Error(`sahut coverage: detectSupport on an empty browser reports ${JSON.stringify(said.detected)}`);
+    throw new Error(
+      `sahut coverage: an unknown error name reads ${JSON.stringify(said.other)}`,
+    );
+  if (said.blank.includes("("))
+    throw new Error(
+      `sahut coverage: an error with no name still names one: ${JSON.stringify(said.blank)}`,
+    );
+  if (
+    said.detected.getUserMedia !== false ||
+    said.detected.mediaRecorder !== false ||
+    said.detected.indexedDb !== false ||
+    said.detected.mimeType !== ""
+  )
+    throw new Error(
+      `sahut coverage: detectSupport on an empty browser reports ${JSON.stringify(said.detected)}`,
+    );
 
   // The player with none of its optional callbacks: a caller that supplies only play and wait gets
   // the default beat, no turn callback and never stopped, and the defaults are the page's own code.
@@ -814,9 +1087,13 @@ async function drive({ cdp, sessionId, sleep }) {
     return { count, waited };
   })()`);
   if (!played || played.count !== 2)
-    throw new Error(`sahut coverage: the player with default callbacks played ${JSON.stringify(played)}`);
+    throw new Error(
+      `sahut coverage: the player with default callbacks played ${JSON.stringify(played)}`,
+    );
   if (played.waited.length !== 1 || played.waited[0] !== 600)
-    throw new Error(`sahut coverage: the default beat between replies was ${JSON.stringify(played.waited)}`);
+    throw new Error(
+      `sahut coverage: the default beat between replies was ${JSON.stringify(played.waited)}`,
+    );
 
   // The stage in a box too small for its tiles: the strip has to stop at its shortest rather than
   // shrink to nothing, and then shrink a pixel at a time until the row fits. Both are the page's own
@@ -829,21 +1106,33 @@ async function drive({ cdp, sessionId, sleep }) {
     return { narrow, roomy, between, floor: stage.STRIP_FLOOR, min: stage.STRIP_MIN, tap: stage.TAP_MIN };
   })()`);
   if (!staged || !staged.narrow)
-    throw new Error(`sahut coverage: app/stage.js did not answer: ${JSON.stringify(staged)}`);
+    throw new Error(
+      `sahut coverage: app/stage.js did not answer: ${JSON.stringify(staged)}`,
+    );
   if (staged.narrow.strip < staged.floor)
-    throw new Error(`sahut coverage: a narrow box gives a strip of ${staged.narrow.strip}, below the floor`);
+    throw new Error(
+      `sahut coverage: a narrow box gives a strip of ${staged.narrow.strip}, below the floor`,
+    );
   if (staged.narrow.strip > staged.min)
-    throw new Error(`sahut coverage: a narrow box gives a strip of ${staged.narrow.strip}, above the minimum`);
+    throw new Error(
+      `sahut coverage: a narrow box gives a strip of ${staged.narrow.strip}, above the minimum`,
+    );
   if (!staged.narrow.tiles.every((tile) => tile.width >= staged.tap))
-    throw new Error(`sahut coverage: a tile in the narrow box is narrower than a tap: ${JSON.stringify(staged.narrow.tiles)}`);
+    throw new Error(
+      `sahut coverage: a tile in the narrow box is narrower than a tap: ${JSON.stringify(staged.narrow.tiles)}`,
+    );
   if (staged.roomy.strip < staged.min || staged.roomy.strip > 140)
-    throw new Error(`sahut coverage: a roomy box gives a strip of ${staged.roomy.strip}, outside its limits`);
+    throw new Error(
+      `sahut coverage: a roomy box gives a strip of ${staged.roomy.strip}, outside its limits`,
+    );
   // A box that asks for something between the two limits: the value is used as it came out, not
   // pushed to either end.
   // 216 wide, two tiles beside the focus, one 8px gap: (216 - 8) / 2 = 104, which is between the
   // minimum and the cap and has to come back as it is.
   if (staged.between.strip !== 104)
-    throw new Error(`sahut coverage: a box asking for a strip between the limits got ${staged.between.strip}, not 104`);
+    throw new Error(
+      `sahut coverage: a box asking for a strip between the limits got ${staged.between.strip}, not 104`,
+    );
 
   // The recorder's own state, driven with a fake camera and a fake recorder class - the shape the
   // module is written for, since both are passed in. What is checked is the page's own decisions:
@@ -935,23 +1224,47 @@ async function drive({ cdp, sessionId, sleep }) {
     };
   })()`);
   if (!recorded || !recorded.plainConstruction)
-    throw new Error(`sahut coverage: app/recorder.js did not answer: ${JSON.stringify(recorded)}`);
+    throw new Error(
+      `sahut coverage: app/recorder.js did not answer: ${JSON.stringify(recorded)}`,
+    );
   if (recorded.plainMime !== "" || !recorded.plainClock || !recorded.started)
-    throw new Error(`sahut coverage: a recorder with no options has mimeType ${JSON.stringify(recorded.plainMime)}, clock-is-Date.now ${recorded.plainClock}, started ${recorded.started}`);
+    throw new Error(
+      `sahut coverage: a recorder with no options has mimeType ${JSON.stringify(recorded.plainMime)}, clock-is-Date.now ${recorded.plainClock}, started ${recorded.started}`,
+    );
   if (recorded.plainConstruction.options !== null)
-    throw new Error(`sahut coverage: a recorder with no type was constructed with ${JSON.stringify(recorded.plainConstruction.options)}`);
+    throw new Error(
+      `sahut coverage: a recorder with no type was constructed with ${JSON.stringify(recorded.plainConstruction.options)}`,
+    );
   if (recorded.labelledFromChunk !== "video/webm")
-    throw new Error(`sahut coverage: a recording with no type of its own was labelled ${JSON.stringify(recorded.labelledFromChunk)}`);
-  if (!recorded.chosenConstruction.options || recorded.chosenConstruction.options.mimeType !== "video/mp4")
-    throw new Error(`sahut coverage: a chosen type reached the recorder as ${JSON.stringify(recorded.chosenConstruction.options)}`);
-  if (recorded.chosenStopped.mimeType !== "video/mp4" || recorded.chosenStopped.durationMs !== 500)
-    throw new Error(`sahut coverage: a chosen-type recording reported ${recorded.chosenStopped.mimeType} after ${recorded.chosenStopped.durationMs}ms`);
+    throw new Error(
+      `sahut coverage: a recording with no type of its own was labelled ${JSON.stringify(recorded.labelledFromChunk)}`,
+    );
+  if (
+    !recorded.chosenConstruction.options ||
+    recorded.chosenConstruction.options.mimeType !== "video/mp4"
+  )
+    throw new Error(
+      `sahut coverage: a chosen type reached the recorder as ${JSON.stringify(recorded.chosenConstruction.options)}`,
+    );
+  if (
+    recorded.chosenStopped.mimeType !== "video/mp4" ||
+    recorded.chosenStopped.durationMs !== 500
+  )
+    throw new Error(
+      `sahut coverage: a chosen-type recording reported ${recorded.chosenStopped.mimeType} after ${recorded.chosenStopped.durationMs}ms`,
+    );
   if (recorded.bareStopped.mimeType !== "video/webm")
-    throw new Error(`sahut coverage: a recording with no type anywhere was labelled ${JSON.stringify(recorded.bareStopped.mimeType)}`);
+    throw new Error(
+      `sahut coverage: a recording with no type anywhere was labelled ${JSON.stringify(recorded.bareStopped.mimeType)}`,
+    );
   if (recorded.afterCancel !== recorded.beforeCancel + 1)
-    throw new Error(`sahut coverage: cancel() on a running recorder stopped it ${recorded.afterCancel - recorded.beforeCancel} time(s)`);
+    throw new Error(
+      `sahut coverage: cancel() on a running recorder stopped it ${recorded.afterCancel - recorded.beforeCancel} time(s)`,
+    );
   if (recorded.afterIdle !== recorded.beforeIdle)
-    throw new Error(`sahut coverage: cancel() on a stopped recorder stopped it again`);
+    throw new Error(
+      `sahut coverage: cancel() on a stopped recorder stopped it again`,
+    );
   // Releasing twice: the second call has no stream left to close, and must say so rather than touch
   // the camera it already closed.
   // What the page calls each side of a thread, and what it refuses to build. These are the
@@ -982,19 +1295,37 @@ async function drive({ cdp, sessionId, sleep }) {
     };
   })()`);
   if (!labelled || !labelled.made)
-    throw new Error(`sahut coverage: app/thread.js did not answer: ${JSON.stringify(labelled)}`);
+    throw new Error(
+      `sahut coverage: app/thread.js did not answer: ${JSON.stringify(labelled)}`,
+    );
   if (labelled.neitherMe !== "Anon 1" || labelled.neitherThem !== "Anon 2")
-    throw new Error(`sahut coverage: a thread with no names labels its sides ${JSON.stringify([labelled.neitherMe, labelled.neitherThem])}`);
+    throw new Error(
+      `sahut coverage: a thread with no names labels its sides ${JSON.stringify([labelled.neitherMe, labelled.neitherThem])}`,
+    );
   if (labelled.onlyMineThem !== "Anon" || labelled.namedThem !== "Bo")
-    throw new Error(`sahut coverage: one named side reads ${JSON.stringify([labelled.onlyMineThem, labelled.namedThem])}`);
-  if (labelled.namelessPerson !== "Anon 2" || labelled.noPeople !== "Anon 2" || labelled.mine !== "Anon 1")
-    throw new Error(`sahut coverage: speakerName on sparse threads reads ${JSON.stringify([labelled.namelessPerson, labelled.noPeople, labelled.mine])}`);
+    throw new Error(
+      `sahut coverage: one named side reads ${JSON.stringify([labelled.onlyMineThem, labelled.namedThem])}`,
+    );
+  if (
+    labelled.namelessPerson !== "Anon 2" ||
+    labelled.noPeople !== "Anon 2" ||
+    labelled.mine !== "Anon 1"
+  )
+    throw new Error(
+      `sahut coverage: speakerName on sparse threads reads ${JSON.stringify([labelled.namelessPerson, labelled.noPeople, labelled.mine])}`,
+    );
   if (labelled.nextAfterMe !== "them")
-    throw new Error(`sahut coverage: the next author after mine is ${JSON.stringify(labelled.nextAfterMe)}`);
+    throw new Error(
+      `sahut coverage: the next author after mine is ${JSON.stringify(labelled.nextAfterMe)}`,
+    );
   if (labelled.unknown.indexOf("unknown side") === -1)
-    throw new Error(`sahut coverage: a turn with an unknown side was ${JSON.stringify(labelled.unknown)}`);
+    throw new Error(
+      `sahut coverage: a turn with an unknown side was ${JSON.stringify(labelled.unknown)}`,
+    );
   if (!labelled.made.id || labelled.made.author !== "me")
-    throw new Error(`sahut coverage: a turn built with no random function came back ${JSON.stringify(labelled.made)}`);
+    throw new Error(
+      `sahut coverage: a turn built with no random function came back ${JSON.stringify(labelled.made)}`,
+    );
 
   // The archive module's own defaults and refusals, called from the page's URL. What is checked is
   // what a person sees: an export of a thread with no names and no people still writes empty fields
@@ -1030,27 +1361,51 @@ async function drive({ cdp, sessionId, sleep }) {
     };
   })()`);
   if (!archived || !archived.written)
-    throw new Error(`sahut coverage: app/archive.js did not answer: ${JSON.stringify(archived)}`);
+    throw new Error(
+      `sahut coverage: app/archive.js did not answer: ${JSON.stringify(archived)}`,
+    );
   if (archived.written.myName !== "" || archived.written.theirName !== "")
-    throw new Error(`sahut coverage: a thread with no names exported them as ${JSON.stringify(archived.written)}`);
-  if (!Array.isArray(archived.written.people) || archived.written.people.length !== 0)
-    throw new Error(`sahut coverage: a thread with no people exported ${JSON.stringify(archived.written.people)}`);
+    throw new Error(
+      `sahut coverage: a thread with no names exported them as ${JSON.stringify(archived.written)}`,
+    );
+  if (
+    !Array.isArray(archived.written.people) ||
+    archived.written.people.length !== 0
+  )
+    throw new Error(
+      `sahut coverage: a thread with no people exported ${JSON.stringify(archived.written.people)}`,
+    );
   if (archived.nameOfUntitled !== "sahut-thread-20231114.json")
-    throw new Error(`sahut coverage: an untitled thread was named ${JSON.stringify(archived.nameOfUntitled)}`);
+    throw new Error(
+      `sahut coverage: an untitled thread was named ${JSON.stringify(archived.nameOfUntitled)}`,
+    );
   if (archived.emptyVideo.indexOf("empty video") === -1)
-    throw new Error(`sahut coverage: a turn with no video was answered ${JSON.stringify(archived.emptyVideo)}`);
-  if (!Array.isArray(archived.people) || archived.people.length !== 1 || archived.people[0].id !== "pp-1")
-    throw new Error(`sahut coverage: a people list with a bad entry and one nameless id came back ${JSON.stringify(archived.people)}`);
+    throw new Error(
+      `sahut coverage: a turn with no video was answered ${JSON.stringify(archived.emptyVideo)}`,
+    );
+  if (
+    !Array.isArray(archived.people) ||
+    archived.people.length !== 1 ||
+    archived.people[0].id !== "pp-1"
+  )
+    throw new Error(
+      `sahut coverage: a people list with a bad entry and one nameless id came back ${JSON.stringify(archived.people)}`,
+    );
   if (archived.noBonfires.indexOf("no bonfires") === -1)
-    throw new Error(`sahut coverage: a copy file with no bonfires was answered ${JSON.stringify(archived.noBonfires)}`);
+    throw new Error(
+      `sahut coverage: a copy file with no bonfires was answered ${JSON.stringify(archived.noBonfires)}`,
+    );
   if (archived.badItem === "accepted")
-    throw new Error(`sahut coverage: a copy file carrying a bad item was accepted`);
+    throw new Error(
+      `sahut coverage: a copy file carrying a bad item was accepted`,
+    );
 
   // A recorder that never started has no stream: release() returns without touching a track, which is
   // the state a page reaches when the camera was refused and the cleanup still runs.
   if (recorded.neverStarted !== 0)
-    throw new Error(`sahut coverage: releasing a recorder that never started stopped ${recorded.neverStarted} track(s)`);
-
+    throw new Error(
+      `sahut coverage: releasing a recorder that never started stopped ${recorded.neverStarted} track(s)`,
+    );
 }
 
 // The camera refused. The main run launches Chrome with the permission auto-granted, so the one
@@ -1078,11 +1433,19 @@ const SEEDED_RANDOM = `
 async function driveMissingClips({ cdp, sessionId, sleep }) {
   const value = (expression) =>
     cdp
-      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .send(
+        "Runtime.evaluate",
+        { expression, awaitPromise: true, returnByValue: true },
+        sessionId,
+      )
       .then((r) => r.result.value);
   await sleep(1500);
   await cdp.send("Network.enable", {}, sessionId);
-  await cdp.send("Network.setBlockedURLs", { urls: ["*baja-1.webm", "*baja-2.webm"] }, sessionId);
+  await cdp.send(
+    "Network.setBlockedURLs",
+    { urls: ["*baja-1.webm", "*baja-2.webm"] },
+    sessionId,
+  );
   const opened = await value(`(() => {
     const link = document.querySelector("#examples-links a, #examples-links button");
     if (!link) return 'no example link';
@@ -1091,7 +1454,9 @@ async function driveMissingClips({ cdp, sessionId, sleep }) {
   })()`);
   if (opened !== "clicked") throw new Error(`sahut coverage: ${opened}`);
   await sleep(1200);
-  const before = await value(`document.querySelectorAll("#thread-list [data-open]").length`);
+  const before = await value(
+    `document.querySelectorAll("#thread-list [data-open]").length`,
+  );
   const recorded = await value(`(() => {
     const b = document.getElementById("record");
     if (!b) return 'no record control';
@@ -1108,10 +1473,12 @@ async function driveMissingClips({ cdp, sessionId, sleep }) {
   })()`);
   await sleep(1800);
   await cdp.send("Network.setBlockedURLs", { urls: [] }, sessionId);
-  const after = await value(`document.querySelectorAll("#thread-list [data-open]").length`);
+  const after = await value(
+    `document.querySelectorAll("#thread-list [data-open]").length`,
+  );
   if (!(after > before))
     throw new Error(
-      `sahut coverage: forking an example with its clips missing left the list at ${after} from ${before}`
+      `sahut coverage: forking an example with its clips missing left the list at ${after} from ${before}`,
     );
 }
 
@@ -1122,7 +1489,11 @@ async function driveMissingClips({ cdp, sessionId, sleep }) {
 async function driveUnnamed({ cdp, sessionId, sleep }) {
   const value = (expression) =>
     cdp
-      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .send(
+        "Runtime.evaluate",
+        { expression, awaitPromise: true, returnByValue: true },
+        sessionId,
+      )
       .then((r) => r.result.value);
   const click = async (id) => {
     const ok = await value(`(() => {
@@ -1142,31 +1513,45 @@ async function driveUnnamed({ cdp, sessionId, sleep }) {
   // rather than doing nothing or opening a dialog.
   await click("play");
   await sleep(600);
-  const emptyPlay = await value(`document.getElementById("notice-text").textContent.trim()`);
+  const emptyPlay = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
   if (!/no replies in it yet/.test(emptyPlay))
-    throw new Error("sahut coverage: play on an empty fire said " + JSON.stringify(emptyPlay));
+    throw new Error(
+      "sahut coverage: play on an empty fire said " + JSON.stringify(emptyPlay),
+    );
   // The notice from the play is still up and covers the controls, so it is closed first: otherwise
   // the click lands on the notice and the sentence read afterwards is the one about playing.
   await click("notice-close");
   await sleep(300);
-  const emptyMeta = await value(`document.getElementById("thread-meta").textContent.trim()`);
+  const emptyMeta = await value(
+    `document.getElementById("thread-meta").textContent.trim()`,
+  );
   if (!/No replies yet/.test(emptyMeta))
     throw new Error(
-      "sahut coverage: the new bonfire is not the one on screen before swapping: " + JSON.stringify(emptyMeta)
+      "sahut coverage: the new bonfire is not the one on screen before swapping: " +
+        JSON.stringify(emptyMeta),
     );
   await click("swap-sides");
   await sleep(600);
-  const emptySwap = await value(`document.getElementById("notice-text").textContent.trim()`);
+  const emptySwap = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
   if (!/no replies to swap/.test(emptySwap))
-    throw new Error("sahut coverage: swap sides on an empty fire said " + JSON.stringify(emptySwap));
+    throw new Error(
+      "sahut coverage: swap sides on an empty fire said " +
+        JSON.stringify(emptySwap),
+    );
   await click("record");
   await sleep(2500);
   await click("stop");
   await sleep(2000);
-  const meta = await value(`document.getElementById("thread-meta").textContent`);
+  const meta = await value(
+    `document.getElementById("thread-meta").textContent`,
+  );
   if (!/Anon 1/.test(meta) || !/Anon 2/.test(meta))
     throw new Error(
-      `sahut coverage: a bonfire nobody has named themselves in reads ${JSON.stringify(meta)}`
+      `sahut coverage: a bonfire nobody has named themselves in reads ${JSON.stringify(meta)}`,
     );
   // The import flows run here rather than in a pass of their own: a page load
   // costs more than the steps do, and the page is already open and unnamed.
@@ -1176,7 +1561,11 @@ async function driveUnnamed({ cdp, sessionId, sleep }) {
 async function driveDeniedCamera({ cdp, sessionId, sleep }) {
   const value = (expression) =>
     cdp
-      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .send(
+        "Runtime.evaluate",
+        { expression, awaitPromise: true, returnByValue: true },
+        sessionId,
+      )
       .then((r) => r.result.value);
   await sleep(1500);
   const clicked = await value(`(() => {
@@ -1186,19 +1575,26 @@ async function driveDeniedCamera({ cdp, sessionId, sleep }) {
     b.click();
     return "clicked";
   })()`);
-  if (clicked !== "clicked") throw new Error(`sahut coverage: the refused-camera run found ${clicked}`);
+  if (clicked !== "clicked")
+    throw new Error(`sahut coverage: the refused-camera run found ${clicked}`);
   await sleep(1500);
-  const said = await value(`document.getElementById("notice-text").textContent.trim()`);
+  const said = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
   if (!said.includes("permission was refused"))
     throw new Error(
-      `sahut coverage: with the camera refused the page said ${JSON.stringify(said)}`
+      `sahut coverage: with the camera refused the page said ${JSON.stringify(said)}`,
     );
 }
 
 async function driveImport({ cdp, sessionId, sleep }) {
   const value = (expression) =>
     cdp
-      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .send(
+        "Runtime.evaluate",
+        { expression, awaitPromise: true, returnByValue: true },
+        sessionId,
+      )
       .then((r) => r.result.value);
   const click = async (id) => {
     const ok = await value(`(() => {
@@ -1209,7 +1605,8 @@ async function driveImport({ cdp, sessionId, sleep }) {
     })()`);
     if (!ok) throw new Error(`sahut coverage: the page has no #${id} to click`);
   };
-  const notice = () => value(`document.getElementById("notice-text").textContent.trim()`);
+  const notice = () =>
+    value(`document.getElementById("notice-text").textContent.trim()`);
   // A file picked from the picker: a real File in a real change event, which is
   // the only way into onImportChange.
   const pick = (filename, text) =>
@@ -1243,12 +1640,21 @@ async function driveImport({ cdp, sessionId, sleep }) {
       theirName: "Baja",
     },
     turns: [
-      { id: "tn-brought", author: "them", createdAt: 2, mimeType: "video/webm", data: "YQ==" },
+      {
+        id: "tn-brought",
+        author: "them",
+        createdAt: 2,
+        mimeType: "video/webm",
+        data: "YQ==",
+      },
     ],
   });
   await pick("brought-over.json", named);
   await sleep(900);
-  await expect("an import that names both sides", /brought-over\.json: 1 reply imported into "Brought over"\./);
+  await expect(
+    "an import that names both sides",
+    /brought-over\.json: 1 reply imported into "Brought over"\./,
+  );
 
   // A file that names nobody asks for the other side's name, and takes it.
   await click("own-threads");
@@ -1258,14 +1664,22 @@ async function driveImport({ cdp, sessionId, sleep }) {
     version: 1,
     thread: { id: "th-quiet", title: "No names", createdAt: 3, updatedAt: 4 },
     turns: [
-      { id: "tn-quiet", author: "them", createdAt: 4, mimeType: "video/webm", data: "YQ==" },
+      {
+        id: "tn-quiet",
+        author: "them",
+        createdAt: 4,
+        mimeType: "video/webm",
+        data: "YQ==",
+      },
     ],
   });
   await pick("no-names.json", unnamed);
   await sleep(900);
   const asked = await value(`document.getElementById("name-ask").hidden`);
   if (asked !== false)
-    throw new Error("sahut coverage: a file with no names did not ask for the other side's name");
+    throw new Error(
+      "sahut coverage: a file with no names did not ask for the other side's name",
+    );
   await expect("a file with no names", /does not say whose replies these are/);
   // Save with the field still empty: the import waits rather than taking a name
   // nobody chose.
@@ -1273,7 +1687,7 @@ async function driveImport({ cdp, sessionId, sleep }) {
   await sleep(600);
   await expect(
     "saving the name ask empty",
-    /The other side needs a name before their replies can be imported\./
+    /The other side needs a name before their replies can be imported\./,
   );
   await value(`(() => {
     document.getElementById("name-ask-input").value = "Baja";
@@ -1281,14 +1695,20 @@ async function driveImport({ cdp, sessionId, sleep }) {
     return true;
   })()`);
   await sleep(1000);
-  await expect("answering the name", /no-names\.json: 1 reply imported into "No names"\./);
+  await expect(
+    "answering the name",
+    /no-names\.json: 1 reply imported into "No names"\./,
+  );
 
   // A file that is not a bonfire says so, and names the file it came from.
   await click("own-threads");
   await sleep(600);
   await pick("notes.json", "not a bonfire at all");
   await sleep(900);
-  await expect("a file that is not JSON", /notes\.json: This file is not JSON, so it is not a sahut bonfire\./);
+  await expect(
+    "a file that is not JSON",
+    /notes\.json: This file is not JSON, so it is not a sahut bonfire\./,
+  );
 
   // A copy file brings every bonfire in it back.
   const copy = JSON.stringify({
@@ -1310,7 +1730,10 @@ async function driveImport({ cdp, sessionId, sleep }) {
   });
   await pick("broken-copy.json", brokenCopy);
   await sleep(900);
-  await expect("a copy with a broken bonfire", /broken-copy\.json: This bonfire file has no bonfire in it\./);
+  await expect(
+    "a copy with a broken bonfire",
+    /broken-copy\.json: This bonfire file has no bonfire in it\./,
+  );
 
   // The two buttons that open the picker: a person clicks one, they do not set
   // files on the input behind it.
@@ -1323,7 +1746,11 @@ async function driveImport({ cdp, sessionId, sleep }) {
 async function driveCancel({ cdp, sessionId, sleep }) {
   const value = (expression) =>
     cdp
-      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .send(
+        "Runtime.evaluate",
+        { expression, awaitPromise: true, returnByValue: true },
+        sessionId,
+      )
       .then((r) => r.result.value);
   const click = async (id) => {
     const ok = await value(`(() => {
@@ -1334,7 +1761,8 @@ async function driveCancel({ cdp, sessionId, sleep }) {
     })()`);
     if (!ok) throw new Error(`sahut coverage: the page has no #${id} to click`);
   };
-  const meta = () => value(`document.getElementById("thread-meta").textContent.trim()`);
+  const meta = () =>
+    value(`document.getElementById("thread-meta").textContent.trim()`);
 
   await sleep(1500);
   await click("own-threads");
@@ -1357,7 +1785,7 @@ async function driveCancel({ cdp, sessionId, sleep }) {
   const after = await meta();
   if (!/No replies yet/.test(after))
     throw new Error(
-      `sahut coverage: closing the recorder kept a reply: ${JSON.stringify(after)}`
+      `sahut coverage: closing the recorder kept a reply: ${JSON.stringify(after)}`,
     );
 
   // A long press says what a symbol does in words; a quick tap ends the press
@@ -1368,30 +1796,44 @@ async function driveCancel({ cdp, sessionId, sleep }) {
     return button.dataset.hint;
   })()`);
   await sleep(150);
-  await value(`document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }))`);
+  await value(
+    `document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }))`,
+  );
   await sleep(600);
-  const early = await value(`document.getElementById("notice-text").textContent.trim()`);
+  const early = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
   if (early === `${hint}.`)
-    throw new Error("sahut coverage: a quick tap still showed the long-press hint");
+    throw new Error(
+      "sahut coverage: a quick tap still showed the long-press hint",
+    );
   await value(`(() => {
     const button = document.querySelector("[data-hint]");
     button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     return true;
   })()`);
   await sleep(800);
-  const said = await value(`document.getElementById("notice-text").textContent.trim()`);
+  const said = await value(
+    `document.getElementById("notice-text").textContent.trim()`,
+  );
   if (said !== `${hint}.`)
     throw new Error(
-      `sahut coverage: a long press on ${JSON.stringify(hint)} said ${JSON.stringify(said)}`
+      `sahut coverage: a long press on ${JSON.stringify(hint)} said ${JSON.stringify(said)}`,
     );
-  await value(`document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }))`);
+  await value(
+    `document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }))`,
+  );
   await sleep(300);
 }
 
 async function driveClear({ cdp, sessionId, sleep }) {
   const value = (expression) =>
     cdp
-      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .send(
+        "Runtime.evaluate",
+        { expression, awaitPromise: true, returnByValue: true },
+        sessionId,
+      )
       .then((r) => r.result.value);
   const click = async (id) => {
     const ok = await value(`(() => {
@@ -1405,7 +1847,8 @@ async function driveClear({ cdp, sessionId, sleep }) {
   const text = (id) =>
     value(`document.getElementById(${JSON.stringify(id)}).textContent.trim()`);
   // What the browser actually kept, read from the database rather than the page.
-  const stored = () => value(`new Promise((resolve) => {
+  const stored = () =>
+    value(`new Promise((resolve) => {
     const open = indexedDB.open("sahut");
     open.onsuccess = () => {
       const db = open.result;
@@ -1430,7 +1873,7 @@ async function driveClear({ cdp, sessionId, sleep }) {
   const before = await stored();
   if (before.threads < 1 || before.turns < 1)
     throw new Error(
-      `sahut coverage: nothing was stored before the clear: ${JSON.stringify(before)}`
+      `sahut coverage: nothing was stored before the clear: ${JSON.stringify(before)}`,
     );
 
   // The dialog says exactly what goes, and the button stays shut until the words
@@ -1439,11 +1882,14 @@ async function driveClear({ cdp, sessionId, sleep }) {
   await sleep(500);
   const what = await text("clear-what");
   if (!/removes 1 bonfire, 1 reply/.test(what))
-    throw new Error(`sahut coverage: the clear dialog says ${JSON.stringify(what)}`);
+    throw new Error(
+      `sahut coverage: the clear dialog says ${JSON.stringify(what)}`,
+    );
   const label = await text("clear-label");
   const gate = label.replace(/^Type /, "").replace(/ to confirm$/, "");
   const shut = await value(`document.getElementById("clear-go").disabled`);
-  if (shut !== true) throw new Error("sahut coverage: clear was enabled before any words");
+  if (shut !== true)
+    throw new Error("sahut coverage: clear was enabled before any words");
   await value(`(() => {
     const field = document.getElementById("clear-name");
     field.value = "not the words";
@@ -1460,17 +1906,19 @@ async function driveClear({ cdp, sessionId, sleep }) {
     field.value = ${JSON.stringify("__GATE__")};
     return true;
   })()`);
-  await value(`(() => {
+  await value(
+    `(() => {
     const field = document.getElementById("clear-name");
     field.value = ${JSON.stringify("__GATE__")};
     field.dispatchEvent(new Event("input", { bubbles: true }));
     return true;
-  })()`.replaceAll('"__GATE__"', JSON.stringify(gate)));
+  })()`.replaceAll('"__GATE__"', JSON.stringify(gate)),
+  );
   await sleep(300);
   const open = await value(`document.getElementById("clear-go").disabled`);
   if (open !== false)
     throw new Error(
-      `sahut coverage: clear stayed shut with the words it asked for (${JSON.stringify(gate)})`
+      `sahut coverage: clear stayed shut with the words it asked for (${JSON.stringify(gate)})`,
     );
 
   await click("clear-go");
@@ -1482,14 +1930,18 @@ async function driveClear({ cdp, sessionId, sleep }) {
   const after = await stored();
   if (after.threads !== 0 || after.turns !== 0)
     throw new Error(
-      `sahut coverage: the clear left ${JSON.stringify(after)} behind`
+      `sahut coverage: the clear left ${JSON.stringify(after)} behind`,
     );
 }
 
 async function driveList({ cdp, sessionId, sleep }) {
   const value = (expression) =>
     cdp
-      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .send(
+        "Runtime.evaluate",
+        { expression, awaitPromise: true, returnByValue: true },
+        sessionId,
+      )
       .then((r) => r.result.value);
   const click = async (id) => {
     const ok = await value(`(() => {
@@ -1508,7 +1960,9 @@ async function driveList({ cdp, sessionId, sleep }) {
     return play.getAttribute("aria-label");
   })()`);
   if (autoplayed !== "Stop" && autoplayed !== "Play bonfire")
-    throw new Error(`sahut coverage: the play button reads ${JSON.stringify(autoplayed)}`);
+    throw new Error(
+      `sahut coverage: the play button reads ${JSON.stringify(autoplayed)}`,
+    );
 
   await click("own-threads");
   await sleep(700);
@@ -1535,15 +1989,17 @@ async function driveList({ cdp, sessionId, sleep }) {
   await click("replies");
   await sleep(500);
   const sheet = await value(`document.getElementById("replies-sheet").hidden`);
-  if (sheet !== false) throw new Error("sahut coverage: the replies sheet did not open");
+  if (sheet !== false)
+    throw new Error("sahut coverage: the replies sheet did not open");
   await click("replies-close");
   await sleep(400);
   const shut = await value(`document.getElementById("replies-sheet").hidden`);
-  if (shut !== true) throw new Error("sahut coverage: the replies sheet did not close");
+  if (shut !== true)
+    throw new Error("sahut coverage: the replies sheet did not close");
   const back = await value(`document.activeElement.id`);
   if (back !== "replies")
     throw new Error(
-      `sahut coverage: closing the replies sheet left focus on ${JSON.stringify(back)}`
+      `sahut coverage: closing the replies sheet left focus on ${JSON.stringify(back)}`,
     );
 
   // Exporting from a row in the list, which is the way a bonfire leaves the page.
@@ -1563,7 +2019,11 @@ async function driveList({ cdp, sessionId, sleep }) {
 async function driveDowngrade({ cdp, sessionId, sleep }) {
   const value = (expression) =>
     cdp
-      .send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)
+      .send(
+        "Runtime.evaluate",
+        { expression, awaitPromise: true, returnByValue: true },
+        sessionId,
+      )
       .then((r) => r.result.value);
 
   await sleep(1200);
@@ -1587,17 +2047,21 @@ async function driveDowngrade({ cdp, sessionId, sleep }) {
     request.onblocked = () => resolve("blocked");
   })`);
   if (made !== "made")
-    throw new Error(`sahut coverage: could not put a newer database in place: ${made}`);
+    throw new Error(
+      `sahut coverage: could not put a newer database in place: ${made}`,
+    );
 
   await cdp.send("Page.navigate", { url: `${origin}/` }, sessionId);
   await sleep(3000);
 
   // The page cannot open the store, so the app never starts: nothing is drawn
   // from a database it could not read, and nothing is written over the newer one.
-  const rows = await value(`document.getElementById("thread-list").children.length`);
+  const rows = await value(
+    `document.getElementById("thread-list").children.length`,
+  );
   if (rows !== 0)
     throw new Error(
-      `sahut coverage: the list drew ${rows} rows from a database it could not open`
+      `sahut coverage: the list drew ${rows} rows from a database it could not open`,
     );
   const said = await value(`(() => {
     const el = document.getElementById("notice-text");
@@ -1616,7 +2080,7 @@ async function driveDowngrade({ cdp, sessionId, sleep }) {
   // database it could not open, it left it alone.
   if (!untouched.split(",").includes("newer"))
     throw new Error(
-      `sahut coverage: the newer database now holds ${JSON.stringify(untouched)}`
+      `sahut coverage: the newer database now holds ${JSON.stringify(untouched)}`,
     );
   const kept = await value(`new Promise((resolve) => {
     const request = indexedDB.open("sahut", 2);
@@ -1634,7 +2098,7 @@ async function driveDowngrade({ cdp, sessionId, sleep }) {
   })`);
   if (kept.threads !== 0 || kept.turns !== 0)
     throw new Error(
-      `sahut coverage: the page wrote ${JSON.stringify(kept)} over a database it could not open`
+      `sahut coverage: the page wrote ${JSON.stringify(kept)} over a database it could not open`,
     );
   if (said.shown === true && said.text === "")
     throw new Error("sahut coverage: the notice is shown with nothing in it");
@@ -1650,10 +2114,23 @@ const ASKED_CAMERA = [
   "--autoplay-policy=no-user-gesture-required",
 ];
 
-const PASS_NAMES = ["drive", "refused", "missing", "unnamed", "cancel", "clear", "list", "downgrade"];
+const PASS_NAMES = [
+  "drive",
+  "refused",
+  "missing",
+  "unnamed",
+  "cancel",
+  "clear",
+  "list",
+  "downgrade",
+];
 
 async function seedPage({ cdp, sessionId }) {
-  await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: SEEDED_RANDOM }, sessionId);
+  await cdp.send(
+    "Page.addScriptToEvaluateOnNewDocument",
+    { source: SEEDED_RANDOM },
+    sessionId,
+  );
 }
 
 /**
@@ -1777,7 +2254,8 @@ function mergeScripts(reports) {
         continue;
       }
       for (const fn of script.functions) {
-        const key = (f) => `${f.functionName}@${f.ranges.length ? f.ranges[0].startOffset : -1}`;
+        const key = (f) =>
+          `${f.functionName}@${f.ranges.length ? f.ranges[0].startOffset : -1}`;
         const target = previous.functions.find((f) => key(f) === key(fn));
         if (!target) {
           previous.functions.push(fn);
@@ -1785,7 +2263,9 @@ function mergeScripts(reports) {
         }
         for (const range of fn.ranges) {
           const seen = target.ranges.find(
-            (r) => r.startOffset === range.startOffset && r.endOffset === range.endOffset
+            (r) =>
+              r.startOffset === range.startOffset &&
+              r.endOffset === range.endOffset,
           );
           if (seen) seen.count = Math.max(seen.count, range.count);
           else target.ranges.push(range);
@@ -1820,8 +2300,13 @@ function writeReport(merged, outFile) {
   const covered = files.reduce((n, f) => n + f.covered, 0);
   const total = files.reduce((n, f) => n + f.total, 0);
 
-  fs.writeFileSync(outFile, JSON.stringify({ scripts: merged, files }, null, 1));
-  console.log(`browser coverage: ${files.length} page files, ranges ${covered}/${total}`);
+  fs.writeFileSync(
+    outFile,
+    JSON.stringify({ scripts: merged, files }, null, 1),
+  );
+  console.log(
+    `browser coverage: ${files.length} page files, ranges ${covered}/${total}`,
+  );
   for (const f of files) console.log(`  ${f.file} ${f.covered}/${f.total}`);
   console.log(`  written to ${outFile}`);
   return covered;
@@ -1847,7 +2332,9 @@ async function main() {
       console.error("browser coverage: --merge needs the reports to merge");
       return 2;
     }
-    const reports = partials.map((file) => JSON.parse(fs.readFileSync(file, "utf8")));
+    const reports = partials.map((file) =>
+      JSON.parse(fs.readFileSync(file, "utf8")),
+    );
     writeReport(mergeScripts(reports), outFile);
     return 0;
   }
@@ -1865,7 +2352,8 @@ async function main() {
       errors.push(...report.consoleErrors);
     }
     writeReport(mergeScripts(reports), outFile);
-    if (errors.length) console.log(`  page errors: ${errors.slice(0, 3).join(" | ")}`);
+    if (errors.length)
+      console.log(`  page errors: ${errors.slice(0, 3).join(" | ")}`);
     return 0;
   } finally {
     server.close();
