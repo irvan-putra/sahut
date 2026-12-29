@@ -2152,3 +2152,28 @@ test("a column with no height yet is left alone", async () => {
   app.render();
   assert.equal(doc.getElementById("strip").style.height, "");
 });
+
+test("a bonfire is renamed from its row", async () => {
+  const { app, doc, store } = setup({ store: await seededStore() });
+  await app.start();
+  click(doc, "own-threads");
+  await new Promise((resolve) => setImmediate(resolve));
+  const rename = doc.querySelector('#thread-list [data-action="rename"]');
+  assert.ok(rename, "the row has no rename button");
+  rename.click();
+  const field = doc.querySelector("#thread-list input.rename");
+  assert.ok(field, "the row did not become a field");
+  field.value = "Kept";
+  field.dispatchEvent(
+    new doc.defaultView.KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+    }),
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.threads.get("th-1").title, "Kept");
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /Renamed to "Kept"/,
+  );
+});

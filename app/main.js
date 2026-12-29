@@ -709,7 +709,7 @@ export function createApp(deps) {
    * @param {string} id
    */
   function beginRename(id) {
-    const row = document.querySelector(`#thread-list [data-open="${id}"]`);
+    const row = doc.querySelector(`#thread-list [data-open="${id}"]`);
     const open = row === null ? null : row.querySelector("button.open");
     if (open === null) {
       return;
