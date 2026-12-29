@@ -684,7 +684,9 @@ export function createApp(deps) {
     const archived = model.archiveThread(thread, now());
     await store.putThread(archived);
     await refresh();
-    setNotice(`"${archived.title}" is archived. It is still here, under Archived.`);
+    setNotice(
+      `"${archived.title}" is archived. It is still here, under Archived.`,
+    );
   }
 
   /**
@@ -793,7 +795,11 @@ export function createApp(deps) {
       setNotice("This bonfire has no replies to swap.");
       return;
     }
-    if (!win.confirm("Swap every reply to the other side? This changes who said what.")) {
+    if (
+      !win.confirm(
+        "Swap every reply to the other side? This changes who said what.",
+      )
+    ) {
       return;
     }
     await store.putTurns(model.flipAuthors(turns));

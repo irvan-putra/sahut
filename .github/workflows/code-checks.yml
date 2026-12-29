@@ -44,8 +44,24 @@ jobs:
       # meant no coverage summary at all. This asks for the coverage on its own, whatever the
       # checks said.
       - name: The coverage report, whatever the checks did
+        # The unit run on its own, with the thresholds off: the page's own code is
+        # driven by the browser run below as well, and the gate at the end counts
+        # both. Failing here would fail the job on a figure the gate does not read.
         if: always()
         run: npm run coverage
+      - name: The page in a real browser
+        # Chrome is on the runner image and the harness finds it.
+        if: always()
+        run: node tools/browser-coverage.cjs
+      - name: Fold the browser run into the coverage report
+        if: always()
+        run: npm run coverage:browser
+      - name: Gate the two runs together at every range covered
+        # The thresholds are the ones in .c8rc and they have not moved: what
+        # changed is that the report they judge now includes the page as it runs
+        # in a browser, not only the unit tests with fakes.
+        if: always()
+        run: npm run coverage:gate
       - name: Record this run's coverage in the repository
         # The history lives where the work does: each repository with a gate writes its own
         # point in its own run, and patuh reads those public files. One point per run, keyed on
