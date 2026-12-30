@@ -2016,6 +2016,55 @@ async function driveList({ cdp, sessionId, sleep }) {
   await sleep(900);
 }
 
+// A copy file with one readable bonfire and one that cannot be read: the import
+// has to stop and say so, and it must not keep the half it managed to read.
+async function driveBadImport({ cdp, sessionId, sleep }) {
+  const value = (expression) =>
+    cdp
+      .send(
+        "Runtime.evaluate",
+        { expression, awaitPromise: true, returnByValue: true },
+        sessionId,
+      )
+      .then((r) => r.result.value);
+
+  await sleep(1200);
+  const file = path.join(os.tmpdir(), `sahut-bad-import-${process.pid}.json`);
+  const good = {
+    format: 1,
+    version: 1,
+    exportedAt: new Date(0).toISOString(),
+    thread: { id: "th-good", title: "A bonfire that reads", createdAt: 0, updatedAt: 0 },
+    turns: [],
+  };
+  const bad = "not a bonfire at all";
+  fs.writeFileSync(file, JSON.stringify({ format: "sahut-copy", version: 1, exportedAt: new Date(0).toISOString(), threads: [good, bad] }));
+
+  const doc = await cdp.send("DOM.getDocument", { depth: -1 }, sessionId);
+  const input = await cdp.send(
+    "DOM.querySelector",
+    { nodeId: doc.root.nodeId, selector: "#import-file" },
+    sessionId,
+  );
+  await cdp.send(
+    "DOM.setFileInputFiles",
+    { files: [file], nodeId: input.nodeId },
+    sessionId,
+  );
+  await sleep(1200);
+
+  const seen = await value(`({
+    notice: (document.getElementById("notice") || {}).textContent || "",
+    threads: document.querySelectorAll("#thread-list li").length,
+  })`);
+  fs.rmSync(file, { force: true });
+
+  if (!/could not|not a|wrong|damaged|read/i.test(seen.notice))
+    throw new Error(`sahut coverage: the bad import said nothing: ${JSON.stringify(seen)}`);
+  if (seen.threads !== 0)
+    throw new Error(`sahut coverage: the bad import kept ${seen.threads} bonfire(s) from a file it refused`);
+}
+
 async function driveDowngrade({ cdp, sessionId, sleep }) {
   const value = (expression) =>
     cdp
@@ -2123,6 +2172,7 @@ const PASS_NAMES = [
   "clear",
   "list",
   "downgrade",
+  "badimport",
 ];
 
 async function seedPage({ cdp, sessionId }) {
@@ -2181,6 +2231,15 @@ function runPass(name, origin) {
       ...base,
       settleMs: 1500,
       setup: driveMissingClips,
+      beforeNavigate: seedPage,
+      chromeArgs: GRANTED_CAMERA,
+    });
+  }
+  if (name === "badimport") {
+    return collect({
+      ...base,
+      settleMs: 1500,
+      setup: driveBadImport,
       beforeNavigate: seedPage,
       chromeArgs: GRANTED_CAMERA,
     });
