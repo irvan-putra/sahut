@@ -13,6 +13,9 @@ name: browser coverage
 on:
   push:
     branches: [main]
+    # Same reason as Code checks: a record commit only moves coverage-history.json, and driving a
+    # page whose code did not change spends twenty minutes to measure the same tree (#43).
+    paths-ignore: ["coverage-history.json"]
   pull_request:
   workflow_dispatch:
 

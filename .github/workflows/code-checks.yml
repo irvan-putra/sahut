@@ -9,6 +9,11 @@ name: Code checks
 on:
   push:
     branches: [main]
+    # A record commit moves coverage-history.json and nothing else. Measuring it would produce a
+    # point for a new run id, which the recorder would commit, which would push again: the history
+    # committed to itself in a loop for four commits on 31 December 2026 (#43). Nothing in such a
+    # commit is code, so there is nothing to check and nothing to measure.
+    paths-ignore: ["coverage-history.json"]
   pull_request:
   workflow_dispatch:
 
