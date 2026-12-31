@@ -60,6 +60,46 @@ function serve(root) {
 // The camera steps the page offers, driven from the page itself so the harness
 // does not need to know the DOM: grant, record a moment, stop, and let the
 // device disappear.
+/**
+ * Wait for the page to stop changing, instead of for a number of milliseconds.
+ *
+ * The app is a render loop, so what a step waits for after a click is the DOM going quiet. A
+ * fixed sleep is a guess about how fast the machine is, and a guess that is right on a laptop is
+ * wrong under load, which is how one run of a pass reports a different figure from the next.
+ *
+ * @param {(expression: string) => Promise<any>} value the pass's own evaluate helper
+ * @param {number} quietMs how long the page has to be still
+ * @returns {Promise<boolean>} true when it went quiet, false when it never did
+ */
+const waitForQuiet = (value, quietMs = 150) =>
+  value(`new Promise((resolve) => {
+    let last = Date.now();
+    const observer = new MutationObserver(() => {
+      last = Date.now();
+    });
+    observer.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    });
+    const started = Date.now();
+    const tick = () => {
+      if (Date.now() - last >= ${quietMs}) {
+        observer.disconnect();
+        resolve(true);
+        return;
+      }
+      if (Date.now() - started > 8000) {
+        observer.disconnect();
+        resolve(false);
+        return;
+      }
+      setTimeout(tick, 25);
+    };
+    tick();
+  })`);
+
 async function drive({ cdp, sessionId, sleep }) {
   const evaluate = (expression) =>
     cdp.send("Runtime.evaluate", { expression, awaitPromise: true }, sessionId);
@@ -100,7 +140,7 @@ async function drive({ cdp, sessionId, sleep }) {
   // the name it would take with it, and Download a copy has to say there is nothing to copy rather
   // than write an empty file. That is the first visit, before any bonfire exists.
   await click("clear-open");
-  await sleep(400);
+  await waitForQuiet(value);
   const emptyClearSaid = await value(
     `document.getElementById("clear-what").textContent`,
   );
@@ -118,7 +158,7 @@ async function drive({ cdp, sessionId, sleep }) {
       "sahut coverage: the clear sheet asked for " + JSON.stringify(clearLabel),
     );
   await click("clear-copy");
-  await sleep(600);
+  await waitForQuiet(value);
   const nothingToCopy = await value(
     `document.getElementById("notice-text").textContent.trim()`,
   );
@@ -127,7 +167,7 @@ async function drive({ cdp, sessionId, sleep }) {
       `sahut coverage: Download a copy on an empty browser said ${JSON.stringify(nothingToCopy)}`,
     );
   await click("clear-close");
-  await sleep(300);
+  await waitForQuiet(value);
   await evaluate(`(() => {
     const buttons = [...document.querySelectorAll('button')];
     const byText = (text) => buttons.find((b) => b.textContent.trim().toLowerCase().includes(text));
@@ -147,7 +187,7 @@ async function drive({ cdp, sessionId, sleep }) {
   // A link to an example that is not there any more: a stale share, and the page has to land on the
   // list rather than a blank screen.
   await evaluate(`(() => { location.hash = "#/e/nosuch"; return true; })()`);
-  await sleep(900);
+  await waitForQuiet(value);
   const staleExample = await value(`({
     list: !document.getElementById("threads-view").hidden,
     blank: document.body.innerText.trim().length === 0,
@@ -161,11 +201,11 @@ async function drive({ cdp, sessionId, sleep }) {
   // A bonfire of our own, exported to a file and imported back: the thread model and the thread
   // file both run, which is what a person does when they pass one on.
   await click("new-thread");
-  await sleep(800);
+  await waitForQuiet(value);
   // A bonfire with nothing in it yet: swapping sides has nothing to swap, and the page has to say
   // so in words rather than do nothing.
   await click("swap-sides");
-  await sleep(400);
+  await waitForQuiet(value);
   const nothingToSwap = await value(
     `document.getElementById("notice-text").textContent.trim()`,
   );
@@ -191,7 +231,7 @@ async function drive({ cdp, sessionId, sleep }) {
   // Back to the list with the bonfire still empty: a row for a bonfire nobody has replied in reads
   // "0 replies" and asks the model whose turn it is with nothing to go on.
   await click("own-threads");
-  await sleep(800);
+  await waitForQuiet(value);
   const emptyRow = await value(`(() => {
     const row = document.querySelector("#thread-list [data-open]");
     if (!row) return "no row for the empty bonfire";
@@ -211,7 +251,7 @@ async function drive({ cdp, sessionId, sleep }) {
   // Export with no replies in it first: the page refuses and says why, which is the guard a person
   // sees when they press Export on an empty bonfire.
   await click("export");
-  await sleep(800);
+  await waitForQuiet(value);
   const refusedEmpty = await value(
     `document.getElementById("notice-text").textContent.trim()`,
   );
@@ -502,7 +542,7 @@ async function drive({ cdp, sessionId, sleep }) {
   // Exporting an example: there is nothing of yours in it yet, and the page says how to make it
   // yours rather than writing an empty file.
   await click("export");
-  await sleep(700);
+  await waitForQuiet(value);
   const exampleExport = await value(
     `document.getElementById("notice-text").textContent.trim()`,
   );
@@ -634,7 +674,7 @@ async function drive({ cdp, sessionId, sleep }) {
     `document.getElementById("playing").textContent.trim()`,
   );
   await click("play");
-  await sleep(900);
+  await waitForQuiet(value);
   const playingNow = await value(
     `document.getElementById("playing").textContent.trim()`,
   );
@@ -667,7 +707,7 @@ async function drive({ cdp, sessionId, sleep }) {
   // focus and start the fire from it rather than from the top, which is what a person does when they
   // want to hear one answer again.
   await click("replies");
-  await sleep(600);
+  await waitForQuiet(value);
   // A tap on the sheet itself, not on a reply: nothing happens, and the sheet stays open. Both click
   // handlers start by looking for the thing that was tapped, and this is the arm where there is none.
   await value(`(() => {
@@ -756,7 +796,7 @@ async function drive({ cdp, sessionId, sleep }) {
       "sahut coverage: picking a face in the strip did not start the fire from it",
     );
   await click("play");
-  await sleep(600);
+  await waitForQuiet(value);
 
   // Exporting a bonfire that carries names and people: the file has to say who is in it, which is
   // what the other side needs to read the replies back.
@@ -794,11 +834,11 @@ async function drive({ cdp, sessionId, sleep }) {
   // The list is a sheet over the fire: closing it puts you back on the bonfire you came from, and
   // doing that while the fire is playing stops it, because the stage is no longer showing it.
   await click("play");
-  await sleep(600);
+  await waitForQuiet(value);
   await click("own-threads");
-  await sleep(500);
+  await waitForQuiet(value);
   await click("list-close");
-  await sleep(800);
+  await waitForQuiet(value);
   const backOnFire = await value(
     `document.getElementById("thread-view").hidden`,
   );
@@ -816,7 +856,7 @@ async function drive({ cdp, sessionId, sleep }) {
 
   // Back to the list, where a row can be renamed, archived and restored.
   await click("own-threads");
-  await sleep(900);
+  await waitForQuiet(value);
   // A name field left empty adds nobody, and Escape leaves the title as it was: both are things a
   // person does without meaning anything by it.
   const emptyAdd = await value(`(() => {
@@ -988,7 +1028,7 @@ async function drive({ cdp, sessionId, sleep }) {
     return true;
   })()`);
   await click("clear-open");
-  await sleep(400);
+  await waitForQuiet(value);
   const beforeCopy = fs.readdirSync(downloads).length;
   await click("clear-copy");
   let copied = false;
@@ -1002,7 +1042,7 @@ async function drive({ cdp, sessionId, sleep }) {
   }
   if (!copied) throw new Error("sahut coverage: Download a copy wrote no file");
   await click("clear-close");
-  await sleep(300);
+  await waitForQuiet(value);
 
   // What the page says when the browser lacks a piece, and when the camera will not open. These are
   // the pure functions in app/capabilities.js, imported from the page's own URL so the module that
