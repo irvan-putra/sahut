@@ -2676,6 +2676,14 @@ async function main() {
     const at = args.indexOf(name);
     return at > -1 ? args[at + 1] : null;
   };
+  // The passes this file runs, asked of the file rather than written down again in the workflow.
+  // The stability step used to carry its own list and it left one pass out, which is the hole the
+  // step exists to close: a figure that is the merge of ten passes is only a measurement if all ten
+  // are stable (31 December 2026).
+  if (args.includes("--passes")) {
+    for (const name of PASS_NAMES) console.log(name);
+    return 0;
+  }
   const outFile = flag("--out") ?? path.join(ROOT, "coverage-browser.json");
   const mergeAt = args.indexOf("--merge");
   if (mergeAt > -1) {
