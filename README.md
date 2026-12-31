@@ -62,7 +62,7 @@ people's replies line up in one bonfire instead of both claiming to be you.
 
 Open work, grouped by area. Each line is one issue and the issue holds the detail.
 
-**The page**
+### The page
 
 - [Wire the thread model's actions into the page: three controls, one field, two pieces of plumbing](https://github.com/irvan-putra/sahut/issues/20)
 - [Thread library: rename, search, and a real delete next to archive](https://github.com/irvan-putra/sahut/issues/2)
@@ -72,16 +72,16 @@ Open work, grouped by area. Each line is one issue and the issue holds the detai
 - [A bonfire as a round: which of these people were never there](https://github.com/irvan-putra/sahut/issues/17)
 - [Record size: choose a size, and show the file size before export](https://github.com/irvan-putra/sahut/issues/4)
 
-**On the phone**
+### On the phone
 
 - [Android app: com.vanipy.sahut, opening and writing the same thread file](https://github.com/irvan-putra/sahut/issues/3)
 - [Phone pass: 411x891 layout and screen-reader labels](https://github.com/irvan-putra/sahut/issues/5)
 
-**A fault to fix**
+### A fault to fix
 
 - [A newer database on the device leaves the page blank and silent, which reads as lost bonfires](https://github.com/irvan-putra/sahut/issues/27)
 
-**Checks**
+### Checks
 
 - [Checks: a11y and actionlint in CI, coverage on the check scripts, a mutation check](https://github.com/irvan-putra/sahut/issues/6)
 - [Mutation testing: the gate, the weekly run and the first measurement](https://github.com/irvan-putra/sahut/issues/21)
