@@ -523,7 +523,13 @@ test("a file imported with no name of your own still brings its thread in", () =
   // The name is what marks a reply as yours. A caller that has none passes nothing, and
   // the import still has to work: every reply stays the other side's.
   const incoming = {
-    thread: { id: "t-1", title: "From a file", createdAt: 1, updatedAt: 1, people: [] },
+    thread: {
+      id: "t-1",
+      title: "From a file",
+      createdAt: 1,
+      updatedAt: 1,
+      people: [],
+    },
     turns: [],
   };
   const out = importInto({ local: null, incoming, now: 5 });

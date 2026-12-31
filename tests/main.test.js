@@ -2207,7 +2207,11 @@ test("the person field on a page whose bonfire has gone adds nobody", async () =
   doc.getElementById("person-name").value = "Ada";
   click(doc, "add-person");
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(store.threads.size, 0, "a thread was written for a bonfire that is gone");
+  assert.equal(
+    store.threads.size,
+    0,
+    "a thread was written for a bonfire that is gone",
+  );
 });
 
 test("swap sides on a page with no bonfire open does nothing", async () => {
@@ -2231,7 +2235,10 @@ test("renaming a row twice leaves the field that is already there", async () => 
   field.value = "Half typed";
   doc.querySelector('#thread-list [data-action="rename"]').click();
   assert.equal(doc.querySelectorAll("#thread-list input.rename").length, 1);
-  assert.equal(doc.querySelector("#thread-list input.rename").value, "Half typed");
+  assert.equal(
+    doc.querySelector("#thread-list input.rename").value,
+    "Half typed",
+  );
 });
 
 test("confirming the swap turns every reply to the other side", async () => {
@@ -2245,7 +2252,10 @@ test("confirming the swap turns every reply to the other side", async () => {
   await new Promise((resolve) => setImmediate(resolve));
   const authors = [...store.turns.values()].map((turn) => turn.author);
   assert.deepEqual(authors, ["them", "me"]);
-  assert.match(doc.getElementById("notice-text").textContent, /sides are swapped/);
+  assert.match(
+    doc.getElementById("notice-text").textContent,
+    /sides are swapped/,
+  );
 });
 
 test("archiving a row that left the list while it was reloading does nothing", async () => {
