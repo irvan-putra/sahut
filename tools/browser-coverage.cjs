@@ -1934,6 +1934,117 @@ async function driveClear({ cdp, sessionId, sleep }) {
     );
 }
 
+/**
+ * The reload window: refresh() reloads the list, countTurns() awaits storage for every
+ * thread, and render() has not drawn yet. A tap that lands in that gap is on a row the
+ * list no longer holds, and the page has to do nothing rather than write for a bonfire
+ * that is gone. The unit tests hold the storage promise to open that gap; this holds the
+ * same promise in the page, by answering the turns index with a request that never
+ * settles, and then taps the row that left.
+ */
+async function driveReloadGap({ cdp, sessionId, sleep }) {
+  const value = (expression) =>
+    cdp
+      .send(
+        "Runtime.evaluate",
+        { expression, awaitPromise: true, returnByValue: true },
+        sessionId,
+      )
+      .then((r) => r.result.value);
+  const click = async (id) => {
+    const ok = await value(`(() => {
+      const el = document.getElementById(${JSON.stringify(id)});
+      if (!el) return false;
+      el.click();
+      return true;
+    })()`);
+    if (!ok) throw new Error(`sahut coverage: the page has no #${id} to click`);
+  };
+
+  await sleep(1800);
+  // Two bonfires, so the list can lose one and still have something to reload.
+  await click("own-threads");
+  await sleep(700);
+  await click("new-thread");
+  await sleep(900);
+  await click("own-threads");
+  await sleep(700);
+  await click("new-thread");
+  await sleep(900);
+  await click("own-threads");
+  await sleep(900);
+
+  const gone = await value(`(async () => {
+    const rows = [...document.querySelectorAll("#thread-list [data-open]")];
+    if (rows.length < 2) return "fewer than two rows";
+    const id = rows[0].dataset.open;
+    // Take it out of the database, the way another tab would.
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("sahut");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const transaction = db.transaction("threads", "readwrite");
+      transaction.objectStore("threads").delete(id);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+    db.close();
+    // Hold the refresh where it waits: after the list is reloaded, before it is drawn.
+    const original = IDBIndex.prototype.getAll;
+    IDBIndex.prototype.getAll = function (...args) {
+      if (this.name === "threadId")
+        return { addEventListener() {}, removeEventListener() {}, result: [], error: null };
+      return original.apply(this, args);
+    };
+    return id;
+  })()`);
+  if (typeof gone !== "string" || gone.startsWith("fewer"))
+    throw new Error(`sahut coverage: ${gone}`);
+
+  // Anything the tap throws is the guard failing to do its job: the page reports an
+  // uncaught error, which nothing else in this pass would notice.
+  await value(`(() => {
+    window.__reloadGapErrors = [];
+    window.addEventListener("error", (event) =>
+      window.__reloadGapErrors.push(String(event.message)),
+    );
+    window.addEventListener("unhandledrejection", (event) =>
+      window.__reloadGapErrors.push(String(event.reason)),
+    );
+    return true;
+  })()`);
+
+  // The refresh that reloads the list under the tap.
+  await click("own-threads");
+  await sleep(400);
+
+  const tapped = await value(`(() => {
+    const row = document.querySelector('#thread-list [data-open="${gone}"]');
+    if (!row) return "the row left the page before the tap";
+    const button = row.querySelector('[data-action="archive"]');
+    if (!button) return "the row has no archive button";
+    button.click();
+    return "tapped";
+  })()`);
+  if (tapped !== "tapped") throw new Error(`sahut coverage: ${tapped}`);
+  await sleep(400);
+
+  const notice = await value(
+    `document.getElementById("notice-text").textContent`,
+  );
+  if (notice !== "")
+    throw new Error(
+      `sahut coverage: a bonfire that left the list was archived anyway: ${JSON.stringify(notice)}`,
+    );
+  const thrown = await value(`window.__reloadGapErrors.join(" | ")`);
+  if (thrown !== "")
+    throw new Error(
+      `sahut coverage: the tap on a bonfire that left the list threw instead of doing nothing: ${thrown}`,
+    );
+}
+
 async function driveList({ cdp, sessionId, sleep }) {
   const value = (expression) =>
     cdp
@@ -2190,6 +2301,7 @@ const PASS_NAMES = [
   "list",
   "downgrade",
   "badimport",
+  "reloadgap",
 ];
 
 async function seedPage({ cdp, sessionId }) {
@@ -2270,6 +2382,15 @@ function runPass(name, origin) {
       chromeArgs: GRANTED_CAMERA,
     });
   }
+  if (name === "reloadgap") {
+    return collect({
+      ...base,
+      settleMs: 1500,
+      setup: driveReloadGap,
+      beforeNavigate: seedPage,
+      chromeArgs: GRANTED_CAMERA,
+    });
+  }
   if (name === "list") {
     return collect({
       ...base,
@@ -2319,37 +2440,101 @@ function runPass(name, origin) {
 function mergeScripts(reports) {
   // Keyed by the file's path, not by its URL: each pass runs on its own port, so
   // the same script arrives with a different origin from every pass.
+  //
+  // A pass reports a function's blocks differently from another pass: a block that only one
+  // of them entered is a range the other does not carry at all. Merging range by range, and
+  // keeping a range that only one report has with the count that report gave it, lets a
+  // narrower block with a zero shadow a wider block another pass covered - the count is
+  // lost, and a report with more ranges ends up with fewer covered. So the ranges are
+  // merged as a tree: a range's count is the highest count any report gives it, directly or
+  // through the innermost range of that report which contains it.
   const byUrl = new Map();
+  const span = (f) => {
+    let start = Infinity;
+    let end = -Infinity;
+    for (const range of f.ranges) {
+      start = Math.min(start, range.startOffset);
+      end = Math.max(end, range.endOffset);
+    }
+    return `${f.functionName}@${start}-${end}`;
+  };
+
   for (const report of reports) {
     for (const script of report.scripts) {
       const pathname = new URL(script.url).pathname;
       if (!pathname.startsWith("/app/")) continue;
-      const previous = byUrl.get(pathname);
-      if (!previous) {
-        byUrl.set(pathname, script);
-        continue;
+      let entry = byUrl.get(pathname);
+      if (!entry) {
+        entry = {
+          url: script.url,
+          scriptId: script.scriptId,
+          functions: new Map(),
+        };
+        byUrl.set(pathname, entry);
       }
       for (const fn of script.functions) {
-        const key = (f) =>
-          `${f.functionName}@${f.ranges.length ? f.ranges[0].startOffset : -1}`;
-        const target = previous.functions.find((f) => key(f) === key(fn));
-        if (!target) {
-          previous.functions.push(fn);
-          continue;
+        const key = span(fn);
+        let merged = entry.functions.get(key);
+        if (!merged) {
+          merged = {
+            functionName: fn.functionName,
+            isBlockCoverage: fn.isBlockCoverage,
+            reports: [],
+          };
+          entry.functions.set(key, merged);
         }
-        for (const range of fn.ranges) {
-          const seen = target.ranges.find(
-            (r) =>
-              r.startOffset === range.startOffset &&
-              r.endOffset === range.endOffset,
-          );
-          if (seen) seen.count = Math.max(seen.count, range.count);
-          else target.ranges.push(range);
-        }
+        merged.reports.push(fn.ranges);
       }
     }
   }
-  return [...byUrl.values()];
+
+  const out = [];
+  for (const [pathname, entry] of byUrl) {
+    const functions = [];
+    for (const merged of entry.functions.values()) {
+      const keys = new Map();
+      for (const ranges of merged.reports) {
+        for (const range of ranges) {
+          keys.set(`${range.startOffset}-${range.endOffset}`, {
+            startOffset: range.startOffset,
+            endOffset: range.endOffset,
+          });
+        }
+      }
+      const ranges = [];
+      for (const [key, range] of keys) {
+        let count = 0;
+        for (const reported of merged.reports) {
+          let best = null;
+          for (const candidate of reported) {
+            if (
+              candidate.startOffset <= range.startOffset &&
+              range.endOffset <= candidate.endOffset
+            ) {
+              if (
+                best === null ||
+                candidate.endOffset - candidate.startOffset <
+                  best.endOffset - best.startOffset
+              )
+                best = candidate;
+            }
+          }
+          if (best !== null) count = Math.max(count, best.count);
+        }
+        ranges.push({ ...range, count });
+      }
+      ranges.sort(
+        (a, b) => a.startOffset - b.startOffset || b.endOffset - a.endOffset,
+      );
+      functions.push({
+        functionName: merged.functionName,
+        isBlockCoverage: merged.isBlockCoverage,
+        ranges,
+      });
+    }
+    out.push({ url: entry.url, scriptId: entry.scriptId, functions });
+  }
+  return out;
 }
 
 /**
