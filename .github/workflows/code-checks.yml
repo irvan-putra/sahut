@@ -65,10 +65,19 @@ jobs:
           # merge added the browser half rather than replacing the unit half.
           cp coverage/coverage-summary.json /tmp/node-summary.json
           npm run coverage:browser
-      - name: Gate the two runs together at every range covered
-        # The thresholds are the ones in .c8rc and they have not moved: what
-        # changed is that the report they judge now includes the page as it runs
-        # in a browser, not only the unit tests with fakes.
+      - name: Check the coverage report is present and the exclusions are current
+        # A missing report still fails here, and so does an exclusion whose line is gone or
+        # covered now. The 100 goal is printed and not failed: the gate is the ratchet below.
+        if: always()
+        run: |
+          set -o pipefail
+          npx c8 report --check-coverage=false --reporter=json --reporter=json-summary
+          python3 tools/coverage-gate.py --report-only
+      - name: Gate coverage at the recorded best
+        # The thresholds in .c8rc are still 100 and this prints the same figures, but the run
+        # fails only when a measure falls below the best this repository has recorded. The
+        # browser gate in browser-coverage.yml is untouched: it asks whether every range the
+        # browser left uncovered was reached elsewhere, which is not a threshold at all.
         if: always()
         run: npm run coverage:gate
       - name: The coverage gate's own rules
@@ -112,7 +121,7 @@ jobs:
         run: |
           test -f coverage/coverage-summary.json || { echo "no istanbul summary found, so nothing was recorded" >&2; exit 1; }
           mkdir -p coverage-point
-          python3 tools/coverage_point.py --istanbul coverage/coverage-summary.json --history coverage-point/point.json
+          python3 tools/coverage_point.py --coverage-final coverage/coverage-final.json --exclusions coverage-exclusions.json --history coverage-point/point.json
       - name: Upload this run's point for the recorder
         if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4

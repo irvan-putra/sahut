@@ -72,6 +72,24 @@ def parse_lcov(text):
     return _with_percentages(out)
 
 
+def gate_module():
+    """tools/coverage-gate.py, loaded by path so the point and the gate share one computation."""
+    import importlib.util
+    path = os.path.join(HERE, "coverage-gate.py")
+    spec = importlib.util.spec_from_file_location("coverage_gate", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def parse_c8_final(path, exclusions_path=None):
+    """The counts the gate judges, for a c8 coverage-final.json, exclusions applied."""
+    gate = gate_module()
+    out = _with_percentages(gate.history_counts(path, exclusions_path))
+    out["scope"] = "coverage-gate"
+    return out
+
+
 def parse_istanbul(doc):
     total = (doc or {}).get("total") or {}
     out = {}
@@ -171,6 +189,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="record this run's coverage in this repository")
     ap.add_argument("--jacoco")
     ap.add_argument("--lcov")
+    ap.add_argument("--coverage-final", help="c8's coverage-final.json, judged in the gate's scope")
+    ap.add_argument("--exclusions", default=None, help="the gate's coverage-exclusions.json")
     ap.add_argument("--istanbul")
     ap.add_argument("--history", default=DEFAULT)
     ap.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID"))
@@ -185,6 +205,8 @@ def main(argv=None):
         counts = parse_jacoco(open(args.jacoco, encoding="utf-8").read())
     elif args.lcov:
         counts = parse_lcov(open(args.lcov, encoding="utf-8").read())
+    elif getattr(args, "coverage_final", None):
+        counts = parse_c8_final(args.coverage_final, getattr(args, "exclusions", None))
     elif args.istanbul:
         counts = parse_istanbul(json.load(open(args.istanbul, encoding="utf-8")))
     else:

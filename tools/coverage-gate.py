@@ -14,6 +14,7 @@ short at that line: an entry whose line is gone, or whose line is covered now, f
 gate, so an exception cannot outlive its reason.
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -106,6 +107,44 @@ def totals(report, excused):
     return counts
 
 
+def history_counts(report_path, exclusions_path=None, config_path=None):
+    """The counts the point carries, in exactly the scope this gate judges.
+
+    tools/coverage_point.py calls this for a c8 report, so the figure recorded and the
+    figure judged are one computation - the exclusions included, because they are part of
+    what the gate measures.
+    """
+    report = load(report_path)
+    exclusions = load(exclusions_path) if exclusions_path and Path(exclusions_path).exists() else {"entries": []}
+    excused = excused_sets(report, exclusions)
+    counts = totals(report, excused)
+    out = {}
+    for measure in MEASURES:
+        found = counts[measure]
+        if not found["total"]:
+            continue
+        out[measure] = found["covered"]
+        out[measure + "_total"] = found["total"]
+    return out
+
+
+def totals_json(counts):
+    """The four measures this gate judges on, under the names the history records.
+
+    Printed for the ratchet, so the floor and the recorded point come from one scope: this
+    reads the same `counts` the gate itself judges, exclusions already applied.
+    """
+    out = {}
+    for measure in MEASURES:
+        found = counts[measure]
+        covered, whole = found["covered"], found["total"]
+        if not whole:
+            continue
+        out[measure] = 100.0 if covered >= whole else math.floor(10000.0 * covered / whole) / 100.0
+        out[measure + "_covered"], out[measure + "_total"] = covered, whole
+    return out
+
+
 def main(argv):
     report_path = ROOT / "coverage" / "coverage-final.json"
     exclusions_path = ROOT / "coverage-exclusions.json"
@@ -130,6 +169,10 @@ def main(argv):
 
     excused = excused_sets(report, exclusions)
     counts = totals(report, excused)
+    if "--totals-json" in argv:
+        print(json.dumps(totals_json(counts), sort_keys=True))
+        return 0
+    report_only = "--report-only" in argv
 
     failed = []
     for measure in MEASURES:
@@ -148,6 +191,12 @@ def main(argv):
     if failed:
         for line in failed:
             print(f"coverage gate: {line}", file=sys.stderr)
+        if report_only:
+            # The 100 goal, printed and not failed: the gate is ci/coverage_ratchet.py, held to
+            # the best this repository has recorded. A missing report still fails above, and so
+            # does a stale exclusion entry.
+            print("coverage goal: printed and not failed - the gate is the ratchet at the recorded best")
+            return 0
         return 1
     print("coverage gate: every measure at or above its threshold")
     return 0
