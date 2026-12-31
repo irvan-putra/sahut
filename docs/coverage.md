@@ -7,8 +7,13 @@ throw away what ran before it.
 
 ```sh
 node tools/browser-coverage.cjs      # writes coverage-browser.json
-python3 tools/coverage-gate.py coverage-browser.json
+python3 tools/browser-coverage-gate.py coverage-browser.json \
+  --merged coverage/coverage-final.json
 ```
+
+The browser gate cross-checks the merged report: a range the browser left uncovered is a gap only
+when the merged report does not cover its line either, and the gate prints which report it read and
+what it found there. Without a merged report every uncovered range is a gap again, and it says so.
 
 Read the figure per file. The total is not comparable across changes: V8 records coverage only for
 the functions a page entered, so a drive that opens one more view moves every denominator in the run.

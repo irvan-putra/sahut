@@ -28,6 +28,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install
+        run: npm ci
+      # The unit half, because the gate cross-checks its own gaps against it: a browser range that
+      # the unit tests reach is not a gap, and the gate needs the merged report to know that. Without
+      # this the gate would call the unit run's arms missing, which is what it did until 31 December.
+      - name: The unit run, under c8
+        run: npm run coverage
       - name: The page in a real browser
         # Chrome is on the runner image and the harness finds it; the CDP client is Node's
         # own WebSocket, so there is nothing to install.
@@ -37,10 +46,17 @@ jobs:
         # covered - and that discount must not swallow a real gap. Both directions are tested before
         # the run it judges is trusted.
         run: python3 tools/browser-coverage-gate.test.py
+      - name: Fold the browser run in, so the cross-check has a report to read
+        run: |
+          node tools/browser-into-c8.cjs coverage-browser.json
+          npx c8 report --check-coverage=false --reporter=json --reporter=json-summary
       - name: Gate the figure at every range covered
-        # Not a threshold: the report has to say every range its functions reported was covered, or
-        # the job fails. A missing report is a failure too, not "not measured yet".
-        run: python3 tools/browser-coverage-gate.py coverage-browser.json
+        # Not a threshold: every range a function reported has to be covered, by the browser run or
+        # by the merged report this cross-checks against. A missing report is a failure too, not
+        # "not measured yet". The gate prints which report it read and what it found there.
+        run: |
+          python3 tools/browser-coverage-gate.py coverage-browser.json \
+            --merged coverage/coverage-final.json
       - name: Keep the figure this run measured
         if: always()
         uses: actions/upload-artifact@v4

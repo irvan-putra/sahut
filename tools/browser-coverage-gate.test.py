@@ -28,11 +28,36 @@ def script(url, ranges):
     return {"url": url, "functions": [{"functionName": "f", "ranges": ranges}]}
 
 
-def run(data, cwd):
+def run(data, cwd, merged=None):
     path = pathlib.Path(cwd) / "coverage-browser.json"
     path.write_text(json.dumps(data))
-    done = subprocess.run([sys.executable, str(GATE), str(path)], cwd=cwd, capture_output=True, text=True)
+    argv = [sys.executable, str(GATE), str(path)]
+    if merged:
+        argv += ["--merged", merged]
+    done = subprocess.run(argv, cwd=cwd, capture_output=True, text=True)
     return done.returncode, done.stdout
+
+
+def merged_report(covered_lines, uncovered_lines, path):
+    """A merged c8 report carrying one statement per line, covered or not."""
+    statements = {}
+    counts = {}
+    for index, line in enumerate(sorted(set(covered_lines) | set(uncovered_lines))):
+        statements[str(index)] = {
+            "start": {"line": line, "column": 0},
+            "end": {"line": line, "column": 1},
+        }
+        counts[str(index)] = 1 if line in covered_lines else 0
+    return {
+        str(pathlib.Path(path).resolve()): {
+            "path": str(pathlib.Path(path).resolve()),
+            "statementMap": statements,
+            "s": counts,
+            "branchMap": {},
+            "b": {},
+            "f": {},
+        }
+    }
 
 
 def check(name, fn):
@@ -100,9 +125,71 @@ def a_report_without_ranges_falls_back_to_its_counts():
         assert "app/one.js 2/3" in out, out
 
 
+def a_gap_the_merged_report_covers_does_not_fail():
+    with tempfile.TemporaryDirectory() as tmp:
+        source = pathlib.Path(tmp) / "app" / "one.js"
+        source.parent.mkdir(parents=True)
+        # The zero range starts on line 3.
+        source.write_text("one\ntwo\nthree\nfour\n")
+        data = report(
+            [{"file": "app/one.js", "covered": 1, "total": 2}],
+            [script("http://127.0.0.1:1/app/one.js", [
+                {"startOffset": 0, "endOffset": 20, "count": 1},
+                {"startOffset": 8, "endOffset": 12, "count": 0},
+            ])],
+        )
+        merged = merged_report(covered_lines=[3], uncovered_lines=[], path=source)
+        (pathlib.Path(tmp) / "merged.json").write_text(json.dumps(merged))
+        code, out = run(data, tmp, merged="merged.json")
+        assert code == 0, out
+        assert "cross-checked against merged.json" in out, out
+        assert "1 range(s) the merged report covers" in out, out
+
+
+def a_gap_uncovered_in_both_fails():
+    with tempfile.TemporaryDirectory() as tmp:
+        source = pathlib.Path(tmp) / "app" / "one.js"
+        source.parent.mkdir(parents=True)
+        source.write_text("one\ntwo\nthree\nfour\n")
+        data = report(
+            [{"file": "app/one.js", "covered": 1, "total": 2}],
+            [script("http://127.0.0.1:1/app/one.js", [
+                {"startOffset": 0, "endOffset": 20, "count": 1},
+                {"startOffset": 8, "endOffset": 12, "count": 0},
+            ])],
+        )
+        merged = merged_report(covered_lines=[], uncovered_lines=[3], path=source)
+        (pathlib.Path(tmp) / "merged.json").write_text(json.dumps(merged))
+        code, out = run(data, tmp, merged="merged.json")
+        assert code != 0, out
+        assert "1 file(s) with at least one uncovered range" in out, out
+
+
+def a_gap_the_merged_report_does_not_carry_fails():
+    with tempfile.TemporaryDirectory() as tmp:
+        source = pathlib.Path(tmp) / "app" / "one.js"
+        source.parent.mkdir(parents=True)
+        source.write_text("one\ntwo\nthree\nfour\n")
+        data = report(
+            [{"file": "app/one.js", "covered": 1, "total": 2}],
+            [script("http://127.0.0.1:1/app/one.js", [
+                {"startOffset": 0, "endOffset": 20, "count": 1},
+                {"startOffset": 8, "endOffset": 12, "count": 0},
+            ])],
+        )
+        merged = merged_report(covered_lines=[9], uncovered_lines=[], path=source)
+        (pathlib.Path(tmp) / "merged.json").write_text(json.dumps(merged))
+        code, out = run(data, tmp, merged="merged.json")
+        assert code != 0, out
+        assert "1 file(s) with at least one uncovered range" in out, out
+
+
 check("a zero block whose children all ran is discounted", a_zero_block_whose_children_all_ran_is_discounted)
 check("a zero block with an uncovered child still fails", a_zero_block_with_an_uncovered_child_still_fails)
 check("a leaf range nothing reached still fails", a_leaf_range_nothing_reached_still_fails)
 check("a report without ranges falls back to its counts", a_report_without_ranges_falls_back_to_its_counts)
+check("a gap the merged report covers does not fail", a_gap_the_merged_report_covers_does_not_fail)
+check("a gap uncovered in both fails", a_gap_uncovered_in_both_fails)
+check("a gap the merged report does not carry fails", a_gap_the_merged_report_does_not_carry_fails)
 
 print(f"browser-coverage-gate: {checks} checks passed")
