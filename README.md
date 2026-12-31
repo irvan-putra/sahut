@@ -60,26 +60,31 @@ people's replies line up in one bonfire instead of both claiming to be you.
 
 ## Roadmap
 
-One line per item, each pointing at its issue. Detail lives in the issue.
+Open work, grouped by area. Each line is one issue and the issue holds the detail.
 
-- [Example bonfires on the home](https://github.com/irvan-putra/sahut/issues/7)
-- [First web build: record, keep the bonfire on the device, export and import, play back in order](https://github.com/irvan-putra/sahut/issues/1)
-- [Bonfire library: rename, search, and a real delete](https://github.com/irvan-putra/sahut/issues/2)
-- [Archive a bonfire: out of the page for now, and what it needs to come back](https://github.com/irvan-putra/sahut/issues/12)
-- [Android app: `com.vanipy.sahut`, opening and writing the same bonfire file](https://github.com/irvan-putra/sahut/issues/3)
-- [Record size: choose a size, and show the file size before export](https://github.com/irvan-putra/sahut/issues/4)
-- [Phone pass: 411x891 layout and screen-reader labels](https://github.com/irvan-putra/sahut/issues/5)
-- [Checks: a11y, actionlint and a browser smoke test in CI, coverage on the check scripts, a mutation check](https://github.com/irvan-putra/sahut/issues/6)
+**The page**
+
+- [Wire the thread model's actions into the page: three controls, one field, two pieces of plumbing](https://github.com/irvan-putra/sahut/issues/20)
+- [Thread library: rename, search, and a real delete next to archive](https://github.com/irvan-putra/sahut/issues/2)
+- [Archive a thread: out of the page for now, and what it needs to come back](https://github.com/irvan-putra/sahut/issues/12)
+- [Group threads: more than two people in one thread](https://github.com/irvan-putra/sahut/issues/15)
+- [Text for a reply: on-device transcription, so a bonfire can be read](https://github.com/irvan-putra/sahut/issues/16)
 - [A bonfire as a round: which of these people were never there](https://github.com/irvan-putra/sahut/issues/17)
+- [Record size: choose a size, and show the file size before export](https://github.com/irvan-putra/sahut/issues/4)
 
-- [#2 thread library: rename, search, and a real delete next to archive](https://github.com/irvan-putra/sahut/issues/2)
-- [#3 android app: com.vanipy.sahut, opening and writing the same thread file](https://github.com/irvan-putra/sahut/issues/3)
-- [#6 checks: a11y and actionlint in CI, coverage on the check scripts, a mutation check](https://github.com/irvan-putra/sahut/issues/6)
-- [#12 Archive a thread: out of the page for now, and what it needs to come back](https://github.com/irvan-putra/sahut/issues/12)
-- [#15 Group threads: more than two people in one thread](https://github.com/irvan-putra/sahut/issues/15)
-- [#16 Text for a reply: on-device transcription, so a bonfire can be read](https://github.com/irvan-putra/sahut/issues/16)
-- [#18 Collect coverage from a real browser: the camera path cannot be faked](https://github.com/irvan-putra/sahut/issues/18)
-- [#21 Mutation testing: the gate, the weekly run and the first measurement](https://github.com/irvan-putra/sahut/issues/21)
+**On the phone**
+
+- [Android app: com.vanipy.sahut, opening and writing the same thread file](https://github.com/irvan-putra/sahut/issues/3)
+- [Phone pass: 411x891 layout and screen-reader labels](https://github.com/irvan-putra/sahut/issues/5)
+
+**A fault to fix**
+
+- [A newer database on the device leaves the page blank and silent, which reads as lost bonfires](https://github.com/irvan-putra/sahut/issues/27)
+
+**Checks**
+
+- [Checks: a11y and actionlint in CI, coverage on the check scripts, a mutation check](https://github.com/irvan-putra/sahut/issues/6)
+- [Mutation testing: the gate, the weekly run and the first measurement](https://github.com/irvan-putra/sahut/issues/21)
 
 ## The bonfire file
 
