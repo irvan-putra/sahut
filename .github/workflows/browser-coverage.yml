@@ -41,6 +41,11 @@ jobs:
         # Chrome is on the runner image and the harness finds it; the CDP client is Node's
         # own WebSocket, so there is nothing to install.
         run: node tools/browser-coverage.cjs
+      - name: Two runs of the drive pass have to agree
+        # A pass whose figure moves between runs of the same tree cannot be compared across
+        # changes, and the move is invisible in any single run. A run that dies is reported as a
+        # run that died, not as instability.
+        run: node tools/browser-coverage.cjs --stability drive
       - name: The gate's own rules
         # The gate discounts one shape - a block V8 reports at zero while every range inside it is
         # covered - and that discount must not swallow a real gap. Both directions are tested before

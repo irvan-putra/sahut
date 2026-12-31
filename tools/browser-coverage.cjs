@@ -2488,6 +2488,52 @@ function runPass(name, origin) {
  * @param {any[]} reports
  * @returns {any[]}
  */
+/**
+ * The per-file figures of two runs, compared: a pass is stable when every file reports the same
+ * covered and total counts both times.
+ * @param {any} first
+ * @param {any} second
+ * @returns {string[]} one line per file that moved
+ */
+function compareFigures(first, second) {
+  const byFile = (report) => {
+    const out = new Map();
+    for (const script of report.scripts) {
+      let covered = 0;
+      let total = 0;
+      for (const fn of script.functions) {
+        for (const range of fn.ranges) {
+          total += 1;
+          if (range.count > 0) covered += 1;
+        }
+      }
+      out.set(new URL(script.url).pathname, {
+        file: new URL(script.url).pathname,
+        covered,
+        total,
+      });
+    }
+    return out;
+  };
+  const a = byFile(first);
+  const b = byFile(second);
+  const differences = [];
+  for (const name of new Set([...a.keys(), ...b.keys()])) {
+    const one = a.get(name);
+    const two = b.get(name);
+    if (!one || !two) {
+      differences.push(`${name}: reported by one run and not the other`);
+      continue;
+    }
+    if (one.covered !== two.covered || one.total !== two.total) {
+      differences.push(
+        `${name}: ${one.covered}/${one.total} then ${two.covered}/${two.total}`,
+      );
+    }
+  }
+  return differences;
+}
+
 function mergeScripts(reports) {
   // Keyed by the file's path, not by its URL: each pass runs on its own port, so
   // the same script arrives with a different origin from every pass.
@@ -2653,6 +2699,52 @@ async function main() {
 
   const only = flag("--pass");
   const names = only === null ? PASS_NAMES : [only];
+
+  // Two runs of one pass have to report the same figures. A pass whose figure moves between
+  // runs of the same tree is a pass whose numbers cannot be compared across changes, and the
+  // move is invisible in any single run: one sample looks like a measurement. This is the check
+  // that makes the rest of the figure mean something, which is why it is worth more than the
+  // number it guards.
+  const stability = flag("--stability");
+  if (stability !== null) {
+    const server = await serve(ROOT);
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    try {
+      let first;
+      let second;
+      try {
+        first = await runPass(stability, origin);
+        second = await runPass(stability, origin);
+      } catch (error) {
+        // A run that dies is its own failure and says so: reading it as instability would send
+        // whoever reads this looking for a figure that moved, when what happened is that there
+        // is no figure at all.
+        console.error(
+          `browser coverage: ${stability} did not finish, so there are no two figures to compare: ${error.message}`,
+        );
+        return 1;
+      }
+      const differences = compareFigures(first, second);
+      if (differences.length) {
+        console.error(
+          `browser coverage: ${stability} reported different figures on two runs of the same tree`,
+        );
+        for (const line of differences) console.error(`  ${line}`);
+        return 1;
+      }
+      console.log(
+        `browser coverage: ${stability} reported the same figures on two runs`,
+      );
+      console.log(
+        "browser coverage: a stable figure is not the highest one - the drive pass pins the clear " +
+          "sheet's words, so it exercises one of the two phrases and the other arm's range is " +
+          "carried by the unit tests and the browser gate's cross-check, not by this pass",
+      );
+      return 0;
+    } finally {
+      server.close();
+    }
+  }
   const server = await serve(ROOT);
   const origin = `http://127.0.0.1:${server.address().port}`;
   try {
