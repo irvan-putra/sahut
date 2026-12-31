@@ -2177,3 +2177,161 @@ test("a bonfire is renamed from its row", async () => {
     /Renamed to "Kept"/,
   );
 });
+
+test("declining the swap leaves every reply where it was", async () => {
+  const store = await seededStore(twoTurns());
+  const { app, doc, window } = setup({ store });
+  await app.start();
+  doc.querySelector("#thread-list [data-action='open']").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  window.confirm = () => false;
+  click(doc, "swap-sides");
+  await new Promise((resolve) => setImmediate(resolve));
+  const authors = [...store.turns.values()].map((turn) => turn.author);
+  assert.deepEqual(authors, ["me", "them"]);
+  assert.equal(doc.getElementById("notice-text").textContent, "");
+});
+
+test("the person field on a page whose bonfire has gone adds nobody", async () => {
+  // The bonfire is open, then it is deleted somewhere else and the page reloads: the
+  // thread view is still on screen with its person field, and there is no thread behind
+  // it. Adding a person then has nowhere to go.
+  const store = await seededStore();
+  const { app, doc } = setup({ store });
+  await app.start();
+  doc.querySelector("#thread-list [data-action='open']").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  store.threads.delete("th-1");
+  click(doc, "own-threads");
+  await new Promise((resolve) => setImmediate(resolve));
+  doc.getElementById("person-name").value = "Ada";
+  click(doc, "add-person");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.threads.size, 0, "a thread was written for a bonfire that is gone");
+});
+
+test("swap sides on a page with no bonfire open does nothing", async () => {
+  const { app, doc, store } = setup({ store: await seededStore(twoTurns()) });
+  await app.start();
+  click(doc, "swap-sides");
+  await new Promise((resolve) => setImmediate(resolve));
+  const authors = [...store.turns.values()].map((turn) => turn.author);
+  assert.deepEqual(authors, ["me", "them"]);
+});
+
+test("renaming a row twice leaves the field that is already there", async () => {
+  // The first Rename replaces the row's open button with a field. A second Rename has no
+  // button to replace, so it must leave the field alone rather than lose what is typed.
+  const { app, doc } = setup({ store: await seededStore() });
+  await app.start();
+  click(doc, "own-threads");
+  await new Promise((resolve) => setImmediate(resolve));
+  doc.querySelector('#thread-list [data-action="rename"]').click();
+  const field = doc.querySelector("#thread-list input.rename");
+  field.value = "Half typed";
+  doc.querySelector('#thread-list [data-action="rename"]').click();
+  assert.equal(doc.querySelectorAll("#thread-list input.rename").length, 1);
+  assert.equal(doc.querySelector("#thread-list input.rename").value, "Half typed");
+});
+
+test("confirming the swap turns every reply to the other side", async () => {
+  const store = await seededStore(twoTurns());
+  const { app, doc, window } = setup({ store });
+  await app.start();
+  doc.querySelector("#thread-list [data-action='open']").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  window.confirm = () => true;
+  click(doc, "swap-sides");
+  await new Promise((resolve) => setImmediate(resolve));
+  const authors = [...store.turns.values()].map((turn) => turn.author);
+  assert.deepEqual(authors, ["them", "me"]);
+  assert.match(doc.getElementById("notice-text").textContent, /sides are swapped/);
+});
+
+test("archiving a row that left the list while it was reloading does nothing", async () => {
+  // refresh() reloads the list and then draws it, and the reload can take a moment: a tap
+  // that lands in that gap is on a row the list no longer holds. It must not write, and it
+  // must not claim the bonfire was archived.
+  const store = await seededStore();
+  await store.putThread(threadFixture({ id: "th-2", title: "Two" }));
+  const { app, doc } = setup({ store });
+  await app.start();
+  click(doc, "own-threads");
+  await new Promise((resolve) => setImmediate(resolve));
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  store.turnsFor = async () => held;
+  store.threads.delete("th-1");
+  click(doc, "own-threads");
+  await new Promise((resolve) => setImmediate(resolve));
+  const archive = doc.querySelector(
+    '#thread-list [data-action="archive"][data-id="th-1"]',
+  );
+  assert.ok(archive, "the row that left the list is not on the page");
+  archive.click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("notice-text").textContent, "");
+  assert.equal(store.threads.has("th-1"), false);
+  release([]);
+  await new Promise((resolve) => setImmediate(resolve));
+});
+
+test("restoring a row that left the list while it was reloading does nothing", async () => {
+  const store = fakeStore();
+  await store.putThread(threadFixture({ archived: true }));
+  await store.putThread(threadFixture({ id: "th-2", title: "Two" }));
+  const { app, doc } = setup({ store });
+  await app.start();
+  await new Promise((resolve) => setImmediate(resolve));
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  store.turnsFor = async () => held;
+  store.threads.delete("th-1");
+  click(doc, "own-threads");
+  await new Promise((resolve) => setImmediate(resolve));
+  const restore = doc.querySelector(
+    '#thread-list [data-action="restore"][data-id="th-1"]',
+  );
+  assert.ok(restore, "the archived row that left the list is not on the page");
+  restore.click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("notice-text").textContent, "");
+  release([]);
+  await new Promise((resolve) => setImmediate(resolve));
+});
+
+test("a name typed into a row that left the list while it was reloading is not saved", async () => {
+  const store = await seededStore();
+  await store.putThread(threadFixture({ id: "th-2", title: "Two" }));
+  const { app, doc } = setup({ store });
+  await app.start();
+  click(doc, "own-threads");
+  await new Promise((resolve) => setImmediate(resolve));
+  doc.querySelector('#thread-list [data-action="rename"]').click();
+  const field = doc.querySelector("#thread-list input.rename");
+  assert.ok(field, "the row did not become a field");
+  field.value = "Not saved";
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  store.turnsFor = async () => held;
+  store.threads.delete("th-1");
+  click(doc, "own-threads");
+  await new Promise((resolve) => setImmediate(resolve));
+  field.dispatchEvent(
+    new doc.defaultView.KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+    }),
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.getElementById("notice-text").textContent, "");
+  assert.equal(store.threads.has("th-1"), false);
+  release([]);
+  await new Promise((resolve) => setImmediate(resolve));
+});
