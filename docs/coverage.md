@@ -64,3 +64,31 @@ thread.js: `sideLabel`'s unnamed arms (5), `importInto` (4), `fileSpeaker`'s fal
 
 The recorder's and storage's error paths are the same class as the rest: a person meets them when a
 device or a database refuses, and they need the browser put in that state rather than a fake.
+
+## One arm that cannot be reached, 31 December 2026
+
+`beginRename` reads `row === null ? null : row.querySelector("button.open")`. The null arm is in
+`coverage-exclusions.json`, which `tools/coverage-gate.py` prints above its verdict on every run;
+this is what was tried before it was entered.
+
+The guard runs from `onThreadListClick`, which is a listener on `#thread-list`. For it to run with
+`row === null`, a click would have to reach that listener from a target inside `#thread-list` while
+no element inside `#thread-list` carries that `data-open`. The Rename button is built as a child of
+the row and the row is the element that carries `data-open`, so a button inside the list always has
+its row inside the list; and a button outside the list never reaches a delegated listener at all.
+A detached button's click does not bubble to `#thread-list`, which is the same fact from the other
+side.
+
+The sequence that looks like it should reach this - a row leaving the list under the click - is the
+reload window, and it lands one guard further on: `refresh()` reloads `state.threads`, `countTurns()`
+awaits storage, and `render()` has not yet drawn, so the row is still in the document when the click
+arrives. Seven tests drive that window (the archive, restore and rename-save cases in
+`tests/main.test.js`), and they cover the `thread === undefined` arms rather than this one.
+
+## Exclusions are printed, not commented
+
+c8 can excuse a range only with a comment in the source, which a reader of the figure never sees.
+So an exception lives in `coverage-exclusions.json` instead: each entry names the file, the measure,
+the line and the argument, `tools/coverage-gate.py` prints every entry above the verdict, and an
+entry whose line is gone or covered now fails the gate. `npm run coverage:gate` runs the report and
+the gate together; `python3 tools/test_coverage_gate.py` tests the gate's own rules.

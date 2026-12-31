@@ -1,0 +1,11 @@
+{
+  "why_this_file": "Ranges a green run cannot credit, each with the reason it cannot, printed by tools/coverage-gate.py above every verdict. An entry excuses only what is short at its line; an entry whose line is gone, or covered now, fails the gate.",
+  "entries": [
+    {
+      "file": "app/main.js",
+      "measure": "branch",
+      "line": 713,
+      "why": "beginRename's `row === null` arm cannot be reached: the guard runs from a click delegated on #thread-list, the Rename button is a child of the row, and the row is the element carrying data-open, so a click can only arrive while its row is in the list; a button outside the list never reaches the listener. The sequence that looks like it should reach this - a row leaving the list under the click - is the reload window, and it lands on the thread === undefined arms the reload-window tests drive. Tried: seven unit tests over that window, and a browser pass was considered and rejected because it would have to manufacture a DOM the app never produces."
+    }
+  ]
+}

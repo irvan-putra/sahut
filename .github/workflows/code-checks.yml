@@ -66,6 +66,9 @@ jobs:
         # in a browser, not only the unit tests with fakes.
         if: always()
         run: npm run coverage:gate
+      - name: The coverage gate's own rules
+        if: always()
+        run: python3 tools/test_coverage_gate.py
       - name: The merge must not lose counts
         # A fold into a temp directory with no unit run in it reports the browser half as
         # the whole measurement: the figure falls below the unit run's own and nothing says
