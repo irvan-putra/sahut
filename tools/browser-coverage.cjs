@@ -139,6 +139,7 @@ async function drive({ cdp, sessionId, sleep }) {
   // A browser nobody has used yet: the clear control has to say there is nothing to remove, name
   // the name it would take with it, and Download a copy has to say there is nothing to copy rather
   // than write an empty file. That is the first visit, before any bonfire exists.
+  await value("globalThis.__resetSeed(); true");
   await click("clear-open");
   await waitForQuiet(value);
   const emptyClearSaid = await value(
@@ -1027,6 +1028,7 @@ async function drive({ cdp, sessionId, sleep }) {
     if (close && !document.getElementById("notice").hidden) close.click();
     return true;
   })()`);
+  await value("globalThis.__resetSeed(); true");
   await click("clear-open");
   await waitForQuiet(value);
   const beforeCopy = fs.readdirSync(downloads).length;
@@ -1456,12 +1458,21 @@ async function drive({ cdp, sessionId, sleep }) {
 // people - so a figure taken once is one sample of a distribution: two runs of the same tree read
 // 520/664 and 522/665. A gate whose number depends on which words a sheet picked stops meaning
 // anything between heads, so the run gives the page a seeded generator before its scripts load.
+// The page's random, seeded so a run can be repeated. The reset is exposed on the window
+// because the app captures `Math.random` when it is created (`deps.random ?? Math.random`), so
+// replacing the property later leaves the app holding the function it took: only the same
+// generator can be rewound. A pass that needs the same draws at a point in its own sequence
+// calls window.__resetSeed() rather than reassigning Math.random, which does nothing.
 const SEEDED_RANDOM = `
   (() => {
     let seed = 0x2f6e2b1;
-    Math.random = () => {
+    const random = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
+    };
+    Math.random = random;
+    globalThis.__resetSeed = () => {
+      seed = 0x2f6e2b1;
     };
   })();
 `;
@@ -2383,12 +2394,12 @@ function runPass(name, origin) {
       beforeNavigate: async ({ cdp, sessionId }) => {
         await seedPage({ cdp, sessionId });
         await cdp.send("Browser.setPermission", {
-          permission: { name: "videoCapture" },
+          permission: { name: "camera" },
           setting: "denied",
           origin,
         });
         await cdp.send("Browser.setPermission", {
-          permission: { name: "audioCapture" },
+          permission: { name: "microphone" },
           setting: "denied",
           origin,
         });

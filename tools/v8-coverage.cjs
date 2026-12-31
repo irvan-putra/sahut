@@ -92,6 +92,7 @@ function connect(wsUrl) {
 async function collect({
   url,
   setup,
+  beforeNavigate,
   settleMs = 1500,
   origin,
   chromeArgs = [],
@@ -155,6 +156,12 @@ async function collect({
       { callCount: true, detailed: true },
       sessionId,
     );
+
+    // Before the page loads, not after: every pass that seeds the page's random or sets a
+    // browser permission passes a beforeNavigate, and until this call was added the option was
+    // accepted and dropped - so the seeded random the documentation promises was never in
+    // effect, and a run's words came out differently every time.
+    if (beforeNavigate) await beforeNavigate({ cdp, sessionId });
 
     await cdp.send("Page.navigate", { url }, sessionId);
     await cdp.waitFor("Page.loadEventFired");
