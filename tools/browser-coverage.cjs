@@ -2034,11 +2034,24 @@ async function driveBadImport({ cdp, sessionId, sleep }) {
     format: 1,
     version: 1,
     exportedAt: new Date(0).toISOString(),
-    thread: { id: "th-good", title: "A bonfire that reads", createdAt: 0, updatedAt: 0 },
+    thread: {
+      id: "th-good",
+      title: "A bonfire that reads",
+      createdAt: 0,
+      updatedAt: 0,
+    },
     turns: [],
   };
   const bad = "not a bonfire at all";
-  fs.writeFileSync(file, JSON.stringify({ format: "sahut-copy", version: 1, exportedAt: new Date(0).toISOString(), threads: [good, bad] }));
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      format: "sahut-copy",
+      version: 1,
+      exportedAt: new Date(0).toISOString(),
+      threads: [good, bad],
+    }),
+  );
 
   const doc = await cdp.send("DOM.getDocument", { depth: -1 }, sessionId);
   const input = await cdp.send(
@@ -2060,9 +2073,13 @@ async function driveBadImport({ cdp, sessionId, sleep }) {
   fs.rmSync(file, { force: true });
 
   if (!/could not|not a|wrong|damaged|read/i.test(seen.notice))
-    throw new Error(`sahut coverage: the bad import said nothing: ${JSON.stringify(seen)}`);
+    throw new Error(
+      `sahut coverage: the bad import said nothing: ${JSON.stringify(seen)}`,
+    );
   if (seen.threads !== 0)
-    throw new Error(`sahut coverage: the bad import kept ${seen.threads} bonfire(s) from a file it refused`);
+    throw new Error(
+      `sahut coverage: the bad import kept ${seen.threads} bonfire(s) from a file it refused`,
+    );
 }
 
 async function driveDowngrade({ cdp, sessionId, sleep }) {
