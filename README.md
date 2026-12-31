@@ -81,7 +81,7 @@ Open work, grouped by area. Each line is one issue and the issue holds the detai
 
 - [A newer database on the device leaves the page blank and silent, which reads as lost bonfires](https://github.com/irvan-putra/sahut/issues/27)
 
-### Checks
+### The checks
 
 - [Checks: a11y and actionlint in CI, coverage on the check scripts, a mutation check](https://github.com/irvan-putra/sahut/issues/6)
 - [Mutation testing: the gate, the weekly run and the first measurement](https://github.com/irvan-putra/sahut/issues/21)
