@@ -16,6 +16,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
+const BROWSER_BLOCK = "coverage-browser-0-0.json";
 
 function main(argv) {
   const [reportFile, tempArg] = argv;
@@ -32,6 +33,23 @@ function main(argv) {
     return 1;
   }
   const temp = tempArg || path.join(ROOT, "coverage", "tmp");
+  // A fold into a temp directory with no node run in it does not merge two halves: c8
+  // then reads the browser block as the whole measurement, which reports a figure that
+  // is lower than the node run's own and says nothing about why. c8 puts its raw data
+  // under --reports-dir when that flag is passed, so this is easy to do by accident.
+  const nodeRaw = fs.existsSync(temp)
+    ? fs
+        .readdirSync(temp)
+        .filter((name) => name.endsWith(".json") && name !== BROWSER_BLOCK)
+    : [];
+  if (nodeRaw.length === 0) {
+    console.error(
+      `browser-into-c8: ${temp} holds no c8 raw data, so folding the browser run in ` +
+        `would report the browser half as the whole measurement. Run the unit tests ` +
+        `under c8 into this same directory and fold again.`,
+    );
+    return 1;
+  }
   const report = JSON.parse(fs.readFileSync(reportFile, "utf8"));
   const result = [];
   for (const script of report.scripts || []) {
@@ -51,7 +69,7 @@ function main(argv) {
     return 1;
   }
   fs.mkdirSync(temp, { recursive: true });
-  const out = path.join(temp, "coverage-browser-0-0.json");
+  const out = path.join(temp, BROWSER_BLOCK);
   fs.writeFileSync(out, JSON.stringify({ result }));
   console.log(
     `browser-into-c8: ${result.length} script(s) from the browser run folded in at ${out}`,

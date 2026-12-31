@@ -55,13 +55,45 @@ jobs:
         run: node tools/browser-coverage.cjs
       - name: Fold the browser run into the coverage report
         if: always()
-        run: npm run coverage:browser
+        run: |
+          # Keep the unit run's own summary, so the step after the gate can prove the
+          # merge added the browser half rather than replacing the unit half.
+          cp coverage/coverage-summary.json /tmp/node-summary.json
+          npm run coverage:browser
       - name: Gate the two runs together at every range covered
         # The thresholds are the ones in .c8rc and they have not moved: what
         # changed is that the report they judge now includes the page as it runs
         # in a browser, not only the unit tests with fakes.
         if: always()
         run: npm run coverage:gate
+      - name: The merge must not lose counts
+        # A fold into a temp directory with no unit run in it reports the browser half as
+        # the whole measurement: the figure falls below the unit run's own and nothing says
+        # why. tools/browser-into-c8.cjs refuses that fold; this checks the arithmetic, so
+        # any other way the merge can drop a half fails here instead of being read as work
+        # that is missing.
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          node = json.load(open("/tmp/node-summary.json"))["total"]
+          merged = json.load(open("coverage/coverage-summary.json"))["total"]
+          lost = []
+          for measure in ("statements", "branches", "functions"):
+              if merged[measure]["covered"] < node[measure]["covered"]:
+                  lost.append(
+                      f"{measure}: merged {merged[measure]['covered']} < unit run {node[measure]['covered']}"
+                  )
+          if lost:
+              print("coverage merge: the merged report lost counts the unit run had")
+              for line in lost:
+                  print(f"  {line}")
+              sys.exit(1)
+          print(
+              "coverage merge: the merged report counts at least what the unit run did "
+              f"({merged['statements']['covered']} statements, {merged['branches']['covered']} branches)"
+          )
+          PY
       - name: Record this run's coverage in the repository
         # The history lives where the work does: each repository with a gate writes its own
         # point in its own run, and patuh reads those public files. One point per run, keyed on
