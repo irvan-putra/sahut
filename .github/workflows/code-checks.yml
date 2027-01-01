@@ -122,6 +122,19 @@ jobs:
           test -f coverage/coverage-summary.json || { echo "no istanbul summary found, so nothing was recorded" >&2; exit 1; }
           mkdir -p coverage-point
           python3 tools/coverage_point.py --coverage-final coverage/coverage-final.json --exclusions coverage-exclusions.json --history coverage-point/point.json --source-path app
+      - name: Keep the bombadil trace
+        # A failing walk prints a replay command naming .tools/bombadil/trace.bin, and until this
+        # step existed that file died with the runner: the unhandled rejection in #52 could not be
+        # replayed afterwards, because the run's artifacts held the coverage point and nothing else.
+        # always(), and ignored when the file is absent, so a repository that runs no walk is not a
+        # red here.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bombadil-trace
+          path: .tools/bombadil/trace.bin
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload this run's point for the recorder
         if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
