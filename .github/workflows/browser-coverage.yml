@@ -15,7 +15,8 @@ on:
     branches: [main]
     # Same reason as Code checks: a record commit only moves a record file, and driving a page
     # whose code did not change spends twenty minutes to measure the same tree (#43).
-    paths-ignore: ["coverage-history.json", "tools/browser-coverage-stability.json"]
+    paths-ignore:
+      ["coverage-history.json", "tools/browser-coverage-stability.json"]
   pull_request:
   workflow_dispatch:
 

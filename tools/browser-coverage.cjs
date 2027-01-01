@@ -2540,7 +2540,9 @@ function movementOf(first, second) {
 
 /** A hash of the files a run measured, so two runs can be known to have measured one tree. */
 function sourceHash(report) {
-  const paths = [...figuresByFile(report).keys()].map((p) => p.replace(/^\//, "")).sort();
+  const paths = [...figuresByFile(report).keys()]
+    .map((p) => p.replace(/^\//, ""))
+    .sort();
   const pairs = [];
   for (const one of paths) {
     const abs = path.join(ROOT, one);
@@ -2562,7 +2564,10 @@ function sourceHash(report) {
 // What each pass has been seen to move by, and the pair of runs that showed it. The tolerance is
 // read from this record and never from the run being judged: a run that widened it and then
 // passed on it would excuse itself.
-const STABILITY_RECORD = path.join(__dirname, "browser-coverage-stability.json");
+const STABILITY_RECORD = path.join(
+  __dirname,
+  "browser-coverage-stability.json",
+);
 
 function readStability() {
   try {
@@ -2826,12 +2831,16 @@ async function main() {
       // that. So the tolerance is what this pass has been seen to move by, read from any pair ever
       // recorded and applied at every tree - a new stage does not make it a different instrument.
       const tolerance = (before && before.tolerance) || 0;
-      const from = before && before.pair ? before.pair : "no pair measured a move yet";
+      const from =
+        before && before.pair ? before.pair : "no pair measured a move yet";
       const pair =
         sameSource || !before || !before.source
           ? from
           : `${from} - a different source than this tree's, because the jitter is the instrument's and not the code's`;
-      const measured = [...figuresByFile(first).values()].reduce((sum, one) => sum + one.total, 0);
+      const measured = [...figuresByFile(first).values()].reduce(
+        (sum, one) => sum + one.total,
+        0,
+      );
       const share = measured ? (100 * tolerance) / measured : 0;
       console.log(
         `browser coverage: ${stability} moved ${movement} between two runs of this tree, ` +
@@ -2844,7 +2853,8 @@ async function main() {
       // The figures are observations whether or not they pass, so the record learns from both; the
       // verdict is the check. It widens only from a pair of runs of one tree, never from a move seen
       // at a tree nobody has measured twice.
-      const widened = sameSource && Number.isFinite(movement) && movement > tolerance;
+      const widened =
+        sameSource && Number.isFinite(movement) && movement > tolerance;
       record.passes[stability] = {
         tolerance: widened ? movement : tolerance,
         source,
