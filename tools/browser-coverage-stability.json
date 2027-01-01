@@ -6,6 +6,51 @@
       "tolerance": 1,
       "source": "cf2aad496b0a96489338b6ba1386a32816f63994f684b22407a9143d94d3f5e3",
       "pair": "app/main.js 314/371 then 315/372 - drive measured twice on the same tree in run 53094710096, 1 January 2027"
+    },
+    "refused": {
+      "tolerance": 0,
+      "source": "cf2aad496b0a96489338b6ba1386a32816f63994f684b22407a9143d94d3f5e3",
+      "pair": "no file moved - refused measured twice on the same tree"
+    },
+    "missing": {
+      "tolerance": 0,
+      "source": "cf2aad496b0a96489338b6ba1386a32816f63994f684b22407a9143d94d3f5e3",
+      "pair": "no file moved - missing measured twice on the same tree"
+    },
+    "unnamed": {
+      "tolerance": 0,
+      "source": "cf2aad496b0a96489338b6ba1386a32816f63994f684b22407a9143d94d3f5e3",
+      "pair": "no file moved - unnamed measured twice on the same tree"
+    },
+    "cancel": {
+      "tolerance": 0,
+      "source": "cf2aad496b0a96489338b6ba1386a32816f63994f684b22407a9143d94d3f5e3",
+      "pair": "no file moved - cancel measured twice on the same tree"
+    },
+    "clear": {
+      "tolerance": 0,
+      "source": "cf2aad496b0a96489338b6ba1386a32816f63994f684b22407a9143d94d3f5e3",
+      "pair": "no file moved - clear measured twice on the same tree"
+    },
+    "list": {
+      "tolerance": 0,
+      "source": "cf2aad496b0a96489338b6ba1386a32816f63994f684b22407a9143d94d3f5e3",
+      "pair": "no file moved - list measured twice on the same tree"
+    },
+    "downgrade": {
+      "tolerance": 0,
+      "source": "cf2aad496b0a96489338b6ba1386a32816f63994f684b22407a9143d94d3f5e3",
+      "pair": "no file moved - downgrade measured twice on the same tree"
+    },
+    "badimport": {
+      "tolerance": 0,
+      "source": "cf2aad496b0a96489338b6ba1386a32816f63994f684b22407a9143d94d3f5e3",
+      "pair": "no file moved - badimport measured twice on the same tree"
+    },
+    "reloadgap": {
+      "tolerance": 0,
+      "source": "cf2aad496b0a96489338b6ba1386a32816f63994f684b22407a9143d94d3f5e3",
+      "pair": "no file moved - reloadgap measured twice on the same tree"
     }
   }
 }
