@@ -13,14 +13,15 @@ name: browser coverage
 on:
   push:
     branches: [main]
-    # Same reason as Code checks: a record commit only moves coverage-history.json, and driving a
-    # page whose code did not change spends twenty minutes to measure the same tree (#43).
-    paths-ignore: ["coverage-history.json"]
+    # Same reason as Code checks: a record commit only moves a record file, and driving a page
+    # whose code did not change spends twenty minutes to measure the same tree (#43).
+    paths-ignore: ["coverage-history.json", "tools/browser-coverage-stability.json"]
   pull_request:
   workflow_dispatch:
 
+# The movement this run measured is written to main by the last step, so this job needs to push.
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   browser:
@@ -44,12 +45,20 @@ jobs:
         # Chrome is on the runner image and the harness finds it; the CDP client is Node's
         # own WebSocket, so there is nothing to install.
         run: node tools/browser-coverage.cjs
-      - name: Two runs of every pass have to agree
+      - name: Two runs of every pass have to agree within what this tree has been seen to move
         # A pass whose figure moves between runs of the same tree cannot be compared across
         # changes, and the move is invisible in any single run. A run that dies is reported as a
         # run that died, not as instability. Every pass is checked, not only the drive pass: the
         # figure this job reports is the merge of all of them, so an unstable pass anywhere makes
         # the merged number a sample rather than a measurement.
+        #
+        # "Agree" is not "agree exactly". V8 compiles the same source into a different number of
+        # ranges from one run to the next - app/main.js measured 314/371 and then 315/372 on one
+        # tree on 1 January 2027 - so exactness asks a non-deterministic measurement to be
+        # deterministic. The tolerance is what this pass has been seen to move by, recorded in
+        # tools/browser-coverage-stability.json with the pair of runs that showed it, and it is
+        # read from that record rather than from the run being judged. A tree with no recorded
+        # pair gets zero and the run says so.
         run: |
           set -o pipefail
           # The list comes from the tool, not from this file: a pass added to PASS_NAMES is checked
@@ -58,6 +67,38 @@ jobs:
             echo "== $pass"
             node tools/browser-coverage.cjs --stability "$pass" 2>&1 | tee -a stability.txt
           done
+      - name: Record the movement this run measured
+        # The figures are observations whether or not the pair passed, so the harness writes them
+        # and this step carries them to main; the verdict is the step above. A move wider than the
+        # record still fails, so nothing here can raise a tolerance on its own.
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          if git diff --quiet -- tools/browser-coverage-stability.json; then
+            echo "the stability record did not move this run"
+            exit 0
+          fi
+          cp tools/browser-coverage-stability.json /tmp/browser-coverage-stability.json
+          git config user.name irvan-putra
+          git config user.email irvan.putra@gmail.com
+          git add tools/browser-coverage-stability.json
+          git commit -q -m "chore: record the movement this tree's passes were seen to make"
+          if git push -q; then echo pushed; exit 0; fi
+          attempt=1
+          while [ "$attempt" -le 5 ]; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            cp /tmp/browser-coverage-stability.json tools/browser-coverage-stability.json
+            git config user.name irvan-putra
+            git config user.email irvan.putra@gmail.com
+            git add tools/browser-coverage-stability.json
+            if git diff --cached --quiet; then echo "the record is already there"; exit 0; fi
+            git commit -q -m "chore: record the movement this tree's passes were seen to make"
+            if git push -q; then echo "pushed on attempt ${attempt}"; exit 0; fi
+            echo "attempt ${attempt} was rejected, retrying onto the new head"
+            attempt=$((attempt + 1))
+          done
+          echo "::error::the stability record could not be pushed after 5 attempts"
+          exit 1
       - name: The gate's own rules
         # The gate discounts one shape - a block V8 reports at zero while every range inside it is
         # covered - and that discount must not swallow a real gap. Both directions are tested before

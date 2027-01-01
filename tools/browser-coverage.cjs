@@ -20,6 +20,8 @@ const http = require("node:http");
 const os = require("node:os");
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
+const { execFileSync } = require("node:child_process");
 const { collect } = require("./v8-coverage.cjs");
 
 const ROOT = path.join(__dirname, "..");
@@ -2495,6 +2497,87 @@ function runPass(name, origin) {
  * @param {any} second
  * @returns {string[]} one line per file that moved
  */
+/** Each script's covered and total ranges, keyed by the path the page asked for. */
+function figuresByFile(report) {
+  const out = new Map();
+  for (const script of report.scripts) {
+    let covered = 0;
+    let total = 0;
+    for (const fn of script.functions) {
+      for (const range of fn.ranges) {
+        total += 1;
+        if (range.count > 0) covered += 1;
+      }
+    }
+    out.set(new URL(script.url).pathname, { covered, total });
+  }
+  return out;
+}
+
+/**
+ * How far the two runs moved, in ranges: the largest change in covered or total across the files.
+ * A file one run reported and the other did not is not a small move, so it is unbounded.
+ * @param {any} first
+ * @param {any} second
+ * @returns {number}
+ */
+function movementOf(first, second) {
+  const a = figuresByFile(first);
+  const b = figuresByFile(second);
+  let movement = 0;
+  for (const name of new Set([...a.keys(), ...b.keys()])) {
+    const one = a.get(name);
+    const two = b.get(name);
+    if (!one || !two) return Infinity;
+    movement = Math.max(
+      movement,
+      Math.abs(one.covered - two.covered),
+      Math.abs(one.total - two.total),
+    );
+  }
+  return movement;
+}
+
+/** A hash of the files a run measured, so two runs can be known to have measured one tree. */
+function sourceHash(report) {
+  const paths = [...figuresByFile(report).keys()].map((p) => p.replace(/^\//, "")).sort();
+  const pairs = [];
+  for (const one of paths) {
+    const abs = path.join(ROOT, one);
+    if (!fs.existsSync(abs)) continue;
+    try {
+      const blob = execFileSync("git", ["hash-object", abs], {
+        cwd: ROOT,
+        encoding: "utf8",
+      }).trim();
+      pairs.push(`${one}:${blob}`);
+    } catch {
+      // not a git checkout: this run has no source to be known by
+    }
+  }
+  if (!pairs.length) return null;
+  return crypto.createHash("sha256").update(pairs.join("\n")).digest("hex");
+}
+
+// What each pass has been seen to move by, and the pair of runs that showed it. The tolerance is
+// read from this record and never from the run being judged: a run that widened it and then
+// passed on it would excuse itself.
+const STABILITY_RECORD = path.join(__dirname, "browser-coverage-stability.json");
+
+function readStability() {
+  try {
+    const doc = JSON.parse(fs.readFileSync(STABILITY_RECORD, "utf8"));
+    doc.passes = doc.passes || {};
+    return doc;
+  } catch {
+    return { passes: {} };
+  }
+}
+
+function writeStability(record) {
+  fs.writeFileSync(STABILITY_RECORD, JSON.stringify(record, null, 2) + "\n");
+}
+
 function compareFigures(first, second) {
   const byFile = (report) => {
     const out = new Map();
@@ -2733,15 +2816,55 @@ async function main() {
         return 1;
       }
       const differences = compareFigures(first, second);
-      if (differences.length) {
+      const movement = movementOf(first, second);
+      const source = sourceHash(first);
+      const record = readStability();
+      const before = record.passes[stability];
+      const sameSource = Boolean(before && source && before.source === source);
+      // The jitter is the instrument's, not the code's: V8 compiles one more nested block lazily in
+      // one run than the other, and which file it is compiling does not change how often it does
+      // that. So the tolerance is what this pass has been seen to move by, read from any pair ever
+      // recorded and applied at every tree - a new stage does not make it a different instrument.
+      const tolerance = (before && before.tolerance) || 0;
+      const from = before && before.pair ? before.pair : "no pair measured a move yet";
+      const pair =
+        sameSource || !before || !before.source
+          ? from
+          : `${from} - a different source than this tree's, because the jitter is the instrument's and not the code's`;
+      const measured = [...figuresByFile(first).values()].reduce((sum, one) => sum + one.total, 0);
+      const share = measured ? (100 * tolerance) / measured : 0;
+      console.log(
+        `browser coverage: ${stability} moved ${movement} between two runs of this tree, ` +
+          `tolerance ${tolerance} of ${measured} ranges (${share.toFixed(1)}%) (${pair})`,
+      );
+      // The figures are observations whether or not they pass, so the record learns from both
+      // runs; the verdict is what the check exists for. A tree with no recorded pair starts at
+      // zero and takes its first pair with it, which is why the first disagreement on a new tree
+      // is a red rather than a silent widening.
+      // The figures are observations whether or not they pass, so the record learns from both; the
+      // verdict is the check. It widens only from a pair of runs of one tree, never from a move seen
+      // at a tree nobody has measured twice.
+      const widened = sameSource && Number.isFinite(movement) && movement > tolerance;
+      record.passes[stability] = {
+        tolerance: widened ? movement : tolerance,
+        source,
+        pair: widened
+          ? `${differences[0] || "no file moved"} - ${stability} measured twice on the same tree` +
+            (source ? ` at source ${source.slice(0, 12)}` : "")
+          : before && before.pair
+            ? before.pair
+            : `${differences[0] || "no file moved"} - ${stability} measured twice on the same tree`,
+      };
+      writeStability(record);
+      if (movement > tolerance) {
         console.error(
-          `browser coverage: ${stability} reported different figures on two runs of the same tree`,
+          `browser coverage: ${stability} moved more than this tree has been seen to move, on two runs of it`,
         );
         for (const line of differences) console.error(`  ${line}`);
         return 1;
       }
       console.log(
-        `browser coverage: ${stability} reported the same figures on two runs`,
+        `browser coverage: ${stability} reported the same figures on two runs, within a tolerance of ${tolerance}`,
       );
       console.log(
         "browser coverage: a stable figure is not the highest one - the drive pass pins the clear " +

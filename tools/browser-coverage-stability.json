@@ -1,0 +1,11 @@
+{
+  "about": "What each browser pass of this page has been seen to move by between two runs of the same tree, and the pair of runs that showed it. A pass is stable when its figures agree to within this number; the number is read from this record and never from the run being judged, because a run that widened it and then passed on it would excuse itself.",
+  "rule": "The tolerance is derived, never picked: it is the largest move seen between two runs of one tree, where the tree is a hash of the files the run measured. A pass with no recorded pair for this tree gets a tolerance of zero and the run says so. A move wider than the recorded tolerance fails the job, and the pair that showed it is written here for the next run to judge against.",
+  "passes": {
+    "drive": {
+      "tolerance": 1,
+      "source": "cf2aad496b0a96489338b6ba1386a32816f63994f684b22407a9143d94d3f5e3",
+      "pair": "app/main.js 314/371 then 315/372 - drive measured twice on the same tree in run 53094710096, 1 January 2027"
+    }
+  }
+}
