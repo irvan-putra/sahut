@@ -5,8 +5,6 @@ response. This is a video reply bonfire for people who are not online at the sam
 time: you record a short reply, and the bonfire plays back as call and response,
 so an exchange spread across hours still reads as one conversation.
 
-live site: <https://vanipy.com/sahut/>
-
 Local-first, with no server and no accounts. Bonfires live in the browser on your
 device, and a bonfire travels between two people as a file one exports and the
 other imports. Nothing is uploaded, and the page makes no network requests after
