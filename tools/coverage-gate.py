@@ -137,13 +137,15 @@ def history_counts(report_path, exclusions_path=None, config_path=None):
     return out
 
 
-def totals_json(counts):
+def totals_json(counts, scope="coverage-gate"):
     """The four measures this gate judges on, under the names the history records.
 
     Printed for the ratchet, so the floor and the recorded point come from one scope: this
     reads the same `counts` the gate itself judges, exclusions already applied.
     """
-    out = {}
+    # The scope these figures were measured in, so a floor recorded here cannot be compared with a
+    # run judged somewhere else. ci/coverage_ratchet.py refuses that comparison.
+    out = {"scope": scope}
     for measure in MEASURES:
         found = counts[measure]
         covered, whole = found["covered"], found["total"]
