@@ -92,13 +92,26 @@ class Ratchet(unittest.TestCase):
         self.assertEqual(1, out.returncode)
         self.assertIn("statements", out.stdout)
 
-    def test_a_point_from_the_other_scope_sets_no_floor(self):
-        # The points before 1 January 2027 were recorded without the gate's exclusions applied.
+    def test_a_point_with_no_scope_still_sets_a_floor(self):
+        """A single-slice repository has one scope, so a point recorded before scopes existed
+        belongs to it. Refusing it would wipe a floor that was honestly recorded."""
         out = self.run_ratchet(self.totals(50.0), self.write("old.json", {"points": [
             {"run_id": "1", "statements": 100.0, "branches": 99.87, "functions": 100.0,
              "lines": 100.0}]}))
-        self.assertEqual(0, out.returncode)
-        self.assertIn("recorded a baseline", out.stdout)
+        self.assertEqual(1, out.returncode)
+        self.assertIn("100.00", out.stdout)
+
+    def test_two_named_scopes_are_refused_rather_than_compared(self):
+        """A floor recorded in one scope and a verdict computed in another is not a comparison."""
+        out = self.run_ratchet(self.write("t.json", {"statements": 90.0, "branches": 90.0,
+                                                     "functions": 90.0, "lines": 90.0,
+                                                     "scope": "coverage-gate"}),
+                               self.write("h.json", {"points": [
+                                   {"run_id": "1", "slices": [
+                                       {"slice": "total", "scope": "other-gate", "statements": 90.0,
+                                        "branches": 90.0, "functions": 90.0, "lines": 90.0}]}]}))
+        self.assertEqual(2, out.returncode)
+        self.assertIn("two scopes is not a comparison", out.stderr)
 
     def test_a_first_run_records_a_baseline_and_says_it_did_not_compare(self):
         out = self.run_ratchet(self.totals(50.0), self.write("e.json", {"points": []}))

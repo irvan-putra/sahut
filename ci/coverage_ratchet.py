@@ -30,6 +30,7 @@ Exit codes: 0 every measure at or above its floor, 1 a measure fell below it,
 
 import argparse
 import json
+import os
 import sys
 
 MEASURES = ("statements", "branches", "functions", "lines")
@@ -40,7 +41,9 @@ def load_totals(path):
     with open(path, encoding="utf-8") as handle:
         document = json.load(handle)
     figures = {m: float(document[m]) for m in MEASURES if isinstance(document.get(m), (int, float))}
-    return figures, document.get("scope")
+    # A totals file with no scope came from a gate older than the scope name. The points that gate
+    # recorded were written under "coverage-gate", so that is the scope they belong to.
+    return figures, document.get("scope") or "coverage-gate"
 
 
 def slice_entries(document, slice_name):
@@ -72,8 +75,21 @@ def comparable(entries, scope):
     return usable, others
 
 
-def floors(entries):
+def entries_of(history, slice_name="total", scope="coverage-gate"):
+    """The entries a floor or a noise figure may be read from, from a history file.
+
+    The run passes entries it has already judged comparable; the tests pass a path, because a
+    history file is what they have. Both end in the same place.
+    """
+    with open(history, encoding="utf-8") as handle:
+        document = json.load(handle)
+    return comparable(slice_entries(document, slice_name), scope)[0]
+
+
+def floors(entries, slice_name=None):
     """The best each measure has ever recorded for this slice, in this run's scope."""
+    if isinstance(entries, (str, os.PathLike)):
+        entries = entries_of(entries, slice_name or "total")
     best = {}
     for _point, entry in entries:
         for measure in MEASURES:
@@ -83,7 +99,7 @@ def floors(entries):
     return best
 
 
-def tolerance_sources(entries):
+def tolerance_sources(entries, slice_name=None):
     """Where each tolerance came from: the widest same-tree gap, and the two figures that made it.
 
     The number is not picked. Two points recorded at the same tree measured the same code, so
@@ -94,6 +110,8 @@ def tolerance_sources(entries):
     The pair travels with the figure so the run can print it: a tolerance nobody can audit is the
     same disease in a quieter form.
     """
+    if isinstance(entries, (str, os.PathLike)):
+        entries = entries_of(entries, slice_name or "total")
     at_source = {}
     for point, entry in entries:
         source = entry.get("source") or point.get("source")
