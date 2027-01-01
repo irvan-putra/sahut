@@ -13,7 +13,13 @@
 //        node tools/browser-coverage.cjs --pass <drive|refused|missing|unnamed> --out <file>
 //        node tools/browser-coverage.cjs --merge <file> <file>... --out coverage-browser.json
 // Chrome is launched with a fake camera device and a pre-granted permission, so
-// the camera path runs for real without a device.
+// the camera path runs for real without a device. The drive pass reads back the
+// stream the page was given: it fails when the stream carries no video track, no
+// audio track, a track that is not live, a track that reports no size, or a
+// preview with no picture in it. That proves the fake delivers a picture of the
+// right shape. It does not prove the picture is of anything - the frames are
+// Chrome's own test pattern, and only a real device would say otherwise (there
+// is an issue for that run; it is not part of this harness).
 "use strict";
 
 const http = require("node:http");
@@ -555,8 +561,29 @@ async function drive({ cdp, sessionId, sleep }) {
     );
   await click("record");
   await sleep(2200);
+  // The fake device is Chrome's, so what the page holds is a real MediaStream
+  // from a real getUserMedia - and every check below would pass today on a
+  // stream with nothing in it. Ask it what it carries while it is live.
+  await checkCameraStream(value);
   await click("stop");
   await sleep(1500);
+  const clip = await value(`(async () => {
+    const urls = [...document.querySelectorAll("video[data-url]")].map(
+      (element) => element.dataset.url,
+    );
+    if (urls.length === 0) return { clips: 0, bytes: 0, type: "" };
+    const response = await fetch(urls[urls.length - 1]);
+    const blob = await response.blob();
+    return { clips: urls.length, bytes: blob.size, type: blob.type };
+  })()`);
+  if (!(clip.clips > 0))
+    throw new Error(
+      "sahut coverage: the reply the pass recorded left no clip on the page",
+    );
+  if (!(clip.bytes > 0))
+    throw new Error(
+      `sahut coverage: the recorded clip is empty (${clip.bytes} bytes, type ${JSON.stringify(clip.type)})`,
+    );
   const forked = await value(
     `document.querySelectorAll("#thread-list [data-open]").length`,
   );
@@ -2365,6 +2392,126 @@ async function seedPage({ cdp, sessionId }) {
   );
 }
 
+// What the page asked the browser for, and what it got back. Installed before any
+// page script runs, so the wrapper is in place when the app takes its own copy of
+// navigator.mediaDevices.getUserMedia. The page is not modified: this watches the
+// call the page already makes.
+const MEDIA_PROBE = `
+  (() => {
+    const devices = navigator.mediaDevices;
+    if (!devices || typeof devices.getUserMedia !== "function") return;
+    const real = devices.getUserMedia.bind(devices);
+    const seen = { calls: [] };
+    globalThis.__sahutMedia = seen;
+    devices.getUserMedia = async (constraints) => {
+      const stream = await real(constraints);
+      const settingsOf = (track) => {
+        try {
+          return track.getSettings ? track.getSettings() : {};
+        } catch (error) {
+          return {};
+        }
+      };
+      seen.calls.push({
+        audio: !!(constraints && constraints.audio),
+        video: !!(constraints && constraints.video),
+        tracks: stream.getTracks().map((track) => ({
+          kind: track.kind,
+          readyState: track.readyState,
+          enabled: track.enabled,
+          settings: settingsOf(track),
+        })),
+      });
+      globalThis.__sahutStream = stream;
+      return stream;
+    };
+  })();
+`;
+
+/**
+ * Install the media probe, the same way the seed goes in: before the page loads.
+ * @param {{cdp: any, sessionId: string}} session
+ */
+async function probeMedia({ cdp, sessionId }) {
+  await cdp.send(
+    "Page.addScriptToEvaluateOnNewDocument",
+    { source: MEDIA_PROBE },
+    sessionId,
+  );
+}
+
+/**
+ * Read the stream the page received and the picture it put on screen, and fail
+ * naming whichever part is missing rather than only that something is wrong.
+ * @param {(expression: string) => Promise<any>} value the pass's own evaluate helper
+ */
+async function checkCameraStream(value) {
+  const seen = await value(`(async () => {
+    const seen = globalThis.__sahutMedia;
+    if (!seen || seen.calls.length === 0) return { calls: 0 };
+    const call = seen.calls[seen.calls.length - 1];
+    const stream = globalThis.__sahutStream;
+    const previews = [...document.querySelectorAll("video")].filter(
+      (element) => stream && element.srcObject === stream,
+    );
+    let width = 0;
+    let height = 0;
+    for (let attempt = 0; attempt < 30 && !(width > 0 && height > 0); attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      for (const element of previews) {
+        if (element.videoWidth > 0 && element.videoHeight > 0) {
+          width = element.videoWidth;
+          height = element.videoHeight;
+        }
+      }
+    }
+    return {
+      calls: seen.calls.length,
+      call,
+      previews: previews.length,
+      width,
+      height,
+      live: !!stream && stream.active,
+    };
+  })()`);
+  const missing = [];
+  if (!seen.calls) {
+    missing.push("the page never called getUserMedia");
+  } else {
+    const tracks = seen.call.tracks || [];
+    const video = tracks.find((track) => track.kind === "video");
+    const audio = tracks.find((track) => track.kind === "audio");
+    if (!video) missing.push("the stream carries no video track");
+    else {
+      if (video.readyState !== "live")
+        missing.push(`the video track is ${video.readyState}, not live`);
+      if (!(video.settings.width > 0))
+        missing.push("the video track reports no width");
+      if (!(video.settings.height > 0))
+        missing.push("the video track reports no height");
+    }
+    if (!audio) missing.push("the stream carries no audio track");
+    else {
+      if (audio.readyState !== "live")
+        missing.push(`the audio track is ${audio.readyState}, not live`);
+      if (!(audio.settings.sampleRate > 0))
+        missing.push("the audio track reports no sample rate");
+    }
+    if (!seen.live) missing.push("the stream the page holds is not active");
+    if (!seen.previews)
+      missing.push("no video element on the page is showing the stream");
+    if (!(seen.width > 0 && seen.height > 0))
+      missing.push(
+        `the preview has no picture (videoWidth ${seen.width}, videoHeight ${seen.height})`,
+      );
+  }
+  if (missing.length > 0)
+    throw new Error(
+      `sahut coverage: the stream the page received is not a picture and a sound - ${missing.join("; ")}`,
+    );
+  return seen;
+}
+
 /**
  * One pass: one page load with its own setup. They are separate loads because a
  * refused camera and a granted one cannot share a page, and they are separate
@@ -2381,7 +2528,10 @@ function runPass(name, origin) {
       ...base,
       settleMs: 2000,
       setup: drive,
-      beforeNavigate: seedPage,
+      beforeNavigate: async ({ cdp, sessionId }) => {
+        await seedPage({ cdp, sessionId });
+        await probeMedia({ cdp, sessionId });
+      },
       chromeArgs: GRANTED_CAMERA,
     });
   }
