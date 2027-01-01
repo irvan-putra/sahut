@@ -8,3 +8,7 @@ _site/
 
 # Written by the browser coverage run on every run and uploaded as an artifact, never written back
 coverage-browser.json
+
+# Python bytecode from running the gate tests; never tracked (same shape as kemas #18).
+__pycache__/
+*.pyc
