@@ -41,7 +41,7 @@ def report(short_statement=False, short_branch=False):
 
 
 class Gate(unittest.TestCase):
-    def run_gate(self, report_data, entries, threshold=100):
+    def run_gate(self, report_data, entries, threshold=100, extra_args=()):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             (tmp / "report.json").write_text(json.dumps(report_data))
@@ -56,6 +56,7 @@ class Gate(unittest.TestCase):
                     "--report", str(tmp / "report.json"),
                     "--exclusions", str(tmp / "exclusions.json"),
                     "--config", str(tmp / ".c8rc.json"),
+                    *extra_args,
                 ],
                 capture_output=True,
                 text=True,
@@ -94,6 +95,22 @@ class Gate(unittest.TestCase):
         code, out, err = self.run_gate(report(short_statement=True), [])
         self.assertEqual(code, 1)
         self.assertIn("statements 50.00% is below 100%", err)
+
+    def test_totals_json_is_the_only_thing_on_stdout_when_an_entry_excuses(self):
+        # package.json writes --totals-json straight into coverage-totals.json and the ratchet
+        # parses it. An excused line printed ahead of the JSON made that file unreadable, so the
+        # gate read as "no usable figures" (exit 2) on every repository whose list excused
+        # anything. The narration belongs on stderr when the output is a file being parsed.
+        code, out, err = self.run_gate(
+            report(short_branch=True),
+            [{"file": "app/thing.js", "measure": "branch", "line": 30, "why": "cannot be reached"}],
+            extra_args=("--totals-json",),
+        )
+        self.assertEqual(code, 0, err)
+        figures = json.loads(out)
+        self.assertEqual(figures["statements"], 100.0)
+        self.assertNotIn("excused", out)
+        self.assertIn("excused branch app/thing.js line 30", err)
 
     def test_the_counts_include_what_the_entry_excused(self):
         code, out, err = self.run_gate(

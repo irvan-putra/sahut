@@ -50,8 +50,16 @@ def short_at(entry_file, report, line, measure):
     return entry_file, short
 
 
-def excused_sets(report, exclusions):
-    """Check every entry, print it, and return what it excuses. Raises SystemExit when stale."""
+def excused_sets(report, exclusions, narration=None):
+    """Check every entry, print it, and return what it excuses. Raises SystemExit when stale.
+
+    `narration` is where the excused lines go. It is stdout by default, which is what a reader
+    of a plain run wants. --totals-json sends it to stderr instead: the package script writes
+    that output straight into coverage-totals.json for the ratchet to read, and a narration
+    line ahead of the JSON made the file unreadable (exit 2, "no usable figures") on any
+    repository whose exclusion list excused something.
+    """
+    narration = narration or sys.stdout
     excused = {}
     stale = []
     for entry in exclusions.get("entries", []):
@@ -70,7 +78,8 @@ def excused_sets(report, exclusions):
         bucket.update(short)
         print(
             f"coverage gate: excused {measure} {entry['file']} line {line} "
-            f"({len(short)} short): {entry['why']}"
+            f"({len(short)} short): {entry['why']}",
+            file=narration,
         )
     if stale:
         for entry, why in stale:
@@ -167,9 +176,10 @@ def main(argv):
     exclusions["_path"] = str(exclusions_path.relative_to(ROOT)) if exclusions_path.is_relative_to(ROOT) else str(exclusions_path)
     config = load(config_path) if config_path.exists() else {}
 
-    excused = excused_sets(report, exclusions)
+    to_json = "--totals-json" in argv
+    excused = excused_sets(report, exclusions, narration=sys.stderr if to_json else None)
     counts = totals(report, excused)
-    if "--totals-json" in argv:
+    if to_json:
         print(json.dumps(totals_json(counts), sort_keys=True))
         return 0
     report_only = "--report-only" in argv
