@@ -18,7 +18,7 @@
     "build": "node tools/build-site.mjs",
     "assets": "node tools/check-assets.mjs",
     "bombadil": "node tools/bombadil_check.mjs",
-    "coverage:gate": "c8 report --check-coverage=false --reporter=json --reporter=json-summary && python3 tools/coverage-gate.py --totals-json > coverage-totals.json && python3 ci/coverage_ratchet.py --totals coverage-totals.json --history coverage-history.json",
+    "coverage:gate": "c8 report --check-coverage=false --reporter=json --reporter=json-summary && python3 tools/coverage-gate.py --totals-json > coverage-totals.json && python3 \"$RUNNER_TEMP/coverage_ratchet.py\" --totals coverage-totals.json --history coverage-history.json --slice total",
     "coverage:browser": "node tools/browser-into-c8.cjs coverage-browser.json"
   },
   "devDependencies": {

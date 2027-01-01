@@ -20,6 +20,11 @@ on:
 permissions:
   contents: write
 
+env:
+  # The one ratchet, fetched from patuh at this commit instead of carried in the tree. Moving it is a
+  # bump of this line, in the same run of patuh's tools/bump_pins.py that moves the guard pins, and
+  # patuh's tools/ratchet_dry_run.py replays the new file against every repository's history first.
+  RATCHET_REF: 02c2d5a0521e7996aae63665cefedbc600a4af7f
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -73,6 +78,11 @@ jobs:
           set -o pipefail
           npx c8 report --check-coverage=false --reporter=json --reporter=json-summary
           python3 tools/coverage-gate.py --report-only
+      - name: Fetch the ratchet
+        # The file this job is judged by, from patuh at RATCHET_REF. It prints the sha it fetched.
+        if: always()
+        run: sh ci/fetch-ratchet.sh
+
       - name: Gate coverage at the recorded best
         # The thresholds in .c8rc are still 100 and this prints the same figures, but the run
         # fails only when a measure falls below the best this repository has recorded. The
