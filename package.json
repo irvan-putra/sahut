@@ -14,7 +14,7 @@
     "unit": "node --test tests/*.test.js",
     "coverage": "c8 --check-coverage=false node --test tests/*.test.js",
     "duplication": "jscpd app tests",
-    "check": "npm run lint && npm run format && npm run html && npm run css && npm run markdown && npm run yaml && npm run links && npm run coverage && npm run duplication && npm run build && npm run bombadil && npm run assets",
+    "check": "sh tools/check.sh",
     "build": "node tools/build-site.mjs",
     "assets": "node tools/check-assets.mjs",
     "bombadil": "node tools/bombadil_check.mjs",
